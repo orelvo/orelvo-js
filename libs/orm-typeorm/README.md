@@ -1,38 +1,47 @@
-orm-typeorm
-===
+# @rfjs/orm-typeorm
 
-This project is a `royfuwei/start-ts-templates#main/templates/lib-tsdown` template for creating a new project using the [start-ts-by](https://www.npmjs.com/package/start-ts-by) CLI.
+TypeORM wrapper library.
 
-## Getting Started
+## Installation
 
 ```bash
-# 1. Install dependencies
-npm install
-## or pnpm
-pnpm install
-# 2. Run the project
-npm run dev
-# 3. Build the project
-npm run build
-# 4. Run tests
-npm run test
-# 5. Run lint
-npm run lint
+pnpm add @rfjs/orm-typeorm
 ```
 
-## Release
-```bash
-# 1. Release the project
-npx standard-version
-## or
-npm run release
-# dry run
-npm run release -- --dry-run
+## Environment Variables
 
-# 2. Release the project with version
-npm run release -- --version 1.0.0
+This library relies on the following environment variables:
+
+- `DATABASE_URL`: The PostgreSQL connection string.
+
+## Usage
+
+### Database Connection
+
+```typescript
+import { createDb } from '@rfjs/orm-typeorm';
+
+// Initialize the Data Source
+const { db: dataSource } = createDb(process.env.DATABASE_URL);
 ```
 
-## Reference
-- [Original README](./START_BY_README.md)
-  
+### Migrations
+
+You can run migrations using the exported `migrateToLatest` function. Note that migrations are bundled with this library.
+
+```typescript
+import { migrateToLatest } from '@rfjs/orm-typeorm';
+
+await migrateToLatest({
+  connectionString: process.env.DATABASE_URL,
+  schema: 'app_typeorm', // Optional: schema name
+});
+```
+
+### Seeding
+
+```typescript
+import { seedToLatest } from '@rfjs/orm-typeorm';
+
+await seedToLatest(process.env.DATABASE_URL, 'app_typeorm');
+```
