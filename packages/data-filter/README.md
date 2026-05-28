@@ -8,7 +8,7 @@ In-memory data filtering with JSONPath wildcard support, alias substitution, and
 npm install @rfjs/data-filter
 ```
 
-## API
+## Usage
 
 ### Filter Matching
 
@@ -19,7 +19,7 @@ Check if a single data object matches a filter query. Returns `boolean`.
 ```typescript
 import { matchQuery } from '@rfjs/data-filter';
 
-const filter: FilterMatchQuery = {
+const filter = {
   logic: 'and',
   filters: [
     { field: 'name', dataType: 'string', operator: 'eq', value: 'Alice' },
@@ -72,11 +72,24 @@ resolvePath(data, 'a.b.c');           // plain path
 
 ### Operators
 
-**Text**: `eq`, `neq`, `isnull`, `isnotnull`, `contains`, `startswith`, `endswith`, `terms`
-**Numeric**: `eq`, `neq`, `isnull`, `isnotnull`, `gt`, `gte`, `lt`, `lte`, `range`, `terms`
-**Date**: `eq`, `neq`, `isnull`, `isnotnull`, `gt`, `gte`, `lt`, `lte`, `range`, `terms`
-**Boolean**: `eq`, `neq`, `isnull`, `isnotnull`
-**Logic**: `and`, `or`, `nor`, `not`
+| Category | Operators |
+|----------|-----------|
+| Default | `eq`, `neq`, `isnull`, `isnotnull` |
+| Text | `contains`, `startswith`, `endswith`, `terms` |
+| Numeric | `gt`, `gte`, `lt`, `lte`, `range`, `terms` |
+| Date | `gt`, `gte`, `lt`, `lte`, `range`, `terms` |
+| Boolean | `eq`, `neq`, `isnull`, `isnotnull` |
+
+**Logic operators**: `and`, `or`, `nor`, `not`
+
+### Match Classes
+
+Under-the-hood match classes for each data type:
+
+- `TextMatch` — text comparison operators
+- `NumericMatch` — numeric comparison operators
+- `BooleanMatch` — boolean equality operators
+- `DateMatch` — date range operators
 
 ## Types
 
@@ -89,7 +102,7 @@ type FilterMatchQuery = {
 type MatchQueryMetadata = {
   field: string;
   dataType: 'string' | 'numeric' | 'boolean' | 'date';
-  operator: string;
-  value: any;
+  operator: DefaultFilterOperator | TextFilterOperator | NumericFilterOperator | DateFilterOperator;
+  value: ValueType;
 };
 ```

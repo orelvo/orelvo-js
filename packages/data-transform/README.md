@@ -8,7 +8,7 @@ Data type transformation utilities for converting between string, number, boolea
 npm install @rfjs/data-transform
 ```
 
-## API
+## Usage
 
 ### `typeTransfer(value, type)`
 

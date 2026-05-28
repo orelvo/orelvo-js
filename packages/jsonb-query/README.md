@@ -8,7 +8,7 @@ PostgreSQL JSONB SQL query builder. Generates `FROM` and `WHERE` clauses for que
 npm install @rfjs/jsonb-query
 ```
 
-## API
+## Usage
 
 ### `toJsonbQuery(jsonb, field, operator, dataType, value)`
 
@@ -34,7 +34,7 @@ Generate complete SQL `WHERE` and `FROM` clauses from a nested filter metadata t
 ```typescript
 import { genJsonbQuery } from '@rfjs/jsonb-query';
 
-const filter: FilterQueryMetadata = {
+const filter = {
   logic: 'and',
   filters: [
     {
@@ -60,10 +60,23 @@ const { where, from } = genJsonbQuery('payload::jsonb', filter);
 
 Convert a list of filter metadata into an array of SQL query objects.
 
+### `JsonbOperatorQuery`
+
+Class-based SQL query builder for JSONB. Build queries step by step:
+
+```typescript
+import { JsonbOperatorQuery } from '@rfjs/jsonb-query';
+
+const query = new JsonbOperatorQuery('payload::jsonb');
+query.eq('name', 'test', 'string');
+query.and().gte('age', 18, 'numeric');
+// query.getWhere(), query.getFrom()
+```
+
 ## Operators
 
 `eq`, `neq`, `isnull`, `isnotnull`, `contains`, `startswith`, `endswith`, `terms`, `gt`, `gte`, `lt`, `lte`, `range`
 
 ## Data Types
 
-All 16 `JsonbDataType` variants: `string`, `numeric`, `date`, `boolean`, and their `object*` / `array*` / `arrayObject*` forms.
+All `JsonbDataType` variants: `string`, `numeric`, `date`, `boolean`, and their `object*` / `array*` / `arrayObject*` forms.
