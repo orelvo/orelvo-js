@@ -5,7 +5,9 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/shared/page-header";
 
 export function generateStaticParams() {
-  return toolRegistry.map((tool) => ({ slug: tool.href.split("/").pop()! }));
+  return toolRegistry
+    .filter((tool) => tool.href.startsWith("/tools/"))
+    .map((tool) => ({ slug: tool.href.split("/").pop()! }));
 }
 
 export default async function ToolDetailPage({
@@ -14,7 +16,7 @@ export default async function ToolDetailPage({
   params: Promise<{ locale: string; slug: string }>;
 }) {
   const { locale, slug } = await params;
-  const tool = toolRegistry.find((t) => t.href.endsWith(`/${slug}`));
+  const tool = toolRegistry.find((t) => t.href === `/tools/${slug}`);
   if (!tool) notFound();
   const t = await getTranslations({ locale, namespace: "Tools" });
   return (
