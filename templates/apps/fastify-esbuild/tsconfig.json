@@ -29,9 +29,6 @@
   "exclude": [
     "node_modules",
     "dist*",
-    "test",
-    "**/*(spec|test).ts",
-    "**/*e2e-(spec|test).ts",
-    "*.config.*"
+    "test"
   ]
 }

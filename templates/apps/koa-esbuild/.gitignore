@@ -418,3 +418,4 @@ docs/.vitepress/cache
 .data/*
 
 .pnpm-store
+*.tsbuildinfo
