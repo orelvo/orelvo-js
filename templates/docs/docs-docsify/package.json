@@ -16,6 +16,9 @@
     "build:rollup:watch": "pnpm run clean && rollup -c -w",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\"",
     "lint:fix": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "test": "pnpm run vitest:run",
+    "vitest:run": "vitest --passWithNoTests --run",
+    "vitest:ui": "vitest --passWithNoTests --ui",
     "prepare": "pnpm exec husky"
   },
   "_moduleAliases": {
@@ -40,12 +43,15 @@
     "@commitlint/config-conventional": "^19.7.1",
     "@commitlint/cz-commitlint": "^19.6.1",
     "@eslint/js": "^9.20.0",
+    "@rfjs/tpl-toolkit": "^0.0.4",
     "@rollup/plugin-commonjs": "^28.0.3",
     "@rollup/plugin-json": "^6.1.0",
     "@rollup/plugin-node-resolve": "^16.0.1",
     "@rollup/plugin-terser": "^0.4.4",
     "@types/dotenv-flow": "^3.3.3",
     "@types/supertest": "^6.0.2",
+    "@vitest/coverage-istanbul": "^3.2.3",
+    "@vitest/ui": "^3.2.3",
     "commitizen": "^4.3.1",
     "cz-conventional-changelog": "^3.3.0",
     "esbuild": "^0.25.2",
@@ -65,7 +71,8 @@
     "ts-node": "^10.9.2",
     "tsc-watch": "^6.0.0",
     "typescript": "^5.7.3",
-    "typescript-eslint": "^8.24.0"
+    "typescript-eslint": "^8.24.0",
+    "vitest": "^3.2.3"
   },
   "dependencies": {
     "dotenv-flow": "^4.1.0",

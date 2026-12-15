@@ -3,6 +3,6 @@ import { createTsdownConfig } from '@rfjs/tpl-toolkit/tsdown-config';
 
 export default defineConfig(
   createTsdownConfig('bin', {
-    outExtensions: (_ctx: OutExtensionContext) => ({ js: 'js' }),
+    outExtensions: (_ctx: OutExtensionContext) => ({ js: '.js' }),
   }),
 );
