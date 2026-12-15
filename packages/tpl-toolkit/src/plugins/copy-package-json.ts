@@ -63,10 +63,15 @@ function processPackageJson(distDir: string, kind: PackageKind, pkgName: string)
 
 /**
  * Unified copyPackageJsonPlugin for tsdown / esbuild / rollup.
+ * The return type narrows to the matching plugin shape for `type` (default `'tsdown'`).
  */
+export function copyPackageJsonPlugin(options: CopyPackageJsonOptions & { type: 'rollup' }): RollupPlugin;
+export function copyPackageJsonPlugin(options: CopyPackageJsonOptions & { type: 'esbuild' }): EsbuildPlugin;
+export function copyPackageJsonPlugin(options?: CopyPackageJsonOptions & { type?: 'tsdown' }): TsdownPlugin;
+export function copyPackageJsonPlugin(options?: CopyPackageJsonOptions): PluginResult;
 export function copyPackageJsonPlugin(
   options: CopyPackageJsonOptions = {},
-): PluginResult | void {
+): PluginResult {
   const distDir: string = options.distDir ?? 'dist';
   const type: BundleType = options.type ?? 'tsdown';
   const kind: PackageKind = options.kind ?? 'lib';
@@ -95,9 +100,10 @@ export function copyPackageJsonPlugin(
         name: pluginName,
         closeBundle: (): Promise<void> => Promise.resolve().then(run),
       };
-    default:
-      run();
-      return undefined;
+    default: {
+      const unreachable: never = type;
+      throw new Error(`Unknown bundle type: ${String(unreachable)}`);
+    }
   }
 }
 
@@ -105,19 +111,19 @@ export function copyPackageJsonPlugin(
 export function tsdownCopyPackageJsonPlugin(
   options: Omit<CopyPackageJsonOptions, 'type'> = {},
 ): TsdownPlugin {
-  return copyPackageJsonPlugin({ ...options, type: 'tsdown' }) as TsdownPlugin;
+  return copyPackageJsonPlugin({ ...options, type: 'tsdown' });
 }
 
 /** Shortcut: esbuild + lib kind */
 export function esbuildCopyPackageJsonPlugin(
   options: Omit<CopyPackageJsonOptions, 'type'> = {},
 ): EsbuildPlugin {
-  return copyPackageJsonPlugin({ ...options, type: 'esbuild' }) as EsbuildPlugin;
+  return copyPackageJsonPlugin({ ...options, type: 'esbuild' });
 }
 
 /** Shortcut: rollup + lib kind */
 export function rollupCopyPackageJsonPlugin(
   options: Omit<CopyPackageJsonOptions, 'type'> = {},
 ): RollupPlugin {
-  return copyPackageJsonPlugin({ ...options, type: 'rollup' }) as RollupPlugin;
+  return copyPackageJsonPlugin({ ...options, type: 'rollup' });
 }

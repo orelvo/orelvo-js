@@ -21,4 +21,17 @@ describe('createVitestConfig', () => {
     expect(cfg.root).toBe('/tmp/example');
     expect(cfg.resolve).toBeDefined();
   });
+
+  it('replaces the whole preset test block when overrides.test is given (shallow merge)', () => {
+    const cfg = createVitestConfig({ test: { testTimeout: 1234 } });
+    expect(cfg.test).toEqual({ testTimeout: 1234 });
+  });
+
+  it('keeps the preset test settings when the caller spreads them in', () => {
+    const preset = createVitestConfig();
+    const cfg = createVitestConfig({ test: { ...preset.test, testTimeout: 1234 } });
+    expect(cfg.test?.testTimeout).toBe(1234);
+    expect(cfg.test?.coverage).toEqual(preset.test?.coverage);
+    expect(cfg.test?.reporters).toEqual(preset.test?.reporters);
+  });
 });

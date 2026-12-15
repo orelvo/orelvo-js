@@ -37,7 +37,6 @@ export function tsdownDevNodemonPlugin(
   opts: DevNodemonPluginOptions = {},
 ): TsdownPlugin {
   const entry: string = opts.entry ?? 'dist/main.js';
-  let started: boolean = false;
   let watchMode: boolean = false;
 
   return {
@@ -48,11 +47,10 @@ export function tsdownDevNodemonPlugin(
       watchMode = Boolean(meta?.watchMode) || watchMode;
     },
     writeBundle(): void {
-      if (watchMode && !started) {
-        started = true;
+      // No local guard needed: devNodemonFn's module-level nodemonProcess singleton prevents double-spawn.
+      if (watchMode) {
         console.log('Starting nodemon...');
         devNodemonFn(entry);
-        started = false;
         console.log('Nodemon started successfully');
       }
     },

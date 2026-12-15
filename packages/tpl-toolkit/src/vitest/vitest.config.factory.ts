@@ -11,6 +11,13 @@ import type { UserConfig } from 'vitest/config';
  * toolkit's install location. Using `__dirname` here would both point at
  * `node_modules/@rfjs/tpl-toolkit/...` and throw `ReferenceError: __dirname is
  * not defined` in the ESM build.
+ *
+ * Overrides are merged shallowly: `overrides.test` replaces the preset's `test`
+ * block — spread the preset yourself to extend:
+ *
+ * @example
+ *   const preset = createVitestConfig();
+ *   export default createVitestConfig({ test: { ...preset.test, testTimeout: 10_000 } });
  */
 export function createVitestConfig(overrides?: Partial<UserConfig>): UserConfig {
   return {

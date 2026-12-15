@@ -68,10 +68,27 @@ Create a Vitest test configuration with sensible defaults.
 ```typescript
 import { createVitestConfig } from '@rfjs/tpl-toolkit/vitest';
 
-export default createVitestConfig({
-  coverage: { enabled: true },
-});
+// Top-level keys you pass replace the preset's (shallow merge).
+export default createVitestConfig({ root: './packages/foo' });
 ```
+
+> **Overrides are merged shallowly.** `overrides.test` replaces the preset's `test` block —
+> include, reporters, coverage and all — rather than merging into it. Spread the preset yourself
+> to extend:
+>
+> ```typescript
+> const preset = createVitestConfig();
+>
+> export default createVitestConfig({
+>   test: { ...preset.test, testTimeout: 10_000 },
+> });
+> ```
+>
+> Coverage lives under `test.coverage`, so nest the spread one level further to change it
+> without losing the preset's reporters:
+> `test: { ...preset.test, coverage: { ...preset.test?.coverage, enabled: false } }`.
+>
+> `createTsdownConfig` works the same way: e.g. passing `plugins` replaces the preset's plugin list.
 
 ### Lint-Staged Config
 

@@ -44,10 +44,25 @@ const appConfig = createTsdownConfig('app', { entry: './src/main.ts' });
 ```typescript
 import { createVitestConfig } from '@rfjs/tpl-toolkit/vitest';
 
-export default createVitestConfig({
-  coverage: { enabled: true },
-});
+// 傳入的頂層 key 會取代 preset 的值（淺層合併）。
+export default createVitestConfig({ root: './packages/foo' });
 ```
+
+> **覆寫採淺層合併。** `overrides.test` 會整個取代 preset 的 `test` 區塊（include、reporters、
+> coverage 全部），而不是合併進去。要延伸請自行展開 preset：
+>
+> ```typescript
+> const preset = createVitestConfig();
+>
+> export default createVitestConfig({
+>   test: { ...preset.test, testTimeout: 10_000 },
+> });
+> ```
+>
+> coverage 位於 `test.coverage` 底下，要修改它又不想丟掉 preset 的 reporters，請再多展開一層：
+> `test: { ...preset.test, coverage: { ...preset.test?.coverage, enabled: false } }`。
+>
+> `createTsdownConfig` 行為相同：例如傳入 `plugins` 會取代 preset 的外掛清單。
 
 ### Lint-Staged 設定
 

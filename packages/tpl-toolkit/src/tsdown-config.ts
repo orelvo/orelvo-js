@@ -40,7 +40,9 @@ function getCopyFiles(): string[] {
  * Create a tsdown build config for rfjs templates.
  *
  * @param type - Template type: 'app' | 'lib' | 'bin' | 'orm' | 'bullmq'
- * @param overrides - Optional UserConfig overrides (merged on top of defaults)
+ * @param overrides - Optional UserConfig overrides, merged shallowly on top of the preset:
+ *   each top-level key replaces the preset's value (e.g. `plugins` replaces the preset's
+ *   plugin list) — spread the preset yourself to extend.
  *
  * @example
  *   // App template
