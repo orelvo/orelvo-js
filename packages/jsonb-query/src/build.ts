@@ -14,6 +14,7 @@ import {
   assertCondition,
   isFilterGroup,
   legacyDialect,
+  legacyIsoTextDialect,
   jsonpathDialect,
 } from './dialect';
 import { renderObjectCondition } from './object-condition';
@@ -90,9 +91,15 @@ export function buildJsonbQuery(
 ): JsonbQueryResult {
   const quoted = quoteJsonbColumn(column);
   const dialectName = options.dialect ?? 'legacy';
-  const dialect = DIALECTS[dialectName];
+  let dialect: JsonbQueryDialect = DIALECTS[dialectName];
   if (!dialect) {
     throw new JsonbQueryError(`Unknown JSONB dialect: "${dialectName}"`, 'INVALID_DIALECT');
+  }
+  if (options.dateMode === 'isoText') {
+    if (dialectName !== 'legacy') {
+      throw new JsonbQueryError(`dateMode "isoText" is not supported by the "${dialectName}" dialect`, 'INVALID_DIALECT');
+    }
+    dialect = legacyIsoTextDialect;
   }
   const params = new ParamBuilder(options.paramOffset ?? 0);
   let aliasCount = 0;

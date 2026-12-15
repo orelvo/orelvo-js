@@ -1,4 +1,4 @@
-import type { JsonbScalarType } from './types';
+import type { JsonbDateMode, JsonbScalarType } from './types';
 import { ParamBuilder } from './param-builder';
 import { quoteJsonbColumn } from './column';
 import { fieldSegments, SCALAR_CASTS } from './dialect';
@@ -25,10 +25,12 @@ export interface JsonbOrderByResult {
 
 export interface BuildJsonbOrderByOptions {
   paramOffset?: number;
+  /** Default 'cast'. 'isoText' sorts date fields as text under COLLATE "C" (see BuildJsonbOptions). */
+  dateMode?: JsonbDateMode;
 }
 
-function renderSort(quoted: string, spec: JsonbSortSpec, params: ParamBuilder): string {
-  const cast = SCALAR_CASTS[spec.dataType];
+function renderSort(quoted: string, spec: JsonbSortSpec, params: ParamBuilder, isoText: boolean): string {
+  const cast = isoText && spec.dataType === 'date' ? ' COLLATE "C"' : SCALAR_CASTS[spec.dataType];
   if (cast === undefined) {
     throw new JsonbQueryError(`Invalid sort dataType: ${JSON.stringify(spec.dataType)}`, 'INVALID_SORT');
   }
@@ -58,7 +60,8 @@ export function buildJsonbOrderBy(
 ): JsonbOrderByResult {
   const quoted = quoteJsonbColumn(column);
   const params = new ParamBuilder(options.paramOffset ?? 0);
-  const orderBy = sorts.map((spec) => renderSort(quoted, spec, params)).join(', ');
+  const isoText = options.dateMode === 'isoText';
+  const orderBy = sorts.map((spec) => renderSort(quoted, spec, params, isoText)).join(', ');
   return { orderBy, values: params.values };
 }
 

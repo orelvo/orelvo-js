@@ -1,3 +1,3 @@
 export * from './base';
-export { legacyDialect } from './legacy';
+export { legacyDialect, legacyIsoTextDialect } from './legacy';
 export { jsonpathDialect } from './jsonpath';

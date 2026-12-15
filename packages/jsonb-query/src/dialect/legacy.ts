@@ -19,6 +19,21 @@ const ARRAY_CASTS: Record<JsonbScalarType, string> = {
   boolean: '::boolean[]',
 };
 
+/** isoText date values are compared bytewise, so only strings are accepted (never normalized). */
+function isoTextValue(operator: string, value: JsonbValue | JsonbValue[] | undefined): JsonbValue | JsonbValue[] {
+  if (operator === 'range' || operator === 'terms') {
+    const values = assertArrayValue(operator, value, operator === 'range' ? 2 : undefined);
+    if (!values.every((v) => typeof v === 'string')) {
+      throw new JsonbQueryError(`Operator "${operator}" with dateMode "isoText" requires string values`, 'INVALID_ARRAY_VALUE');
+    }
+    return values;
+  }
+  if (typeof assertScalarValue(operator, value) !== 'string') {
+    throw new JsonbQueryError(`Operator "${operator}" with dateMode "isoText" requires a string value`, 'INVALID_SCALAR_VALUE');
+  }
+  return value as string;
+}
+
 /** Render a scalar operator against `F`, a text-valued SQL expression. */
 function renderScalarOp(
   F: string,
@@ -26,8 +41,14 @@ function renderScalarOp(
   operator: JsonbScalarOperator,
   value: JsonbValue | JsonbValue[] | undefined,
   params: ParamBuilder,
+  isoText: boolean,
 ): string {
-  const Fc = `${F}${SCALAR_CASTS[dataType]}`;
+  const isoDate = isoText && dataType === 'date';
+  if (isoDate) {
+    value = isoTextValue(operator, value);
+  }
+  const Fc = isoDate ? `${F} COLLATE "C"` : `${F}${SCALAR_CASTS[dataType]}`;
+  const arrayCast = isoDate ? '::text[]' : ARRAY_CASTS[dataType];
   switch (operator) {
     case 'eq':
       return `(${Fc} = ${params.add(assertScalarValue(operator, value))})`;
@@ -46,7 +67,7 @@ function renderScalarOp(
       return `(${Fc} between ${params.add(lo)} and ${params.add(hi)})`;
     }
     case 'terms':
-      return `(${Fc} = ANY(${params.add(assertArrayValue(operator, value))}${ARRAY_CASTS[dataType]}))`;
+      return `(${Fc} = ANY(${params.add(assertArrayValue(operator, value))}${arrayCast}))`;
     case 'contains':
       return `(position(${params.add(assertScalarValue(operator, value))} in ${F}) > 0)`;
     case 'startswith': {
@@ -76,43 +97,49 @@ function renderScalarOp(
   }
 }
 
-export const legacyDialect: JsonbQueryDialect = {
-  render(column, field, dataType, operator, value, params) {
-    if (operator === 'isnull' || operator === 'isnotnull') {
-      return renderNullCheck(column, field, operator, params);
-    }
-    const F = `(${column} #>> ${params.add(fieldSegments(field))})`;
-    return renderScalarOp(F, dataType, operator, value, params);
-  },
-  renderArray(column, condition, ctx) {
-    const { params } = ctx;
-    const { field, elementType, operator, value } = condition;
-    if (operator === 'isnull' || operator === 'isnotnull') {
-      return renderNullCheck(column, field, operator, params);
-    }
-    if (operator === 'isempty' || operator === 'isnotempty') {
-      return renderArrayEmptiness(column, field, operator, params);
-    }
-    if (operator === 'containsall') {
-      return renderJsonbContains(column, field, assertArrayValue(operator, value), params);
-    }
-    const fParam = params.add(fieldSegments(field));
-    const guarded = `case when jsonb_typeof(${column} #> ${fParam}) = 'array' then ${column} #> ${fParam} else '[]'::jsonb end`;
-    const alias = ctx.nextAlias();
-    // neq = "value not present" = NOT(exists element == value).
-    const isNeq = operator === 'neq';
-    const predicate = renderScalarOp(`${alias}.v`, elementType, isNeq ? 'eq' : operator, value, params);
-    const exists = `(exists (select 1 from jsonb_array_elements_text(${guarded}) as ${alias}(v) where ${predicate}))`;
-    return isNeq ? `(not ${exists})` : exists;
-  },
-  renderElemMatch(column, condition, ctx) {
-    const fParam = ctx.params.add(fieldSegments(condition.field));
-    const guarded = `case when jsonb_typeof(${column} #> ${fParam}) = 'array' then ${column} #> ${fParam} else '[]'::jsonb end`;
-    const alias = ctx.nextAlias();
-    const sub = ctx.renderGroup(condition.filters, `${alias}.value`);
-    if (sub.length === 0) {
-      throw new JsonbQueryError('Operator "elemmatch" requires a filter group with at least one condition', 'EMPTY_FILTER_GROUP');
-    }
-    return `(exists (select 1 from jsonb_array_elements(${guarded}) as ${alias} where ${sub}))`;
-  },
-};
+function makeLegacyDialect(isoText: boolean): JsonbQueryDialect {
+  return {
+    render(column, field, dataType, operator, value, params) {
+      if (operator === 'isnull' || operator === 'isnotnull') {
+        return renderNullCheck(column, field, operator, params);
+      }
+      const F = `(${column} #>> ${params.add(fieldSegments(field))})`;
+      return renderScalarOp(F, dataType, operator, value, params, isoText);
+    },
+    renderArray(column, condition, ctx) {
+      const { params } = ctx;
+      const { field, elementType, operator, value } = condition;
+      if (operator === 'isnull' || operator === 'isnotnull') {
+        return renderNullCheck(column, field, operator, params);
+      }
+      if (operator === 'isempty' || operator === 'isnotempty') {
+        return renderArrayEmptiness(column, field, operator, params);
+      }
+      if (operator === 'containsall') {
+        return renderJsonbContains(column, field, assertArrayValue(operator, value), params);
+      }
+      const fParam = params.add(fieldSegments(field));
+      const guarded = `case when jsonb_typeof(${column} #> ${fParam}) = 'array' then ${column} #> ${fParam} else '[]'::jsonb end`;
+      const alias = ctx.nextAlias();
+      // neq = "value not present" = NOT(exists element == value).
+      const isNeq = operator === 'neq';
+      const predicate = renderScalarOp(`${alias}.v`, elementType, isNeq ? 'eq' : operator, value, params, isoText);
+      const exists = `(exists (select 1 from jsonb_array_elements_text(${guarded}) as ${alias}(v) where ${predicate}))`;
+      return isNeq ? `(not ${exists})` : exists;
+    },
+    renderElemMatch(column, condition, ctx) {
+      const fParam = ctx.params.add(fieldSegments(condition.field));
+      const guarded = `case when jsonb_typeof(${column} #> ${fParam}) = 'array' then ${column} #> ${fParam} else '[]'::jsonb end`;
+      const alias = ctx.nextAlias();
+      const sub = ctx.renderGroup(condition.filters, `${alias}.value`);
+      if (sub.length === 0) {
+        throw new JsonbQueryError('Operator "elemmatch" requires a filter group with at least one condition', 'EMPTY_FILTER_GROUP');
+      }
+      return `(exists (select 1 from jsonb_array_elements(${guarded}) as ${alias} where ${sub}))`;
+    },
+  };
+}
+
+export const legacyDialect = makeLegacyDialect(false);
+/** Legacy dialect with `dateMode: 'isoText'`: dates compare as text under COLLATE "C". */
+export const legacyIsoTextDialect = makeLegacyDialect(true);

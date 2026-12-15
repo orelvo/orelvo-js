@@ -99,11 +99,52 @@ try {
 | 物件 `contains`/`containsall`（`@>`）、`haskey`/`hasanykey`/`hasallkeys`（`?`/`?\|`/`?&`） | 預設 `GIN (col jsonb_ops)` |
 | `jsonpath` 方言述詞（`@?` / `@@`） | `GIN (col jsonb_path_ops)` |
 | 熱路徑上的 `legacy` 純量比較 | b-tree **expression** 索引，例如 `CREATE INDEX ON t ((data #>> '{status}'))` |
+| `dateMode: 'isoText'` 下的 `legacy` `date` 比較 / 排序 | `CREATE INDEX ON t (((data #>> '{d}') COLLATE "C"))`（見 [日期以 ISO 文字比較](#日期以-iso-文字比較)） |
 
 `contains` / `icontains` / `startswith` / `istartswith` / `endswith` /
 `iendswith` **不**走索引（全表掃描）；大量子字串搜尋請改用 `pg_trgm` GIN 索引。
 jsonpath 的 `elemmatch` SQL-fallback 片段（物件或 `containsall` leaf）不會被
 `jsonb_path_ops` GIN 索引服務。
+
+## 日期以 ISO 文字比較
+
+預設 `date` 條件與排序會把取出的文字轉型為 `::timestamptz`。這個轉型不是
+`IMMUTABLE`，PostgreSQL 不允許用在 expression 索引。使用
+`dateMode: 'isoText'` 時，文字直接以明確的 `COLLATE "C"`（逐位元組）比較，
+因此可以建索引：
+
+```ts
+buildJsonbQuery('data', {
+  logic: 'and',
+  filters: [{ field: 'd', dataType: 'date', operator: 'gt', value: '2024-01-01T00:00:00.000Z' }],
+}, { dateMode: 'isoText' });
+// where:  (("data" #>> $1) COLLATE "C" > $2)
+
+buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date', direction: 'desc' }], { dateMode: 'isoText' });
+// orderBy: ("data" #>> $1) COLLATE "C" desc
+```
+
+```sql
+CREATE INDEX ON t (((data #>> '{d}') COLLATE "C"));
+```
+
+只有當所有儲存值與篩選值都使用同一種固定寬度格式時，位元組順序才等於時間
+順序。由呼叫端在寫入時正規化；builder 不會改寫任何值：
+
+- 日期：`YYYY-MM-DD`
+- 日期時間：UTC、`YYYY-MM-DDTHH:MM:SS.sssZ`（一律帶毫秒、一律 `Z`、不帶時區偏移）
+- 同一欄位不可混用兩種格式
+
+規則：
+
+- **僅限 legacy 方言** — `dialect: 'jsonpath'` 搭配 `dateMode: 'isoText'`
+  會拋出 `JsonbQueryError`（`INVALID_DIALECT`）。
+- 適用 `eq`、`neq`、`gt`、`gte`、`lt`、`lte`、`range`、`terms`
+  （`= ANY($n::text[])`），以及純量陣列 / `elemmatch` 中的日期元素。
+- 值必須是字串（`Date` 或數字會拋出 `INVALID_SCALAR_VALUE` /
+  `INVALID_ARRAY_VALUE`）。
+- 明確寫出 `COLLATE "C"`，結果與索引比對才不受資料庫預設 collation 影響。
+- 其他資料型別與預設的 `dateMode: 'cast'` 行為不變。
 
 ## 排序
 

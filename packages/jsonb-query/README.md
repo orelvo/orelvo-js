@@ -109,11 +109,54 @@ try {
 | object `contains`/`containsall` (`@>`), `haskey`/`hasanykey`/`hasallkeys` (`?`/`?|`/`?&`) | default `GIN (col jsonb_ops)` |
 | `jsonpath` dialect predicates (`@?` / `@@`) | `GIN (col jsonb_path_ops)` |
 | `legacy` scalar comparisons on a hot path | b-tree **expression** index, e.g. `CREATE INDEX ON t ((data #>> '{status}'))` |
+| `legacy` `date` comparisons / sorts with `dateMode: 'isoText'` | `CREATE INDEX ON t (((data #>> '{d}') COLLATE "C"))` (see [Date as ISO text](#date-as-iso-text)) |
 
 `contains` / `icontains` / `startswith` / `istartswith` / `endswith` /
 `iendswith` are **not** index-served (they scan); for heavy substring search use
 a `pg_trgm` GIN index. The jsonpath `elemmatch` SQL-fallback fragment (object or
 `containsall` leaf) is not served by a `jsonb_path_ops` GIN index.
+
+## Date as ISO text
+
+By default `date` conditions and sorts cast the extracted text to
+`::timestamptz`. That cast is not `IMMUTABLE`, so PostgreSQL refuses it in an
+expression index. With `dateMode: 'isoText'` the text is compared as-is under
+an explicit `COLLATE "C"` (bytewise), which is indexable:
+
+```ts
+buildJsonbQuery('data', {
+  logic: 'and',
+  filters: [{ field: 'd', dataType: 'date', operator: 'gt', value: '2024-01-01T00:00:00.000Z' }],
+}, { dateMode: 'isoText' });
+// where:  (("data" #>> $1) COLLATE "C" > $2)
+
+buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date', direction: 'desc' }], { dateMode: 'isoText' });
+// orderBy: ("data" #>> $1) COLLATE "C" desc
+```
+
+```sql
+CREATE INDEX ON t (((data #>> '{d}') COLLATE "C"));
+```
+
+Bytewise order equals chronological order **only** if every stored value and
+every filter value uses the same fixed-width format. The caller normalizes at
+write time; the builder never rewrites values:
+
+- date: `YYYY-MM-DD`
+- datetime: UTC, `YYYY-MM-DDTHH:MM:SS.sssZ` (always milliseconds, always `Z`, no offsets)
+- do not mix the two formats in one field
+
+Rules:
+
+- **Legacy dialect only** — `dialect: 'jsonpath'` with `dateMode: 'isoText'`
+  throws `JsonbQueryError` (`INVALID_DIALECT`).
+- Applies to `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `range`, `terms`
+  (`= ANY($n::text[])`) and to date elements of scalar arrays / `elemmatch`.
+- Values must be strings (`Date` or numbers throw `INVALID_SCALAR_VALUE` /
+  `INVALID_ARRAY_VALUE`).
+- `COLLATE "C"` is explicit so results and index matching do not depend on the
+  database's default collation.
+- Other data types, and the default `dateMode: 'cast'`, are unchanged.
 
 ## Sorting
 

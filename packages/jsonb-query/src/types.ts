@@ -110,7 +110,17 @@ export interface JsonbQueryResult {
   from: string[];
 }
 
+/**
+ * How `date` values are compared. `cast` (default) casts the extracted text to
+ * `timestamptz`. `isoText` compares the raw text under `COLLATE "C"` — correct
+ * only when the caller stores fixed-width UTC ISO strings — so the expression
+ * is IMMUTABLE and indexable. Legacy dialect only.
+ */
+export type JsonbDateMode = 'cast' | 'isoText';
+
 export interface BuildJsonbOptions {
   dialect?: JsonbDialect;
   paramOffset?: number;
+  /** Default 'cast'. 'isoText' throws INVALID_DIALECT with the jsonpath dialect. */
+  dateMode?: JsonbDateMode;
 }
