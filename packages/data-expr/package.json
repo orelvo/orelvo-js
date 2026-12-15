@@ -1,5 +1,5 @@
 {
-  "name": "@rfjs/data-expr",
+  "name": "@orelvo/data-expr",
   "version": "0.1.1",
   "description": "Safe JSON expression engine — JSONata wrapper with compile-once evaluation and DoS guards",
   "main": "dist/index.js",
@@ -44,11 +44,11 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/royfw/rfjs.git",
+    "url": "git+https://github.com/orelvo/orelvo-js.git",
     "directory": "packages/data-expr"
   },
-  "bugs": "https://github.com/royfw/rfjs/issues",
-  "homepage": "https://github.com/royfw/rfjs/tree/main/packages/data-expr#readme",
+  "bugs": "https://github.com/orelvo/orelvo-js/issues",
+  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/data-expr#readme",
   "files": [
     "dist",
     "README.md",

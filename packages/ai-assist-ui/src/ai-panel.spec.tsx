@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { AiAssistEntry } from "@rfjs/ai-assist";
+import type { AiAssistEntry } from "@orelvo/ai-assist";
 import { AiPanel, type AiPanelAction, type AiPanelLabels } from "./ai-panel";
 
 const LABELS: AiPanelLabels = {

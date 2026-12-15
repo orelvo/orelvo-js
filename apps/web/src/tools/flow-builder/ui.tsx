@@ -16,9 +16,9 @@ import {
 import "@xyflow/react/dist/style.css";
 import { useTranslations } from "next-intl";
 
-import { Button } from "@rfjs/web-ui/components/button";
-import type { FilterTreeLabels } from "@rfjs/filter-builder-ui";
-import { flowToJson } from "@rfjs/flow-core";
+import { Button } from "@orelvo/web-ui/components/button";
+import type { FilterTreeLabels } from "@orelvo/filter-builder-ui";
+import { flowToJson } from "@orelvo/flow-core";
 
 import { ToolEyebrow } from "@/components/shared/tool-eyebrow";
 import { ToolIntro } from "@/components/shared/tool-intro";

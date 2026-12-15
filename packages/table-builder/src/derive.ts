@@ -1,4 +1,4 @@
-import type { DataResourceMeta } from '@rfjs/data-schema';
+import type { DataResourceMeta } from '@orelvo/data-schema';
 import type { TableColumnConfig, TableConfig } from './types';
 
 const DEFAULT_PAGE_SIZE = 10;

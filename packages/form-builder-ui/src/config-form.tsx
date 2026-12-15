@@ -19,11 +19,11 @@ import {
   type SignatureTransport,
   type ButtonActionType,
   type ButtonItem,
-} from '@rfjs/form-builder';
+} from '@orelvo/form-builder';
 import { useDataSource } from './use-data-source';
 import { useContainerBreakpoint } from './use-container-breakpoint';
-import { Label } from '@rfjs/web-ui/components/label';
-import { Button } from '@rfjs/web-ui/components/button';
+import { Label } from '@orelvo/web-ui/components/label';
+import { Button } from '@orelvo/web-ui/components/button';
 import { FieldControl, isNumberInput } from './field-control';
 import { ResultView, type ResultViewState } from './result-view';
 import { Loader2 } from 'lucide-react';

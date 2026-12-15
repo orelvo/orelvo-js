@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { columnsToFilterSchema, fieldsToFilterSchema } from './filter-schema';
-import type { TableColumnConfig } from '@rfjs/table-builder';
+import type { TableColumnConfig } from '@orelvo/table-builder';
 
 const cols: TableColumnConfig[] = [
   { key: 'name', label: 'Name', dataType: 'string', filterable: true },

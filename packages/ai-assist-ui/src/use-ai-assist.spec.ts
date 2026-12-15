@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { clearAiSettings, saveAiSettings } from "@rfjs/ai-assist";
+import { clearAiSettings, saveAiSettings } from "@orelvo/ai-assist";
 import { useAiAssist } from "./use-ai-assist";
 
 function okResponse(content: string) {

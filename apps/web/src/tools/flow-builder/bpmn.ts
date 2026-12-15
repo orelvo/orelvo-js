@@ -1,4 +1,4 @@
-import { normalizeFlow, type FlowDoc, type FlowNode, type FlowNodeType } from "@rfjs/flow-core";
+import { normalizeFlow, type FlowDoc, type FlowNode, type FlowNodeType } from "@orelvo/flow-core";
 
 /** XML 屬性/文字轉義(& 必須最先換)。 */
 export function escapeXml(value: string): string {

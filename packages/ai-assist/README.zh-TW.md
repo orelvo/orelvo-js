@@ -1,4 +1,4 @@
-# @rfjs/ai-assist
+# @orelvo/ai-assist
 
 > [English](./README.md) · 繁體中文
 
@@ -10,7 +10,7 @@ BYOK（自帶 API key）的編輯時 AI 能力層，面向 OpenAI-compatible 端
 ## 安裝
 
 ```bash
-pnpm add @rfjs/ai-assist
+pnpm add @orelvo/ai-assist
 ```
 
 ## 使用方式
@@ -21,7 +21,7 @@ pnpm add @rfjs/ai-assist
 OpenAI-compatible 的 `/chat/completions` 端點。
 
 ```typescript
-import { createAiClient, type AiSettings } from '@rfjs/ai-assist';
+import { createAiClient, type AiSettings } from '@orelvo/ai-assist';
 
 const settings: AiSettings = {
   baseUrl: 'https://api.openai.com/v1',
@@ -63,7 +63,7 @@ const full = await client.stream(
 同時涵蓋 BYOK、無 key 的本機端點，以及同源 proxy。
 
 ```typescript
-import { createAiClient, apiKeyAuth, noAuth } from '@rfjs/ai-assist';
+import { createAiClient, apiKeyAuth, noAuth } from '@orelvo/ai-assist';
 
 // 直連 BYOK，明確帶入認證策略
 const direct = createAiClient({
@@ -96,7 +96,7 @@ import {
   saveAiSettings,
   subscribeAiSettings,
   createAiLog,
-} from '@rfjs/ai-assist';
+} from '@orelvo/ai-assist';
 
 const storage = createBrowserStorage(); // localStorage + 同分頁/跨分頁事件
 
@@ -128,7 +128,7 @@ Promise<Response>` handler：讀取伺服端設定（env/secret）、以伺服�
 
 ```typescript
 // app/api/ai/chat/completions/route.ts
-import { createAiProxyHandler } from '@rfjs/ai-assist';
+import { createAiProxyHandler } from '@orelvo/ai-assist';
 
 const handler = createAiProxyHandler({
   getServerSettings: async () => {

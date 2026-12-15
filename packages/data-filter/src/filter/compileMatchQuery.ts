@@ -1,5 +1,5 @@
-import { compile, isExpression, stripExpressionPrefix } from '@rfjs/data-expr';
-import type { CompiledExpr, ExprOptions } from '@rfjs/data-expr';
+import { compile, isExpression, stripExpressionPrefix } from '@orelvo/data-expr';
+import type { CompiledExpr, ExprOptions } from '@orelvo/data-expr';
 import { createMatchQuery, logicMatchQuery } from './matchQuery';
 import type { FilterMatchQuery, MatchQueryMetadata, ObjectData } from '../types';
 

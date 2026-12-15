@@ -1,7 +1,7 @@
 {
-  "name": "@rfjs/table-builder",
+  "name": "@orelvo/table-builder",
   "version": "0.1.0",
-  "description": "Config-driven read-only data table engine over @rfjs/data-schema: TableConfig, derive from resource metadata, sorting/formatting/pagination pure functions",
+  "description": "Config-driven read-only data table engine over @orelvo/data-schema: TableConfig, derive from resource metadata, sorting/formatting/pagination pure functions",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
@@ -38,17 +38,17 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/royfw/rfjs.git",
+    "url": "git+https://github.com/orelvo/orelvo-js.git",
     "directory": "packages/table-builder"
   },
-  "bugs": "https://github.com/royfw/rfjs/issues",
-  "homepage": "https://github.com/royfw/rfjs/tree/main/packages/table-builder#readme",
+  "bugs": "https://github.com/orelvo/orelvo-js/issues",
+  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/table-builder#readme",
   "files": [
     "dist",
     "README.md"
   ],
   "dependencies": {
-    "@rfjs/data-schema": "workspace:*",
+    "@orelvo/data-schema": "workspace:*",
     "zod": "^4.0.0"
   },
   "devDependencies": {

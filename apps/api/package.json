@@ -84,11 +84,11 @@
     "vitest": "^3.2.3"
   },
   "dependencies": {
-    "@rfjs/core": "workspace:*",
-    "@rfjs/db": "workspace:*",
-    "@rfjs/jsonb-query": "workspace:*",
-    "@rfjs/pg-filter": "workspace:*",
-    "@rfjs/sql-filter": "workspace:*",
+    "@orelvo/core": "workspace:*",
+    "@orelvo/db": "workspace:*",
+    "@orelvo/jsonb-query": "workspace:*",
+    "@orelvo/pg-filter": "workspace:*",
+    "@orelvo/sql-filter": "workspace:*",
     "zod": "^4.0.0",
     "@fastify/cors": "^11.1.0",
     "@fastify/formbody": "^8.0.2",

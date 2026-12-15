@@ -1,4 +1,4 @@
-# @rfjs/jsonb-query
+# @orelvo/jsonb-query
 
 Parameterized PostgreSQL JSONB query builder. Turns a filter-metadata tree into
 a safe, parameterized `WHERE` expression (node-postgres `$1, $2` placeholders).
@@ -6,13 +6,13 @@ a safe, parameterized `WHERE` expression (node-postgres `$1, $2` placeholders).
 ## Installation
 
 ```bash
-npm install @rfjs/jsonb-query
+npm install @orelvo/jsonb-query
 ```
 
 ## Usage
 
 ```typescript
-import { buildJsonbQuery } from '@rfjs/jsonb-query';
+import { buildJsonbQuery } from '@orelvo/jsonb-query';
 
 const { where, values } = buildJsonbQuery('data', {
   logic: 'and',
@@ -67,7 +67,7 @@ The positional `$N` output feeds `pg`, TypeORM raw queries, Prisma
 with **named** bindings don't accept `$N` — use `buildNamedJsonbQuery`:
 
 ```typescript
-import { buildNamedJsonbQuery } from '@rfjs/jsonb-query';
+import { buildNamedJsonbQuery } from '@orelvo/jsonb-query';
 
 const { where, params } = buildNamedJsonbQuery('data', filter);
 // where:  '(("data" #>> :p1) = :p2)'
@@ -88,7 +88,7 @@ Every caller-input problem throws a `JsonbQueryError` carrying a stable `code`;
 any other thrown type signals an internal bug.
 
 ```typescript
-import { JsonbQueryError } from '@rfjs/jsonb-query';
+import { JsonbQueryError } from '@orelvo/jsonb-query';
 
 try {
   buildJsonbQuery('data', filter);
@@ -167,7 +167,7 @@ ordering construct), so it takes no `dialect` option. Use `paramOffset` to
 compose it after a `WHERE`:
 
 ```typescript
-import { buildJsonbQuery, buildJsonbOrderBy } from '@rfjs/jsonb-query';
+import { buildJsonbQuery, buildJsonbOrderBy } from '@orelvo/jsonb-query';
 
 const { where, values } = buildJsonbQuery('data', filter);
 const ob = buildJsonbOrderBy('data', [
@@ -332,7 +332,7 @@ that fragment is not served by a `jsonb_path_ops` GIN index.
 
 ### Group logic (`and` / `or` / `nor` / `not`)
 
-Group `logic` is aligned with `@rfjs/data-filter`'s `LogicalOperator`:
+Group `logic` is aligned with `@orelvo/data-filter`'s `LogicalOperator`:
 
 | logic | matches when | SQL |
 |-------|--------------|-----|
@@ -360,7 +360,7 @@ Group `logic` is aligned with `@rfjs/data-filter`'s `LogicalOperator`:
 
 > **SQL three-valued logic caveat:** negating a **scalar** condition on a
 > *missing* field yields SQL `NULL`, so the row does **not** match — unlike
-> `@rfjs/data-filter`, which evaluates the same `not` in memory and matches.
+> `@orelvo/data-filter`, which evaluates the same `not` in memory and matches.
 > When "missing field" should match, add an explicit `isnull` condition:
 > `{ logic: 'or', filters: [{ logic: 'not', ... }, { field, dataType, operator: 'isnull' }] }`.
 > Array conditions on a *missing* field are not affected (the empty-array guard

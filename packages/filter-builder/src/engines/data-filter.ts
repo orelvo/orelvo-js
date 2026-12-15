@@ -2,7 +2,7 @@ import {
   MATCH_QUERY_DATA_TYPES,
   MATCH_QUERY_ELEMENT_TYPES,
   supportedOperators,
-} from "@rfjs/data-filter";
+} from "@orelvo/data-filter";
 
 import type { FilterGroupLike } from "../compile";
 import { arityOf } from "./arity";

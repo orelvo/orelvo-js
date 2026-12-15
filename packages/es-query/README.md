@@ -1,10 +1,10 @@
-# @rfjs/es-query
+# @orelvo/es-query
 
 > [English](./README.md) · [繁體中文](./README.zh-TW.md)
 
 Compile a framework-agnostic **filter-tree** into an Elasticsearch / OpenSearch
 **Query DSL `bool` query**. Pure functions, no client, no network — the Elasticsearch
-sibling of [`@rfjs/mongo-query`](../mongo-query) and [`@rfjs/jsonb-query`](../jsonb-query).
+sibling of [`@orelvo/mongo-query`](../mongo-query) and [`@orelvo/jsonb-query`](../jsonb-query).
 
 Targets **modern Elasticsearch (8.x / 9.x)** and **OpenSearch (2.x / 3.x)**. A `dialect`
 flag gates the few clauses that differ between the two.
@@ -12,7 +12,7 @@ flag gates the few clauses that differ between the two.
 ## Install
 
 ```bash
-pnpm add @rfjs/es-query
+pnpm add @orelvo/es-query
 ```
 
 ## The filter-tree shape
@@ -21,7 +21,7 @@ A tree is a `logic` group (`and` / `or` / `not` / `nor`) whose `filters` are eit
 conditions or nested groups:
 
 ```ts
-import { buildEsQuery, type EsFilterMetadata } from '@rfjs/es-query';
+import { buildEsQuery, type EsFilterMetadata } from '@orelvo/es-query';
 
 const tree: EsFilterMetadata = {
   logic: 'and',
@@ -58,7 +58,7 @@ buildEsQuery(tree);
   adds `sort` / `size` / `from` / `search_after`.
 
 ```ts
-import { buildSearchBody } from '@rfjs/es-query';
+import { buildSearchBody } from '@orelvo/es-query';
 
 buildSearchBody(tree, {
   sort: [{ field: 'createdAt', order: 'desc' }],
@@ -80,13 +80,13 @@ buildSearchBody(tree, {
 | `not` | not all — `¬(a ∧ b)` | `must_not: [{ bool: { must: [...] } }]` |
 | `nor` | none match — `¬(a ∨ b)` | `must_not: [...]` |
 
-`not` and `nor` differ once a group has two or more children (for a single child both reduce to `must_not: [child]`) — matching `@rfjs/jsonb-query` / `@rfjs/sql-filter` (`not (a and b)` vs `not (a or b)`).
+`not` and `nor` differ once a group has two or more children (for a single child both reduce to `must_not: [child]`) — matching `@orelvo/jsonb-query` / `@orelvo/sql-filter` (`not (a and b)` vs `not (a or b)`).
 
 ## Operators → clauses
 
 The `condition` maps directly to an Elasticsearch clause. For `eq` / `neq`, set
 `fieldType: 'text'` to emit `match` instead of `term`. Values are coerced with
-[`@rfjs/data-transform`](../data-transform) via the optional `dataType`.
+[`@orelvo/data-transform`](../data-transform) via the optional `dataType`.
 
 | operator | clause |
 |---|---|

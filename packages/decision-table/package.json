@@ -1,7 +1,7 @@
 {
-  "name": "@rfjs/decision-table",
+  "name": "@orelvo/decision-table",
   "version": "0.1.1",
-  "description": "DMN-style decision table over the @rfjs stack: rules are filter-builder condition trees, outputs are constants or data-expr \"=\" expressions, with first/collect hit policies",
+  "description": "DMN-style decision table over the @orelvo stack: rules are filter-builder condition trees, outputs are constants or data-expr \"=\" expressions, with first/collect hit policies",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
@@ -39,18 +39,18 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/royfw/rfjs.git",
+    "url": "git+https://github.com/orelvo/orelvo-js.git",
     "directory": "packages/decision-table"
   },
-  "bugs": "https://github.com/royfw/rfjs/issues",
-  "homepage": "https://github.com/royfw/rfjs/tree/main/packages/decision-table#readme",
+  "bugs": "https://github.com/orelvo/orelvo-js/issues",
+  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/decision-table#readme",
   "files": [
     "dist",
     "README.md"
   ],
   "dependencies": {
-    "@rfjs/data-expr": "workspace:*",
-    "@rfjs/filter-builder": "workspace:*",
+    "@orelvo/data-expr": "workspace:*",
+    "@orelvo/filter-builder": "workspace:*",
     "zod": "^4.0.0"
   },
   "devDependencies": {

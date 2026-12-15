@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import type { LocalizedLabel, TablePaginationConfig } from "@rfjs/table-builder";
+import type { LocalizedLabel, TablePaginationConfig } from "@orelvo/table-builder";
 import { SectionCard } from "@/components/shared/section-card";
 
 export interface PaginationPanelLabels {

@@ -1,5 +1,5 @@
 {
-  "name": "@rfjs/ai-assist",
+  "name": "@orelvo/ai-assist",
   "version": "0.1.0",
   "description": "BYOK edit-time AI capability layer (OpenAI-compatible): settings, client (complete + SSE stream), auth strategies, storage adapter, server proxy handler, interaction log — isomorphic, framework-free",
   "main": "dist/index.js",
@@ -44,11 +44,11 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/royfw/rfjs.git",
+    "url": "git+https://github.com/orelvo/orelvo-js.git",
     "directory": "packages/ai-assist"
   },
-  "bugs": "https://github.com/royfw/rfjs/issues",
-  "homepage": "https://github.com/royfw/rfjs/tree/main/packages/ai-assist#readme",
+  "bugs": "https://github.com/orelvo/orelvo-js/issues",
+  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/ai-assist#readme",
   "files": [
     "dist",
     "README.md",

@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import type { ActionMeta, SubmissionMeta } from "@rfjs/form-builder-ui";
-import { cn } from "@rfjs/web-ui/lib/utils";
+import type { ActionMeta, SubmissionMeta } from "@orelvo/form-builder-ui";
+import { cn } from "@orelvo/web-ui/lib/utils";
 
 // ---------------------------------------------------------------------------
 // SubmissionPanel

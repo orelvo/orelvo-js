@@ -6,9 +6,9 @@ import {
   parseHighlight,
   search,
   type EsHit,
-} from "@rfjs/es-client";
-import { getEngine, runLiveMatch, treeToFilterGroup } from "@rfjs/filter-builder";
-import { FilterTreeEditor, type FilterTreeLabels } from "@rfjs/filter-builder-ui";
+} from "@orelvo/es-client";
+import { getEngine, runLiveMatch, treeToFilterGroup } from "@orelvo/filter-builder";
+import { FilterTreeEditor, type FilterTreeLabels } from "@orelvo/filter-builder-ui";
 import { useTranslations } from "next-intl";
 import { Fragment, useEffect, useMemo, useState } from "react";
 
@@ -69,20 +69,20 @@ function toBatches(batches: EsHit[][]): { batch: EsHit[]; bi: number; cursor: st
 
 function snippet(scenario: Scenario): string {
   if (scenario === "search") {
-    return `import { buildSearchBody } from "@rfjs/es-query";
-import { search, fromElasticClient } from "@rfjs/es-client";
+    return `import { buildSearchBody } from "@orelvo/es-query";
+import { search, fromElasticClient } from "@orelvo/es-client";
 
 const body = buildSearchBody(tree, { size: 10 });
 const { total, hits, sources } = await search(transport, { index: "demo", body });`;
   }
   if (scenario === "paginate") {
-    return `import { paginateAll, fromOpenSearchClient } from "@rfjs/es-client";
+    return `import { paginateAll, fromOpenSearchClient } from "@orelvo/es-client";
 
 for await (const batch of paginateAll(transport, {
   index: "demo", body, pageSize: 2,   // search_after + PIT
 })) { /* … */ }`;
   }
-  return `import { search, buildHighlight, parseHighlight } from "@rfjs/es-client";
+  return `import { search, buildHighlight, parseHighlight } from "@orelvo/es-client";
 
 const body = { ...buildSearchBody(tree), ...buildHighlight({ fields: ["body"] }) };
 const { hits } = await search(transport, { index: "demo", body });

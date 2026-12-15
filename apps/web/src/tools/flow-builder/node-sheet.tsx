@@ -3,7 +3,7 @@
 import * as React from "react";
 import { X } from "lucide-react";
 
-import { Button } from "@rfjs/web-ui/components/button";
+import { Button } from "@orelvo/web-ui/components/button";
 
 /**
  * 輕量右側滑出面板(slide-over)—— 內嵌的編輯器(ConfigFormBuilder / FilterTreeEditor)

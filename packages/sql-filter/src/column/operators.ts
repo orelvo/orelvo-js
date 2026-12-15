@@ -22,11 +22,11 @@ export type ColumnOperator =
   | 'lt'
   | 'lte';
 
-/** Value-parameter count of a column operator (mirrors @rfjs/filter-builder's `OperatorArity`). */
+/** Value-parameter count of a column operator (mirrors @orelvo/filter-builder's `OperatorArity`). */
 type ColumnOperatorArity = 'none' | 'one' | 'two' | 'list';
 
 // The arity table is duplicated here on purpose: this package is zero-dependency, so it
-// cannot import @rfjs/filter-builder's `ARITY`. `Record<ColumnOperator, …>` keeps it
+// cannot import @orelvo/filter-builder's `ARITY`. `Record<ColumnOperator, …>` keeps it
 // exhaustive — adding an operator to the union fails typecheck until its arity is declared.
 const ARITY: Record<ColumnOperator, ColumnOperatorArity> = {
   eq: 'one',

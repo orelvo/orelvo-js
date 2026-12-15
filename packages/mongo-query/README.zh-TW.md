@@ -1,11 +1,11 @@
-# @rfjs/mongo-query
+# @orelvo/mongo-query
 
 MongoDB 查詢建構器，從結構化的過濾條件產生 MongoDB 查詢文件。
 
 ## 安裝
 
 ```bash
-npm install @rfjs/mongo-query
+npm install @orelvo/mongo-query
 ```
 
 ## 使用方式
@@ -15,7 +15,7 @@ npm install @rfjs/mongo-query
 為單一欄位條件產生 MongoDB 查詢。
 
 ```typescript
-import { toQuery } from '@rfjs/mongo-query';
+import { toQuery } from '@orelvo/mongo-query';
 
 toQuery('name', 'string', 'eq', 'Alice');
 // { name: { '$eq': 'Alice' } }
@@ -34,7 +34,7 @@ toQuery('tags', 'string', 'terms', ['admin', 'active']);
 從過濾條件樹建立巢狀 MongoDB 查詢。
 
 ```typescript
-import { genFilterQuery } from '@rfjs/mongo-query';
+import { genFilterQuery } from '@orelvo/mongo-query';
 
 const result = genFilterQuery({
   logic: 'and',

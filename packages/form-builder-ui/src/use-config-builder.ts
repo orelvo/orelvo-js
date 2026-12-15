@@ -17,7 +17,7 @@ import {
   type FieldConfig,
   type FormConfig,
   type FormItem,
-} from '@rfjs/form-builder';
+} from '@orelvo/form-builder';
 
 export interface ConfigBuilderApi {
   config: FormConfig;

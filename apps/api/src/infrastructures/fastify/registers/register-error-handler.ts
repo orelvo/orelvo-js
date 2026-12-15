@@ -1,8 +1,8 @@
 import { FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
-import { JsonbQueryError } from '@rfjs/jsonb-query';
-import { ColumnQueryError } from '@rfjs/sql-filter';
-import { PgFilterError } from '@rfjs/pg-filter';
+import { JsonbQueryError } from '@orelvo/jsonb-query';
+import { ColumnQueryError } from '@orelvo/sql-filter';
+import { PgFilterError } from '@orelvo/pg-filter';
 
 /**
  * Maps known error types to HTTP responses. ZodError (validation) -> 400,

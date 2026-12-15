@@ -14,7 +14,7 @@
     "components": "@/components",
     "hooks": "@/hooks",
     "lib": "@/lib",
-    "utils": "@rfjs/web-ui/lib/utils",
-    "ui": "@rfjs/web-ui/components"
+    "utils": "@orelvo/web-ui/lib/utils",
+    "ui": "@orelvo/web-ui/components"
   }
 }

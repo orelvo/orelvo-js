@@ -1,5 +1,5 @@
-import { matchQuery } from '@rfjs/data-filter';
-import type { FilterMatchQuery, ObjectData } from '@rfjs/data-filter';
+import { matchQuery } from '@orelvo/data-filter';
+import type { FilterMatchQuery, ObjectData } from '@orelvo/data-filter';
 
 /** A filter-match rule that controls field visibility (alias of data-filter's group type). */
 export type ConditionalRule = FilterMatchQuery;

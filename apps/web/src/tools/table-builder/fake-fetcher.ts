@@ -1,5 +1,5 @@
-import type { TableColumnConfig } from "@rfjs/table-builder";
-import type { BuiltRequest, DataFieldMeta } from "@rfjs/data-schema";
+import type { TableColumnConfig } from "@orelvo/table-builder";
+import type { BuiltRequest, DataFieldMeta } from "@orelvo/data-schema";
 import { runQuery } from "@/lib/fake-query";
 
 // A live example of the `DataResourceMeta` request/response contract (design spec §6.2): the

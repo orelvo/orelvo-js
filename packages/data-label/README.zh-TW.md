@@ -1,17 +1,17 @@
-# @rfjs/data-label
+# @orelvo/data-label
 
 依資料路徑組成顯示用標籤字串,支援值翻譯與安全的 `${path}` 模板。
 
 ## 安裝
 
 ```bash
-npm install @rfjs/data-label
+npm install @orelvo/data-label
 ```
 
 ## 用法
 
 ```typescript
-import { composeLabel } from '@rfjs/data-label';
+import { composeLabel } from '@orelvo/data-label';
 
 const source = { contract: [{ type: 'ProductSales' }], qty: 3 };
 
@@ -40,7 +40,7 @@ composeLabel({ fields: [{ path: 'contract[0].type' }, { path: 'qty' }] }, source
 
 ```typescript
 import _ from 'lodash';
-import { composeLabel, normalizeKey } from '@rfjs/data-label';
+import { composeLabel, normalizeKey } from '@orelvo/data-label';
 
 composeLabel(spec, source, {
   render: (template, values) => _.template(normalizeKey(template))(values),

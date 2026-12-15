@@ -10,12 +10,12 @@
     "browseTools": "Browse Tools",
     "startHere": "Start here",
     "packagesHeading": "Packages",
-    "packagesSubtitle": "The @rfjs/* toolkit — each one a single data gesture.",
+    "packagesSubtitle": "The @orelvo/* toolkit — each one a single data gesture.",
     "viewAll": "view all →"
   },
   "Features": {
     "showcaseTitle": "Package Showcase",
-    "showcaseBody": "Every tool is a live demo of an @rfjs/* package.",
+    "showcaseBody": "Every tool is a live demo of an @orelvo/* package.",
     "toolsTitle": "Data Tools",
     "toolsBody": "Flatten, convert, decode — all in your browser.",
     "templatesTitle": "Templates",
@@ -23,9 +23,9 @@
   },
   "Pages": {
     "packagesTitle": "Packages",
-    "packagesDescription": "The @rfjs/* utility toolkit.",
+    "packagesDescription": "The @orelvo/* utility toolkit.",
     "toolsTitle": "Tools",
-    "toolsDescription": "Developer data tools, each powered by an @rfjs/* package.",
+    "toolsDescription": "Developer data tools, each powered by an @orelvo/* package.",
     "templatesTitle": "Templates",
     "templatesDescription": "start-ts-by project templates.",
     "templatesBody": "Template gallery (sourced from templates/registry.json) arrives in a later phase."

@@ -1,8 +1,8 @@
-# @rfjs/es-client
+# @orelvo/es-client
 
 > [English](./README.md) · [繁體中文](./README.zh-TW.md)
 
-建構在 [`@rfjs/es-query`](../es-query) 之上、**與 client 無關**的執行層。它不直接 import 任何
+建構在 [`@orelvo/es-query`](../es-query) 之上、**與 client 無關**的執行層。它不直接 import 任何
 Elasticsearch / OpenSearch client —— 你把自己的 client 包成一個 `SearchTransport`，本套件就在
 其上提供 `search` / `count` / `msearch`、深分頁（`search_after` + Point-In-Time），以及通用
 highlight 工具。
@@ -12,7 +12,7 @@ highlight 工具。
 ## 安裝
 
 ```bash
-pnpm add @rfjs/es-client @rfjs/es-query
+pnpm add @orelvo/es-client @orelvo/es-query
 # 自備 client，例如 @elastic/elasticsearch 或 @opensearch-project/opensearch
 ```
 
@@ -20,14 +20,14 @@ pnpm add @rfjs/es-client @rfjs/es-query
 
 ```ts
 import { Client } from '@elastic/elasticsearch';
-import { fromElasticClient } from '@rfjs/es-client';
+import { fromElasticClient } from '@orelvo/es-client';
 
 const transport = fromElasticClient(new Client({ node: 'http://localhost:9200' }));
 ```
 
 ```ts
 import { Client } from '@opensearch-project/opensearch';
-import { fromOpenSearchClient } from '@rfjs/es-client';
+import { fromOpenSearchClient } from '@orelvo/es-client';
 
 const transport = fromOpenSearchClient(new Client({ node: 'http://localhost:9200' }));
 ```
@@ -37,11 +37,11 @@ const transport = fromOpenSearchClient(new Client({ node: 'http://localhost:9200
 
 ## Search / count / msearch
 
-搭配 `@rfjs/es-query` 的 `buildSearchBody`：
+搭配 `@orelvo/es-query` 的 `buildSearchBody`：
 
 ```ts
-import { buildSearchBody } from '@rfjs/es-query';
-import { search } from '@rfjs/es-client';
+import { buildSearchBody } from '@orelvo/es-query';
+import { search } from '@orelvo/es-client';
 
 const body = buildSearchBody(
   { logic: 'and', filters: [{ field: 'status', condition: 'eq', value: 'open' }] },
@@ -59,7 +59,7 @@ const { total, hits, sources } = await search<{ id: string }>(transport, { index
 （即使發生錯誤也會關閉）。你的 `body` 應包含 `sort`，這樣每筆 hit 才會帶 `sort` 值作為游標。
 
 ```ts
-import { paginateAll } from '@rfjs/es-client';
+import { paginateAll } from '@orelvo/es-client';
 
 for await (const batch of paginateAll<{ id: string }>(transport, {
   index: 'tickets',
@@ -73,7 +73,7 @@ for await (const batch of paginateAll<{ id: string }>(transport, {
 ## Highlight
 
 ```ts
-import { buildHighlight, parseHighlight } from '@rfjs/es-client';
+import { buildHighlight, parseHighlight } from '@orelvo/es-client';
 
 const body = { query: { match: { body: 'refund' } }, ...buildHighlight({ fields: ['body'] }) };
 const { hits } = await search(transport, { index: 'tickets', body });

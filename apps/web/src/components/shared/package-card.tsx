@@ -1,4 +1,4 @@
-import type { PackageDefinition } from "@rfjs/web-core";
+import type { PackageDefinition } from "@orelvo/web-core";
 
 import { Link } from "@/i18n/navigation";
 

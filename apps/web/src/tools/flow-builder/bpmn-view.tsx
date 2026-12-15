@@ -4,10 +4,10 @@ import * as React from "react";
 import { Download } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { BpmnViewer } from "@rfjs/bpmn-ui";
-import { Button } from "@rfjs/web-ui/components/button";
-import { Switch } from "@rfjs/web-ui/components/switch";
-import { projectFlow, type FlowDoc } from "@rfjs/flow-core";
+import { BpmnViewer } from "@orelvo/bpmn-ui";
+import { Button } from "@orelvo/web-ui/components/button";
+import { Switch } from "@orelvo/web-ui/components/switch";
+import { projectFlow, type FlowDoc } from "@orelvo/flow-core";
 
 import { compileToBpmn } from "./bpmn";
 

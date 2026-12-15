@@ -1,5 +1,5 @@
-import { deriveTableConfig, type TableConfig } from "@rfjs/table-builder";
-import { inferFieldsFromRows } from "@rfjs/data-schema";
+import { deriveTableConfig, type TableConfig } from "@orelvo/table-builder";
+import { inferFieldsFromRows } from "@orelvo/data-schema";
 
 /**
  * Turn a pasted sample response into a TableConfig via infer→derive.

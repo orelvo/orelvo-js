@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { BuilderGroup } from "@rfjs/filter-builder";
+import type { BuilderGroup } from "@orelvo/filter-builder";
 
 import { makeMockTransport, extractTerms } from "./mock-transport";
 

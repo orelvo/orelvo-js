@@ -3,7 +3,7 @@ import { NextIntlClientProvider } from "next-intl";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@rfjs/bpmn-ui", () => ({
+vi.mock("@orelvo/bpmn-ui", () => ({
   BpmnViewer: ({ xml }: { xml: string }) => <div data-testid="bpmn-viewer">{xml}</div>,
 }));
 

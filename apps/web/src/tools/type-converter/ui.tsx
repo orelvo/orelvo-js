@@ -1,16 +1,16 @@
 "use client";
 
-import { type DataType } from "@rfjs/data-transform";
-import { Button } from "@rfjs/web-ui/components/button";
-import { CopyButton } from "@rfjs/web-ui/components/copy-button";
+import { type DataType } from "@orelvo/data-transform";
+import { Button } from "@orelvo/web-ui/components/button";
+import { CopyButton } from "@orelvo/web-ui/components/copy-button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-} from "@rfjs/web-ui/components/dropdown-menu";
-import { Input } from "@rfjs/web-ui/components/input";
+} from "@orelvo/web-ui/components/dropdown-menu";
+import { Input } from "@orelvo/web-ui/components/input";
 import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";

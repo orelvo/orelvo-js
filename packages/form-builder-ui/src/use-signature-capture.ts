@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import type { SignatureTransport, SignatureCaptureHandle } from '@rfjs/form-builder';
+import type { SignatureTransport, SignatureCaptureHandle } from '@orelvo/form-builder';
 
 export type SignatureCaptureStatus = 'idle' | 'pending' | 'ready' | 'error';
 

@@ -1,3 +1,3 @@
 export function packageSlug(name: string): string {
-  return name.replace(/^@rfjs\//, "");
+  return name.replace(/^@orelvo\//, "");
 }

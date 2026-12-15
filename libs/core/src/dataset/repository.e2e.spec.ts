@@ -1,6 +1,6 @@
 import path from 'path';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { createDb, migrateToLatest } from '@rfjs/db';
+import { createDb, migrateToLatest } from '@orelvo/db';
 import type { Pool } from 'pg';
 import { makeDatasetRepository } from './repository';
 
@@ -8,7 +8,7 @@ const CONN =
   process.env.TEST_DATABASE_URL ??
   'postgresql://user:password@localhost:5433/workbench?options=-csearch_path=workbench';
 
-// process.cwd() is libs/core when running `pnpm --filter @rfjs/core vitest:e2e:run`
+// process.cwd() is libs/core when running `pnpm --filter @orelvo/core vitest:e2e:run`
 const MIGRATIONS_FOLDER = path.resolve(process.cwd(), '../db/drizzle');
 
 describe('makeDatasetRepository (real PG)', () => {

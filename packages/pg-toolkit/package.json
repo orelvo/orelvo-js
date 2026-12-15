@@ -1,5 +1,5 @@
 {
-  "name": "@rfjs/pg-toolkit",
+  "name": "@orelvo/pg-toolkit",
   "version": "0.0.10",
   "description": "Shared PostgreSQL utilities and management scripts for Drizzle, Prisma, Kysely, and TypeORM",
   "main": "dist/index.js",
@@ -68,11 +68,11 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/royfw/rfjs.git",
+    "url": "git+https://github.com/orelvo/orelvo-js.git",
     "directory": "packages/pg-toolkit"
   },
-  "bugs": "https://github.com/royfw/rfjs/issues",
-  "homepage": "https://github.com/royfw/rfjs/tree/main/packages/pg-toolkit#readme",
+  "bugs": "https://github.com/orelvo/orelvo-js/issues",
+  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/pg-toolkit#readme",
   "engines": {
     "node": ">=18",
     "pnpm": ">=10.24.0 <11.0.0"

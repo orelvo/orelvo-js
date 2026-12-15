@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import type { FieldValidation } from "@rfjs/form-builder";
+import type { FieldValidation } from "@orelvo/form-builder";
 import { INPUT_CLS } from "./constants";
 import type { Card } from "../model";
 

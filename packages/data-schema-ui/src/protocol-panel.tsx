@@ -2,9 +2,9 @@
 
 import * as React from "react";
 
-import { Switch } from "@rfjs/web-ui/components/switch";
-import { buildRequestParams, extractRows, makeHttpFetcher } from "@rfjs/data-schema";
-import type { FilterRequestMeta, PaginationMeta, RequestMeta, ResponseMeta, SortMeta } from "@rfjs/data-schema";
+import { Switch } from "@orelvo/web-ui/components/switch";
+import { buildRequestParams, extractRows, makeHttpFetcher } from "@orelvo/data-schema";
+import type { FilterRequestMeta, PaginationMeta, RequestMeta, ResponseMeta, SortMeta } from "@orelvo/data-schema";
 import type { ProtocolPanelLabels } from "./types";
 
 export const DEFAULT_REQUEST: RequestMeta = {

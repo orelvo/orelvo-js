@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { ConfigForm } from './config-form';
-import type { FormConfig, DataSource, UploadHandler, FileRef, SignatureTransport, ButtonAction, ButtonItem } from '@rfjs/form-builder';
+import type { FormConfig, DataSource, UploadHandler, FileRef, SignatureTransport, ButtonAction, ButtonItem } from '@orelvo/form-builder';
 
 // ---------------------------------------------------------------------------
 // Controllable ResizeObserver mock (used by responsive tests below).
@@ -1162,7 +1162,7 @@ describe('button items', () => {
 });
 
 describe('result items', () => {
-  const resultCfg = (result: Partial<import('@rfjs/form-builder').ResultItem>, apiOver?: object): FormConfig => ({
+  const resultCfg = (result: Partial<import('@orelvo/form-builder').ResultItem>, apiOver?: object): FormConfig => ({
     version: 1,
     sections: [{
       id: 's1',

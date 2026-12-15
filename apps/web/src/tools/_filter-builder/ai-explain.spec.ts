@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FieldSchema } from '@rfjs/filter-builder';
+import type { FieldSchema } from '@orelvo/filter-builder';
 
 import { AI_SAMPLE_LIMIT, buildAskPrompt, buildExplainPrompt, sampleSection, type ExplainContext } from './ai-explain';
 

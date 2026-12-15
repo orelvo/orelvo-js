@@ -6,7 +6,7 @@ export const messages: LocaleMessages = {
       "es-client-demo": {
         title: "ES Client Runner",
         description:
-          "Build a filter, compile it to an Elasticsearch / OpenSearch search body, and run it with the real @rfjs/es-client over a mock transport that truly filters the sample data (search · paginate · highlight).",
+          "Build a filter, compile it to an Elasticsearch / OpenSearch search body, and run it with the real @orelvo/es-client over a mock transport that truly filters the sample data (search · paginate · highlight).",
       },
     },
     ToolUI: {
@@ -17,7 +17,7 @@ export const messages: LocaleMessages = {
         "A filter, compiled to an Elasticsearch / OpenSearch search body.",
       ecdIntroC2t: "② Run",
       ecdIntroC2d:
-        "@rfjs/es-client runs it over a mock transport that truly filters the sample data.",
+        "@orelvo/es-client runs it over a mock transport that truly filters the sample data.",
       ecdIntroC3t: "③ Inspect",
       ecdIntroC3d: "search · paginate · highlight.",
       ecdSample: "Sample JSON",
@@ -63,7 +63,7 @@ export const messages: LocaleMessages = {
       "es-client-demo": {
         title: "ES Client 執行器",
         description:
-          "建構篩選條件、編譯成 Elasticsearch / OpenSearch 的 search body，並以真正的 @rfjs/es-client 透過假 transport 執行（假 transport 會真的依條件過濾範例資料）：search · 分頁 · highlight。",
+          "建構篩選條件、編譯成 Elasticsearch / OpenSearch 的 search body，並以真正的 @orelvo/es-client 透過假 transport 執行（假 transport 會真的依條件過濾範例資料）：search · 分頁 · highlight。",
       },
     },
     ToolUI: {
@@ -72,7 +72,7 @@ export const messages: LocaleMessages = {
       ecdIntroC1t: "① 建構",
       ecdIntroC1d: "建篩選 → 編成 ES/OpenSearch 搜尋 body。",
       ecdIntroC2t: "② 執行",
-      ecdIntroC2d: "@rfjs/es-client 用 mock transport 真的對範例資料執行。",
+      ecdIntroC2d: "@orelvo/es-client 用 mock transport 真的對範例資料執行。",
       ecdIntroC3t: "③ 檢視",
       ecdIntroC3d: "搜尋 · 分頁 · 高亮。",
       ecdSample: "範例 JSON",

@@ -1,17 +1,17 @@
-# @rfjs/data-label
+# @orelvo/data-label
 
 Compose display label strings from data paths, with optional value translation and a safe `${path}` template.
 
 ## Installation
 
 ```bash
-npm install @rfjs/data-label
+npm install @orelvo/data-label
 ```
 
 ## Usage
 
 ```typescript
-import { composeLabel } from '@rfjs/data-label';
+import { composeLabel } from '@orelvo/data-label';
 
 const source = { contract: [{ type: 'ProductSales' }], qty: 3 };
 
@@ -42,7 +42,7 @@ pass your own `render`:
 
 ```typescript
 import _ from 'lodash';
-import { composeLabel, normalizeKey } from '@rfjs/data-label';
+import { composeLabel, normalizeKey } from '@orelvo/data-label';
 
 composeLabel(spec, source, {
   render: (template, values) => _.template(normalizeKey(template))(values),

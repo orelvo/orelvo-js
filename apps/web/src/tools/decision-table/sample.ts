@@ -1,5 +1,5 @@
-import type { DecisionTable } from "@rfjs/decision-table";
-import type { BuilderGroup } from "@rfjs/filter-builder";
+import type { DecisionTable } from "@orelvo/decision-table";
+import type { BuilderGroup } from "@orelvo/filter-builder";
 
 const g = (id: string, children: BuilderGroup["children"]): BuilderGroup => ({
   kind: "group",

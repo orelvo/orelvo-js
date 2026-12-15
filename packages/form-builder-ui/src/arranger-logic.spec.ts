@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { FormConfig } from '@rfjs/form-builder';
+import type { FormConfig } from '@orelvo/form-builder';
 import { resolveDragEnd } from './arranger-logic';
 
 // ---------------------------------------------------------------------------

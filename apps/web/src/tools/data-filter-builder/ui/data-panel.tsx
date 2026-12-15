@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@rfjs/web-ui/components/button";
+import { Button } from "@orelvo/web-ui/components/button";
 import {
   Table,
   TableBody,
@@ -8,7 +8,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@rfjs/web-ui/components/table";
+} from "@orelvo/web-ui/components/table";
 import { useState } from "react";
 
 import { SectionCard } from "@/components/shared/section-card";

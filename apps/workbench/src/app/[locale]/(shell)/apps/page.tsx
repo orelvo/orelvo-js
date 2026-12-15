@@ -1,5 +1,5 @@
-import { toolRegistry } from "@rfjs/web-core";
-import { Panel } from "@rfjs/web-ui/components/panel";
+import { toolRegistry } from "@orelvo/web-core";
+import { Panel } from "@orelvo/web-ui/components/panel";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { PageHeader } from "@/components/shell/page-header";

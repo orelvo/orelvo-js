@@ -1,5 +1,5 @@
 {
-  "name": "@rfjs/tpl-toolkit",
+  "name": "@orelvo/tpl-toolkit",
   "version": "0.0.4",
   "description": "Shared configuration factories and build helpers for rfjs project templates",
   "main": "dist/index.js",
@@ -66,11 +66,11 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/royfw/rfjs.git",
+    "url": "git+https://github.com/orelvo/orelvo-js.git",
     "directory": "packages/tpl-toolkit"
   },
-  "bugs": "https://github.com/royfw/rfjs/issues",
-  "homepage": "https://github.com/royfw/rfjs/tree/main/packages/tpl-toolkit#readme",
+  "bugs": "https://github.com/orelvo/orelvo-js/issues",
+  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/tpl-toolkit#readme",
   "engines": {
     "node": ">=18"
   },

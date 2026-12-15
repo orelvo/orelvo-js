@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
-import { buildPgFilter, type PgFilterConfig, type PgFilterInput } from '@rfjs/pg-filter';
-import { type Db, datasetsTable } from '@rfjs/db';
+import { buildPgFilter, type PgFilterConfig, type PgFilterInput } from '@orelvo/pg-filter';
+import { type Db, datasetsTable } from '@orelvo/db';
 import type { Dataset, CreateDatasetInput } from './schema';
 
 export interface DatasetRepository {

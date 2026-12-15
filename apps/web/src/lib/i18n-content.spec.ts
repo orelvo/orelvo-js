@@ -1,4 +1,4 @@
-import { packageRegistry, toolRegistry } from "@rfjs/web-core";
+import { packageRegistry, toolRegistry } from "@orelvo/web-core";
 import { describe, expect, it } from "vitest";
 
 import { packageSlug } from "./i18n-content";

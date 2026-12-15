@@ -1,4 +1,4 @@
-import { Panel } from "@rfjs/web-ui/components/panel";
+import { Panel } from "@orelvo/web-ui/components/panel";
 import { AlertTriangle, Inbox } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 

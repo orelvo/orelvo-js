@@ -16,7 +16,7 @@ export const messages: LocaleMessages = {
         "A single tree mixes plain-column and JSONB-path conditions.",
       pfbIntroC2t: "② Compile",
       pfbIntroC2d:
-        "@rfjs/pg-filter (sql-filter + jsonb-query) emits one unified WHERE.",
+        "@orelvo/pg-filter (sql-filter + jsonb-query) emits one unified WHERE.",
       pfbIntroC3t: "③ Live",
       pfbIntroC3d: "The unified SQL updates live.",
       pfbEyebrow: "PG FILTER BUILDER",
@@ -70,7 +70,7 @@ export const messages: LocaleMessages = {
       pfbIntroC1t: "① 建構",
       pfbIntroC1d: "同一棵樹混「純欄位」與「JSONB 路徑」條件。",
       pfbIntroC2t: "② 編譯",
-      pfbIntroC2d: "@rfjs/pg-filter(sql-filter + jsonb-query)產出單一 WHERE。",
+      pfbIntroC2d: "@orelvo/pg-filter(sql-filter + jsonb-query)產出單一 WHERE。",
       pfbIntroC3t: "③ 即時",
       pfbIntroC3d: "統一的 SQL 即時更新。",
       pfbEyebrow: "PG 篩選建構器",

@@ -1,10 +1,10 @@
-import type { FormConfig } from '@rfjs/form-builder';
+import type { FormConfig } from '@orelvo/form-builder';
 import {
   normalizeToSections,
   moveItemWithinRow,
   moveItemToRow,
   splitToNewRow,
-} from '@rfjs/form-builder';
+} from '@orelvo/form-builder';
 
 /**
  * Pure function: maps a @dnd-kit drag-end (active id, over id) to the

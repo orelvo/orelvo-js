@@ -1,8 +1,8 @@
 "use client";
 
-import { FilterTreeEditor, useFilterTree, type FilterTreeLabels } from "@rfjs/filter-builder-ui";
-import { Button } from "@rfjs/web-ui/components/button";
-import { Panel } from "@rfjs/web-ui/components/panel";
+import { FilterTreeEditor, useFilterTree, type FilterTreeLabels } from "@orelvo/filter-builder-ui";
+import { Button } from "@orelvo/web-ui/components/button";
+import { Panel } from "@orelvo/web-ui/components/panel";
 import {
   Table,
   TableBody,
@@ -10,7 +10,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@rfjs/web-ui/components/table";
+} from "@orelvo/web-ui/components/table";
 import { AlertTriangle, Inbox, Loader2 } from "lucide-react";
 import { useState } from "react";
 

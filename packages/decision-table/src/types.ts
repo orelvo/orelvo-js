@@ -1,4 +1,4 @@
-import type { BuilderGroup, FieldSchema } from '@rfjs/filter-builder';
+import type { BuilderGroup, FieldSchema } from '@orelvo/filter-builder';
 
 export type HitPolicy = 'first' | 'collect';
 

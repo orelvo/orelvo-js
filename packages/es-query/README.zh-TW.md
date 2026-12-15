@@ -1,10 +1,10 @@
-# @rfjs/es-query
+# @orelvo/es-query
 
 > [English](./README.md) · [繁體中文](./README.zh-TW.md)
 
 把與框架無關的 **filter-tree** 編譯成 Elasticsearch / OpenSearch 的
 **Query DSL `bool` query**。純函式、無 client、無網路 —— 是
-[`@rfjs/mongo-query`](../mongo-query) 與 [`@rfjs/jsonb-query`](../jsonb-query) 的
+[`@orelvo/mongo-query`](../mongo-query) 與 [`@orelvo/jsonb-query`](../jsonb-query) 的
 Elasticsearch 版手足。
 
 支援**現代 Elasticsearch（8.x / 9.x）**與 **OpenSearch（2.x / 3.x）**。以 `dialect`
@@ -13,7 +13,7 @@ Elasticsearch 版手足。
 ## 安裝
 
 ```bash
-pnpm add @rfjs/es-query
+pnpm add @orelvo/es-query
 ```
 
 ## filter-tree 結構
@@ -22,7 +22,7 @@ pnpm add @rfjs/es-query
 巢狀群組：
 
 ```ts
-import { buildEsQuery, type EsFilterMetadata } from '@rfjs/es-query';
+import { buildEsQuery, type EsFilterMetadata } from '@orelvo/es-query';
 
 const tree: EsFilterMetadata = {
   logic: 'and',
@@ -59,7 +59,7 @@ buildEsQuery(tree);
   `sort` / `size` / `from` / `search_after`。
 
 ```ts
-import { buildSearchBody } from '@rfjs/es-query';
+import { buildSearchBody } from '@orelvo/es-query';
 
 buildSearchBody(tree, {
   sort: [{ field: 'createdAt', order: 'desc' }],
@@ -81,13 +81,13 @@ buildSearchBody(tree, {
 | `not` | 非全部 —— `¬(a ∧ b)` | `must_not: [{ bool: { must: [...] } }]` |
 | `nor` | 皆不成立 —— `¬(a ∨ b)` | `must_not: [...]` |
 
-`not` 與 `nor` 在群組有兩個以上子節點時才不同（單一子節點時兩者都化簡為 `must_not: [child]`）—— 與 `@rfjs/jsonb-query` / `@rfjs/sql-filter` 一致（`not (a and b)` vs `not (a or b)`）。
+`not` 與 `nor` 在群組有兩個以上子節點時才不同（單一子節點時兩者都化簡為 `must_not: [child]`）—— 與 `@orelvo/jsonb-query` / `@orelvo/sql-filter` 一致（`not (a and b)` vs `not (a or b)`）。
 
 ## 運算子 → 子句
 
 `condition` 直接對映到 Elasticsearch 子句。`eq` / `neq` 設定 `fieldType: 'text'` 會改用
 `match` 而非 `term`。值會透過選填的 `dataType` 以
-[`@rfjs/data-transform`](../data-transform) 轉換。
+[`@orelvo/data-transform`](../data-transform) 轉換。
 
 | 運算子 | 子句 |
 |---|---|

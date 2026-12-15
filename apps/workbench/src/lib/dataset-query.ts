@@ -1,4 +1,4 @@
-import { treeToPgFilterGroup, type BuilderGroup, type FieldSchema } from "@rfjs/filter-builder";
+import { treeToPgFilterGroup, type BuilderGroup, type FieldSchema } from "@orelvo/filter-builder";
 
 import type { QueryDatasetsBody } from "./datasets";
 

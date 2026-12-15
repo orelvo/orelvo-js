@@ -1,7 +1,7 @@
 'use client';
 
-import { ConfigForm } from '@rfjs/form-builder-ui';
-import type { FormConfig } from '@rfjs/form-builder';
+import { ConfigForm } from '@orelvo/form-builder-ui';
+import type { FormConfig } from '@orelvo/form-builder';
 
 const demoConfig: FormConfig = {
   version: 1,

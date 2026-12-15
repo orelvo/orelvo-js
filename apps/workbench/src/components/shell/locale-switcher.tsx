@@ -1,12 +1,12 @@
 "use client";
 
-import { Button } from "@rfjs/web-ui/components/button";
+import { Button } from "@orelvo/web-ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@rfjs/web-ui/components/dropdown-menu";
+} from "@orelvo/web-ui/components/dropdown-menu";
 import { Check, Languages } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 

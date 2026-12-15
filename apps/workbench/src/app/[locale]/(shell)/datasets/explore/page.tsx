@@ -1,4 +1,4 @@
-import { OPERATOR_KEYS } from "@rfjs/filter-builder-ui";
+import { OPERATOR_KEYS } from "@orelvo/filter-builder-ui";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { DatasetExplorer, type ExplorerLabels } from "@/components/explorer/dataset-explorer";

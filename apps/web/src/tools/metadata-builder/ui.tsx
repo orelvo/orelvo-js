@@ -3,15 +3,15 @@
 import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { parseDataResourceMeta } from "@rfjs/data-schema";
-import type { DataFieldMeta, DataResourceMeta } from "@rfjs/data-schema";
+import { parseDataResourceMeta } from "@orelvo/data-schema";
+import type { DataFieldMeta, DataResourceMeta } from "@orelvo/data-schema";
 
 import { DEFAULT_META, metaToRows, rowsToMeta, type FieldRow } from "./model";
 import { FieldsPanel, type FieldsPanelLabels } from "./fields-panel";
-import { ProtocolPanel, type ProtocolPanelLabels } from "@rfjs/data-schema-ui";
+import { ProtocolPanel, type ProtocolPanelLabels } from "@orelvo/data-schema-ui";
 import { ImportPanel, type ImportPanelLabels } from "./import-panel";
 import { CodePanel, type CodePanelLabels, type CodePanelTab } from "./code-panel";
-import { AiPanel, useAiAssist } from "@rfjs/ai-assist-ui";
+import { AiPanel, useAiAssist } from "@orelvo/ai-assist-ui";
 import { useAiPanelLabels } from "@/components/shared/ai-panel-labels";
 import { buildMetaAskPrompt, buildNlMetaPrompt, parseNlMetaResponse } from "./ai-nl-meta";
 import { ToolIntro } from "@/components/shared/tool-intro";

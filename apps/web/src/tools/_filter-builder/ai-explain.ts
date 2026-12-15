@@ -1,4 +1,4 @@
-import type { FieldSchema } from "@rfjs/filter-builder";
+import type { FieldSchema } from "@orelvo/filter-builder";
 
 export interface ExplainContext {
   canonicalJson: string;

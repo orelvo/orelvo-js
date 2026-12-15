@@ -1,7 +1,7 @@
 import { getResource } from "@/lib/query-resources";
 import { runQuery } from "@/lib/fake-query";
 
-// runQuery 拉入 @rfjs/filter-builder + crypto.randomUUID → Node runtime。
+// runQuery 拉入 @orelvo/filter-builder + crypto.randomUUID → Node runtime。
 export const runtime = "nodejs";
 
 interface Built { params: Record<string, string>; filter?: unknown }

@@ -10,7 +10,7 @@ export type JsonbValue = string | number | boolean | Date;
 export type JsonbObjectValue = Record<string, unknown>;
 
 /**
- * Group logic, aligned with `@rfjs/data-filter`'s `LogicalOperator`:
+ * Group logic, aligned with `@orelvo/data-filter`'s `LogicalOperator`:
  * `and` = all children match; `or` = any child matches;
  * `not` = NOT(all children match); `nor` = NOT(any child matches).
  */

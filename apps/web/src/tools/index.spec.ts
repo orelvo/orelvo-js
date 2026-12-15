@@ -1,4 +1,4 @@
-import { toolRegistry } from "@rfjs/web-core";
+import { toolRegistry } from "@orelvo/web-core";
 import { describe, expect, it } from "vitest";
 
 import { TOOL_COMPONENTS, toolModules } from "./index";

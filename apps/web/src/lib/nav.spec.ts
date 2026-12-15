@@ -1,4 +1,4 @@
-import { packageRegistry, toolRegistry } from "@rfjs/web-core";
+import { packageRegistry, toolRegistry } from "@orelvo/web-core";
 import { describe, expect, it } from "vitest";
 
 import { sidebarToolGroups } from "./nav";
@@ -12,7 +12,7 @@ describe("sidebarToolGroups", () => {
 
     expect(sidebarToolGroups().map((g) => g.pkg.name)).toEqual(expected);
     // a lib-only package with no web tool must not appear
-    expect(sidebarToolGroups().some((g) => g.pkg.name === "@rfjs/pg-toolkit")).toBe(false);
+    expect(sidebarToolGroups().some((g) => g.pkg.name === "@orelvo/pg-toolkit")).toBe(false);
   });
 
   it("places every web tool under exactly one group (no orphans, no dupes)", () => {
@@ -29,15 +29,15 @@ describe("sidebarToolGroups", () => {
 
   it("places a multi-package tool under its primary package only", () => {
     const groups = sidebarToolGroups();
-    const jsonb = groups.find((g) => g.pkg.name === "@rfjs/jsonb-query");
-    const dataFilter = groups.find((g) => g.pkg.name === "@rfjs/data-filter");
+    const jsonb = groups.find((g) => g.pkg.name === "@orelvo/jsonb-query");
+    const dataFilter = groups.find((g) => g.pkg.name === "@orelvo/data-filter");
 
     expect(jsonb?.tools.map((t) => t.id)).toContain("jsonb-query-builder");
     expect(dataFilter?.tools.map((t) => t.id) ?? []).not.toContain("jsonb-query-builder");
   });
 
   it("keeps tools within a group in toolRegistry order", () => {
-    const jsonb = sidebarToolGroups().find((g) => g.pkg.name === "@rfjs/jsonb-query");
+    const jsonb = sidebarToolGroups().find((g) => g.pkg.name === "@orelvo/jsonb-query");
     expect(jsonb?.tools.map((t) => t.id)).toEqual([
       "jsonb-query-generator",
       "jsonb-query-builder",

@@ -5,7 +5,7 @@ export type DataExprErrorKind =
   | 'depth'     // the evaluation-depth budget was exceeded
   | 'undefined'; // strict mode: the expression evaluated to undefined
 
-/** Typed error for every failure surfaced by @rfjs/data-expr. */
+/** Typed error for every failure surfaced by @orelvo/data-expr. */
 export class DataExprError extends Error {
   readonly kind: DataExprErrorKind;
   /** The original expression string (without any '=' slot prefix). */

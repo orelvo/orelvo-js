@@ -1,4 +1,4 @@
-# @rfjs/pg-toolkit
+# @orelvo/pg-toolkit
 
 PostgreSQL 工具庫，提供跨 ORM (Drizzle, Prisma, Kysely, TypeORM) 共用的基礎功能與管理腳本。
 
@@ -19,9 +19,9 @@ PostgreSQL 工具庫，提供跨 ORM (Drizzle, Prisma, Kysely, TypeORM) 共用�
 ## 安裝
 
 ```bash
-npm install @rfjs/pg-toolkit
+npm install @orelvo/pg-toolkit
 # 或
-pnpm add @rfjs/pg-toolkit
+pnpm add @orelvo/pg-toolkit
 ```
 
 ## 使用範例
@@ -29,7 +29,7 @@ pnpm add @rfjs/pg-toolkit
 ### 管理種子紀錄
 
 ```typescript
-import { ensureSeedHistoryTable, checkSeedExecuted, recordSeedExecution } from '@rfjs/pg-toolkit/admin';
+import { ensureSeedHistoryTable, checkSeedExecuted, recordSeedExecution } from '@orelvo/pg-toolkit/admin';
 import { Client } from 'pg';
 
 const client = new Client(process.env.DATABASE_URL);

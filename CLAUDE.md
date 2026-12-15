@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The repo has three content types:
 1. **Apps** (`apps/`) — runnable applications: `api`, `web`, and `workbench`. Beyond demos, `web` + `workbench` + `api` + `libs/core` + `libs/db` form a real working product — a **dataset explorer** with a visual query builder (see "Workbench Stack" and "Web App" below).
-2. **Packages/Libs** (`packages/`, `libs/`) — shared libraries; the publishable ones go to npm under `@rfjs/*`, the rest are private workspace deps.
+2. **Packages/Libs** (`packages/`, `libs/`) — shared libraries; the publishable ones go to npm under `@orelvo/*`, the rest are private workspace deps.
 3. **Templates** (`templates/`) — standalone project templates distributed via `start-ts-by` CLI, registered in `templates/registry.json`
 
 ## Environment
@@ -24,7 +24,7 @@ All root-level commands delegate to Turborepo. Run from repo root unless noted.
 ```bash
 pnpm install              # install dependencies (use --frozen-lockfile in CI)
 pnpm build                # build all apps and packages
-pnpm build:packages       # build only @rfjs/* packages
+pnpm build:packages       # build only @orelvo/* packages
 pnpm dev                  # start the app dev servers (apps/*); see note below
 pnpm dev -F web           # start only one app/package's dev server
 pnpm test                 # run all tests
@@ -41,7 +41,7 @@ pnpm commit               # commitizen (conventional commits)
 Each package/app has its own `package.json` with tasks. Common patterns:
 - `pnpm --filter <pkg-name> <command>` — run a command in a specific package
 - `pnpm -F api dev` — start the api app dev server
-- `pnpm -F @rfjs/pg-toolkit test` — test a specific library
+- `pnpm -F @orelvo/pg-toolkit test` — test a specific library
 
 ### Testing
 
@@ -63,7 +63,7 @@ apps/                     # Runnable applications
   workbench/              # Next.js admin app (port 3001) — dataset explorer w/ visual query builder
 
 packages/                 # Shared internal packages + publishable libs
-  # --- publishable @rfjs/* (npm) ---
+  # --- publishable @orelvo/* (npm) ---
   data-expr/              # Safe JSON expression engine (JSONata wrapper)
   data-filter/            # In-memory filtering & mapping (object/array/elemmatch, computed `=` expressions)
   data-label/             # Compose display label strings from data paths/maps/templates
@@ -79,13 +79,13 @@ packages/                 # Shared internal packages + publishable libs
   retry/                  # Retry helper with configurable delay
   tpl-toolkit/            # Shared config factories for project templates
   # --- private workspace deps ---
-  web-core/               # apps/web + workbench tool/package registry + zod schemas (@rfjs/web-core)
-  web-ui/                 # Tailwind preset + design tokens + shadcn components for web/workbench (@rfjs/web-ui)
-  filter-builder-ui/      # React filter-tree editor over @rfjs/filter-builder (@rfjs/filter-builder-ui)
+  web-core/               # apps/web + workbench tool/package registry + zod schemas (@orelvo/web-core)
+  web-ui/                 # Tailwind preset + design tokens + shadcn components for web/workbench (@orelvo/web-ui)
+  filter-builder-ui/      # React filter-tree editor over @orelvo/filter-builder (@orelvo/filter-builder-ui)
 
 libs/                     # Private workspace libs
-  core/                   # Workbench business logic — per-module schema/repository/usecase (@rfjs/core)
-  db/                     # Workbench Drizzle plumbing — connection, schema, migrations, seed (@rfjs/db)
+  core/                   # Workbench business logic — per-module schema/repository/usecase (@orelvo/core)
+  db/                     # Workbench Drizzle plumbing — connection, schema, migrations, seed (@orelvo/db)
 
 templates/                # Standalone project templates (start-ts-by CLI)
   apps/                   # App templates: app-esbuild, app-tsdown, fastify-*, koa-esbuild
@@ -124,7 +124,7 @@ Execution engines (low level, each independently usable):
 
 Orchestration (high level):
 - **`filter-builder`** — framework-agnostic **canonical tree** with stable node IDs (`BuilderGroup`/`BuilderCondition`) for editing. Provides tree-ops (add/remove/update), schema inference from data, **reverse parse** (compiled result → tree), live in-memory match, and a registry of **engines** (`getEngine('pg-filter'|'jsonb'|'data-filter')`) that compile the tree to each target. `treeToFilterGroup` strips IDs to the shared `FilterGroupLike`; `treeToPgFilterGroup` produces a `pg-filter` group.
-- **`filter-builder-ui`** — thin React layer over `filter-builder`: `<FilterTreeEditor>` + `useFilterTree()` hook, styled with `@rfjs/web-ui`, labels-as-props. It edits/holds tree state only; compilation/execution stays in `filter-builder`. Consumed via Next.js `transpilePackages` (no build step).
+- **`filter-builder-ui`** — thin React layer over `filter-builder`: `<FilterTreeEditor>` + `useFilterTree()` hook, styled with `@orelvo/web-ui`, labels-as-props. It edits/holds tree state only; compilation/execution stays in `filter-builder`. Consumed via Next.js `transpilePackages` (no build step).
 
 Rule of thumb: **edit** with `filter-builder(-ui)`, **execute** with `pg-filter`/`jsonb-query`/`sql-filter`/`data-filter`. Don't reach into an engine directly from UI code; go through `filter-builder`'s engine registry.
 
@@ -142,10 +142,10 @@ When modifying a template, work inside the template's directory directly (e.g., 
 
 ## Workbench Stack (workbench → api → core → db)
 
-The dataset explorer is a four-tier stack. **`apps/workbench` is a pure REST client — it never imports `@rfjs/core` or `@rfjs/db`**; all data flows through `apps/api`.
+The dataset explorer is a four-tier stack. **`apps/workbench` is a pure REST client — it never imports `@orelvo/core` or `@orelvo/db`**; all data flows through `apps/api`.
 
 ```
-apps/workbench (Next.js)  ──fetch──▶  apps/api (Fastify)  ──▶  @rfjs/core  ──▶  @rfjs/db  ──▶  PostgreSQL
+apps/workbench (Next.js)  ──fetch──▶  apps/api (Fastify)  ──▶  @orelvo/core  ──▶  @orelvo/db  ──▶  PostgreSQL
   visual query builder        REST: /datasets,            usecase →        Drizzle conn,
   (filter-builder-ui)         /datasets/query            repository       schema, migrate, seed
 ```
@@ -154,21 +154,21 @@ apps/workbench (Next.js)  ──fetch──▶  apps/api (Fastify)  ──▶  @
   - `src/delivery/` — HTTP layer (routes, handlers per module, e.g. `dataset/`)
   - `src/infrastructures/` — Fastify app/plugin/server bootstrap; `infrastructures/datasource/` wires `createDb()` → `makeDatasetRepository(db)` → usecases
   - `src/helpers/` — route helpers, pino transport config; `src/utils/` — shared utils
-- **`libs/core` (`@rfjs/core`)** — business logic, **one folder per module** (currently `dataset`) following **schema → repository → usecase**:
+- **`libs/core` (`@orelvo/core`)** — business logic, **one folder per module** (currently `dataset`) following **schema → repository → usecase**:
   - `schema.ts` (Zod domain + input schemas), `query-schema.ts` (validates pg-filter trees + sort)
-  - `repository.ts` — interface + `make<X>Repository(db)` factory; complex `query()` builds SQL via `@rfjs/pg-filter` and runs raw `db.$client.query()` (faster than Drizzle's builder for arbitrary filter trees), then maps rows → domain
+  - `repository.ts` — interface + `make<X>Repository(db)` factory; complex `query()` builds SQL via `@orelvo/pg-filter` and runs raw `db.$client.query()` (faster than Drizzle's builder for arbitrary filter trees), then maps rows → domain
   - `usecase/*.ts` — curried `(deps:{repo}) => (input) => Promise<…>`, validating at the boundary. **No DB access here** — it's injected via the repo.
-- **`libs/db` (`@rfjs/db`)** — Drizzle plumbing for PostgreSQL: `createDb(connStr, schema?, useClient?)`, table defs under `src/schema/<module>/table.ts` (datasets use a `jsonb` `data` column), and `src/scripts/` for migrate/seed/`check-and-create-db|schema`. Migrations generated with `pnpm -F @rfjs/db generate` into `./drizzle/`.
+- **`libs/db` (`@orelvo/db`)** — Drizzle plumbing for PostgreSQL: `createDb(connStr, schema?, useClient?)`, table defs under `src/schema/<module>/table.ts` (datasets use a `jsonb` `data` column), and `src/scripts/` for migrate/seed/`check-and-create-db|schema`. Migrations generated with `pnpm -F @orelvo/db generate` into `./drizzle/`.
 
-**Adding a module** (e.g. `reports`): table + migration in `@rfjs/db` → `schema/repository/usecase` folder in `@rfjs/core` → instantiate repo+usecases in `api/.../datasource` and add handlers/routes → (optionally) a `workbench` page that fetches the new endpoints.
+**Adding a module** (e.g. `reports`): table + migration in `@orelvo/db` → `schema/repository/usecase` folder in `@orelvo/core` → instantiate repo+usecases in `api/.../datasource` and add handlers/routes → (optionally) a `workbench` page that fetches the new endpoints.
 
 ## Web App Architecture (`apps/web`, `apps/workbench`)
 
-Both Next.js apps are **registry-driven**. `@rfjs/web-core` holds the single source of truth: `toolRegistry` (feature "tools", each with `id`/`category`/`surface`/`status`/`relatedPackages`) and `packageRegistry` (the `@rfjs/*` catalog), all Zod-validated. Nav and routing are derived from these registries — there's no hardcoded menu.
+Both Next.js apps are **registry-driven**. `@orelvo/web-core` holds the single source of truth: `toolRegistry` (feature "tools", each with `id`/`category`/`surface`/`status`/`relatedPackages`) and `packageRegistry` (the `@orelvo/*` catalog), all Zod-validated. Nav and routing are derived from these registries — there's no hardcoded menu.
 
 - **`apps/web`** — public showcase. Each tool lives in `src/tools/<tool>/` as a self-contained module: `index.ts` (a `ToolModule` descriptor), `ui.tsx` (`"use client"`), pure logic file, `messages.ts` (i18n), and co-located `*.spec.ts`. Tools mount dynamically by slug. A tool's `surface` is `web` (sidebar/package-tree driven) or `workbench` (standalone).
 - **`apps/workbench`** — admin surface: `[locale]` routing (next-intl, en + zh-TW), a `(shell)` layout (sidebar/topbar/command-menu, Zustand stores), PWA manifest/icons, and the `dataset-explorer` (composes `filter-builder-ui` + `pg-filter`).
-- **UI/config packages**: `@rfjs/web-ui` is the shared design system (Tailwind preset + tokens + shadcn/Radix components) consumed by both apps; `@rfjs/filter-builder-ui` is the editor component. Private `@rfjs/*` UI packages are pulled in via Next.js **`transpilePackages`** (dev-time, no build/publish step). ESLint config is currently app-local.
+- **UI/config packages**: `@orelvo/web-ui` is the shared design system (Tailwind preset + tokens + shadcn/Radix components) consumed by both apps; `@orelvo/filter-builder-ui` is the editor component. Private `@orelvo/*` UI packages are pulled in via Next.js **`transpilePackages`** (dev-time, no build/publish step). ESLint config is currently app-local.
 
 ## CI/CD
 

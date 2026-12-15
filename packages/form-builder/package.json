@@ -1,5 +1,5 @@
 {
-  "name": "@rfjs/form-builder",
+  "name": "@orelvo/form-builder",
   "version": "0.1.1",
   "description": "Framework-agnostic config-driven form model: config types, zod schema, and configToZod data-schema derivation",
   "main": "dist/index.js",
@@ -34,7 +34,7 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/royfw/rfjs.git",
+    "url": "git+https://github.com/orelvo/orelvo-js.git",
     "directory": "packages/form-builder"
   },
   "files": [
@@ -42,10 +42,10 @@
     "README.md"
   ],
   "dependencies": {
-    "@rfjs/data-expr": "workspace:*",
-    "@rfjs/data-filter": "workspace:*",
-    "@rfjs/object-utils": "workspace:*",
-    "@rfjs/table-builder": "workspace:*",
+    "@orelvo/data-expr": "workspace:*",
+    "@orelvo/data-filter": "workspace:*",
+    "@orelvo/object-utils": "workspace:*",
+    "@orelvo/table-builder": "workspace:*",
     "zod": "^4.0.0"
   },
   "devDependencies": {

@@ -1,11 +1,11 @@
-# @rfjs/data-filter
+# @orelvo/data-filter
 
 具備計算型 `=` 運算式槽位的記憶體資料過濾工具，支援別名替換與欄位映射。
 
 ## 安裝
 
 ```bash
-npm install @rfjs/data-filter
+npm install @orelvo/data-filter
 ```
 
 ## 使用方式
@@ -17,7 +17,7 @@ npm install @rfjs/data-filter
 檢查單一資料物件是否符合過濾條件。回傳 `boolean`。
 
 ```typescript
-import { matchQuery } from '@rfjs/data-filter';
+import { matchQuery } from '@orelvo/data-filter';
 
 const filter = {
   logic: 'and',
@@ -35,7 +35,7 @@ matchQuery({ name: 'Alice', age: 25 }, filter); // true
 用多個過濾條件篩選物件陣列。
 
 ```typescript
-import { matchQueryArray } from '@rfjs/data-filter';
+import { matchQueryArray } from '@orelvo/data-filter';
 
 const results = matchQueryArray(items, [filter]);
 ```
@@ -47,7 +47,7 @@ const results = matchQueryArray(items, [filter]);
 過濾資料同時進行欄位映射。支援 `${field.path}`（或 `$field.path`）格式的動態欄位解析，會對照來源資料解析。
 
 ```typescript
-import { matchAndMap } from '@rfjs/data-filter';
+import { matchAndMap } from '@orelvo/data-filter';
 
 const results = matchAndMap<T>(
   items,
@@ -66,7 +66,7 @@ const results = matchAndMap<T>(
 `elemmatch`,或 `=` 運算式。
 
 ```typescript
-import { resolvePath } from '@rfjs/data-filter';
+import { resolvePath } from '@orelvo/data-filter';
 
 resolvePath(data, 'a.b.c');
 resolvePath(data, 'users[0].name');
@@ -127,7 +127,7 @@ matchQuery(data, { logic: 'and', filters: [
 慢慢走鐘:
 
 ```typescript
-import { validateCondition, validateMatchQuery, supportedOperators } from '@rfjs/data-filter';
+import { validateCondition, validateMatchQuery, supportedOperators } from '@orelvo/data-filter';
 
 validateCondition({ field: 'x', dataType: 'wat', operator: 'eq', value: 1 });
 // { ok: false, issues: [{ code: 'unsupportedDataType',
@@ -154,7 +154,7 @@ supportedOperators('array', 'string');  // readonly ['eq', 'contains', …] — 
 `never` 窮盡的派送 switch)新增一個 dataType 時,沒補進來就編不過。
 
 範圍:**只驗詞彙**。不驗樹的形狀(那是
-[`@rfjs/filter-builder`](../filter-builder) 的 `parseFilterGroup`),也不驗 `value`
+[`@orelvo/filter-builder`](../filter-builder) 的 `parseFilterGroup`),也不驗 `value`
 與運算子的搭配(`range` 需要剛好兩個值,仍是執行期例外)。
 
 > `MatchQueryDataType` **不是**這份清單,它是較窄的純量/元素詞彙
@@ -221,11 +221,11 @@ matchQuery(data, wrap({
 ### 計算型 `=` 運算式槽位(async)
 
 條件的 `field`／`value`——或 `matchAndMap` 映射的 `value`——以 `=` 開頭即為計算型
-[JSONata](https://jsonata.org) 運算式,由 [`@rfjs/data-expr`](../data-expr) 驅動(安全:
+[JSONata](https://jsonata.org) 運算式,由 [`@orelvo/data-expr`](../data-expr) 驅動(安全:
 無 `eval`;DoS 護欄預設開啟)。運算式必須使用 **async** API;sync API 遇 `=` 槽位會丟錯。
 
 ```typescript
-import { compileMatchQuery, matchQueryAsync, matchAndMapAsync } from '@rfjs/data-filter';
+import { compileMatchQuery, matchQueryAsync, matchAndMapAsync } from '@orelvo/data-filter';
 
 // compile once, run per row
 const matches = compileMatchQuery({
@@ -250,7 +250,7 @@ await matchAndMapAsync(rows, [{
 說明:`=` 運算式內請用 JSONata 路徑(不用 `${}` 別名);結果為 `undefined` 視為不匹配
 (可透過 options 傳入 `onUndefined`／`strict` 來觀察或丟錯);`elemmatch` 子條件內不支援
 `=`;字面值若必須以 `=` 開頭,可寫成 `"='=foo'"`。JSONPath → JSONata 對照表見
-`@rfjs/data-expr` README。
+`@orelvo/data-expr` README。
 
 ## 型別
 

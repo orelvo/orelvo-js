@@ -11,10 +11,10 @@ import {
   Zap,
 } from "lucide-react";
 
-import { Button } from "@rfjs/web-ui/components/button";
-import { Textarea } from "@rfjs/web-ui/components/textarea";
+import { Button } from "@orelvo/web-ui/components/button";
+import { Textarea } from "@orelvo/web-ui/components/textarea";
 
-import { createAiLog, type AiAssistEntry } from "@rfjs/ai-assist";
+import { createAiLog, type AiAssistEntry } from "@orelvo/ai-assist";
 import { useAiAssist } from "./use-ai-assist";
 
 export const AI_BLOCK_OPEN_KEY = "rfjs.ai.block.open";

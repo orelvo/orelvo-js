@@ -11,10 +11,10 @@
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "@rfjs/web-ui/components",
-    "hooks": "@rfjs/web-ui/hooks",
-    "lib": "@rfjs/web-ui/lib",
-    "utils": "@rfjs/web-ui/lib/utils",
-    "ui": "@rfjs/web-ui/components"
+    "components": "@orelvo/web-ui/components",
+    "hooks": "@orelvo/web-ui/hooks",
+    "lib": "@orelvo/web-ui/lib",
+    "utils": "@orelvo/web-ui/lib/utils",
+    "ui": "@orelvo/web-ui/components"
   }
 }

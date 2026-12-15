@@ -1,4 +1,4 @@
-import type { DataFieldMeta, DataResourceMeta, FieldFormat, LocalizedLabel } from "@rfjs/data-schema";
+import type { DataFieldMeta, DataResourceMeta, FieldFormat, LocalizedLabel } from "@orelvo/data-schema";
 
 // Edit-model projection (design spec §3.1/§6): `meta` is the single source of truth; rows carry a
 // UI-only `id` and split the LocalizedLabel into en/zh-TW inputs (other locale keys ride along in

@@ -1,4 +1,4 @@
-# @rfjs/flow-core
+# @orelvo/flow-core
 
 > 繁體中文 → [README.zh-TW.md](./README.zh-TW.md)
 
@@ -13,7 +13,7 @@ schema.ts       FlowDoc / FlowNode / FlowEdge — the zod contract, and (de)seri
 projection.ts   projectFlow — node-type-filtering view, contracting edges through
 runtime.ts      FlowState / FlowEvent / startFlow / advance / FlowError — the engine
 condition.ts    resolveCondition / resolveHandle / validateFlowConditions — the
-                @rfjs/data-filter bridge (evaluate, and validate against the
+                @orelvo/data-filter bridge (evaluate, and validate against the
                 same copy that evaluates)
 ```
 
@@ -24,7 +24,7 @@ this package.
 ## Installation
 
 ```bash
-npm install @rfjs/flow-core
+npm install @orelvo/flow-core
 ```
 
 ## Quick start
@@ -35,7 +35,7 @@ A flow is a `FlowDoc`: nodes (`start` / `form` / `condition` / `action` /
 next `FlowState`.
 
 ```ts
-import { startFlow, advance, type FlowDoc } from "@rfjs/flow-core";
+import { startFlow, advance, type FlowDoc } from "@orelvo/flow-core";
 
 // leave-request flow: start → form → condition(yes/no) → action → end
 // the form also has a node-level timeout → an escalation condition node
@@ -114,17 +114,17 @@ timeout path.
 
 `advance` never evaluates conditions itself — `event.handle` must already be
 decided. `resolveCondition`/`resolveHandle` (in `condition.ts`, depends on
-`@rfjs/data-filter`) are optional helpers for consumers who'd rather have
+`@orelvo/data-filter`) are optional helpers for consumers who'd rather have
 `edge.condition` evaluated against `context` automatically:
 
 ```ts
-import { resolveHandle } from "@rfjs/flow-core";
+import { resolveHandle } from "@orelvo/flow-core";
 
 const handle = await resolveHandle(doc, "cond1", { days: 5 }); // → "yes" | "no" | null
 if (handle) state = advance(doc, state, { type: "decide", handle });
 ```
 
-`edge.condition` follows `@rfjs/data-filter`'s `FilterMatchQuery` shape. Edges
+`edge.condition` follows `@orelvo/data-filter`'s `FilterMatchQuery` shape. Edges
 tried in order; the first whose condition matches `context` wins; an edge
 with **no** `condition` is treated as always-true (a handy default/fallback
 branch). `resolveHandle` returns `null` if nothing matches or the node has no
@@ -138,7 +138,7 @@ inside `resolveCondition` — at the moment a user submits, not at the moment an
 author saves. Check it before persisting:
 
 ```ts
-import { validateFlowConditions } from "@rfjs/flow-core";
+import { validateFlowConditions } from "@orelvo/flow-core";
 
 const result = validateFlowConditions(doc);
 if (!result.ok) return badRequest(result.issues);
@@ -151,15 +151,15 @@ flow-core also re-exports the underlying condition vocabulary —
 `MATCH_QUERY_DATA_TYPES`, `MATCH_QUERY_ELEMENT_TYPES`, `LOGICAL_OPERATORS`,
 `OPERATORS_BY_DATA_TYPE`, `ARRAY_OPERATORS_BY_ELEMENT`.
 
-**Import them from here, not from `@rfjs/data-filter` directly.**
-`resolveCondition` evaluates with the `@rfjs/data-filter` copy in *flow-core's*
-dependency tree. A consumer that depends on `@rfjs/data-filter` separately can
+**Import them from here, not from `@orelvo/data-filter` directly.**
+`resolveCondition` evaluates with the `@orelvo/data-filter` copy in *flow-core's*
+dependency tree. A consumer that depends on `@orelvo/data-filter` separately can
 end up resolving a different copy — pnpm will happily install both — and then
 the vocabulary it validates against is not the vocabulary that evaluates. Taking
 it from flow-core makes that physically impossible.
 
 Scope: vocabulary only. The tree's *shape* is
-[`@rfjs/filter-builder`](../filter-builder)'s `parseFilterGroup`; operator/value
+[`@orelvo/filter-builder`](../filter-builder)'s `parseFilterGroup`; operator/value
 arity (`range` wanting two values) is still a runtime throw.
 
 ## Contract
@@ -229,7 +229,7 @@ spec](../../docs/superpowers/specs/2026-07-09-rfjs-flow-core-runtime-design.md)
 
 ## Related packages
 
-- **[@rfjs/data-filter](../data-filter)** — powers `resolveCondition` /
+- **[@orelvo/data-filter](../data-filter)** — powers `resolveCondition` /
   `resolveHandle`'s evaluation of `edge.condition` against `context`.
 - `apps/web`'s `flow-builder` tool — the visual editor that authors the
   `FlowDoc`s this runtime executes.

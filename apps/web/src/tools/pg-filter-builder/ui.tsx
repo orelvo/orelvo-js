@@ -5,11 +5,11 @@ import {
   treeToFilterGroup,
   type FieldKind,
   type FieldSchema,
-} from "@rfjs/filter-builder";
+} from "@orelvo/filter-builder";
 import {
   FilterTreeEditor,
   type FilterTreeLabels,
-} from "@rfjs/filter-builder-ui";
+} from "@orelvo/filter-builder-ui";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 

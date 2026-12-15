@@ -1,10 +1,10 @@
 "use client";
 
-import { runLiveMatch } from "@rfjs/filter-builder";
+import { runLiveMatch } from "@orelvo/filter-builder";
 import {
   FilterTreeEditor,
   type FilterTreeLabels,
-} from "@rfjs/filter-builder-ui";
+} from "@orelvo/filter-builder-ui";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 

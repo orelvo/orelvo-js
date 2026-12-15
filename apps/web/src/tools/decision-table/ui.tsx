@@ -12,26 +12,26 @@ import {
   type DecisionTable,
   type DecisionRule,
   type EvaluateResult,
-} from "@rfjs/decision-table";
+} from "@orelvo/decision-table";
 import {
   FilterTreeEditor,
   type FilterTreeLabels,
-} from "@rfjs/filter-builder-ui";
+} from "@orelvo/filter-builder-ui";
 import {
   addInferredField,
   type BuilderGroup,
   type FieldSchema,
-} from "@rfjs/filter-builder";
-import { Button } from "@rfjs/web-ui/components/button";
+} from "@orelvo/filter-builder";
+import { Button } from "@orelvo/web-ui/components/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@rfjs/web-ui/components/select";
+} from "@orelvo/web-ui/components/select";
 
-import { AiPanel, useAiAssist } from "@rfjs/ai-assist-ui";
+import { AiPanel, useAiAssist } from "@orelvo/ai-assist-ui";
 import { useAiPanelLabels } from "@/components/shared/ai-panel-labels";
 import { FragmentBar } from "@/components/shared/fragment-bar";
 import { SectionCard } from "@/components/shared/section-card";

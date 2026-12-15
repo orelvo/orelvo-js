@@ -16,7 +16,7 @@ export const messages: LocaleMessages = {
       tcvIntroC1t: "① Pick",
       tcvIntroC1d: "A source value and a target type.",
       tcvIntroC2t: "② Convert",
-      tcvIntroC2d: "@rfjs/data-transform coerces it, showing the result live.",
+      tcvIntroC2d: "@orelvo/data-transform coerces it, showing the result live.",
     },
   },
   "zh-TW": {
@@ -34,7 +34,7 @@ export const messages: LocaleMessages = {
       tcvIntroC1t: "① 選擇",
       tcvIntroC1d: "來源值與目標型別。",
       tcvIntroC2t: "② 轉換",
-      tcvIntroC2d: "@rfjs/data-transform 轉換並即時顯示結果。",
+      tcvIntroC2d: "@orelvo/data-transform 轉換並即時顯示結果。",
     },
   },
 };

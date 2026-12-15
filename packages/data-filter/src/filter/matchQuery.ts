@@ -14,7 +14,7 @@ import type {
   MatchQueryMetadata,
   LogicalOperator,
 } from '../types';
-import { isExpression } from '@rfjs/data-expr';
+import { isExpression } from '@orelvo/data-expr';
 import { assertMatchQueryDataType } from './vocabulary';
 
 export function matchQueryArray(

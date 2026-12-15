@@ -1,11 +1,11 @@
-# @rfjs/jwt
+# @orelvo/jwt
 
 JWT (JSON Web Token) sign, verify, and decode helper.
 
 ## Installation
 
 ```bash
-npm install @rfjs/jwt
+npm install @orelvo/jwt
 ```
 
 ## Usage
@@ -15,7 +15,7 @@ npm install @rfjs/jwt
 Create a JWT instance with a secret and default sign options.
 
 ```typescript
-import { Jwt } from '@rfjs/jwt';
+import { Jwt } from '@orelvo/jwt';
 
 const jwt = Jwt.initial('my-secret-key', { expiresIn: 3600 });
 ```

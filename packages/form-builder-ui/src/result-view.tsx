@@ -2,10 +2,10 @@
 
 import * as React from 'react';
 import { Loader2 } from 'lucide-react';
-import { resolveLabel, type LocalizedLabel } from '@rfjs/form-builder';
-import { deriveTableConfig, type TableConfig } from '@rfjs/table-builder';
-import { inferFieldsFromRows } from '@rfjs/data-schema';
-import { ConfigTable } from '@rfjs/table-builder-ui';
+import { resolveLabel, type LocalizedLabel } from '@orelvo/form-builder';
+import { deriveTableConfig, type TableConfig } from '@orelvo/table-builder';
+import { inferFieldsFromRows } from '@orelvo/data-schema';
+import { ConfigTable } from '@orelvo/table-builder-ui';
 
 export type ResultViewState = 'empty' | 'loading' | 'error' | 'ready';
 

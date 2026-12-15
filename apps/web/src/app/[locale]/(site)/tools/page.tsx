@@ -1,4 +1,4 @@
-import { toolRegistry } from "@rfjs/web-core";
+import { toolRegistry } from "@orelvo/web-core";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 

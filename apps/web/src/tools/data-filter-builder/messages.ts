@@ -15,7 +15,7 @@ export const messages: LocaleMessages = {
       dfbIntroC1d: "Nest and/or/not groups with field conditions.",
       dfbIntroC2t: "② Match",
       dfbIntroC2d:
-        "@rfjs/data-filter evaluates it over the sample JSON in memory.",
+        "@orelvo/data-filter evaluates it over the sample JSON in memory.",
       dfbIntroC3t: "③ Live",
       dfbIntroC3d: "Matching rows update as you edit.",
       dfbEyebrow: "DATA FILTER BUILDER",
@@ -70,7 +70,7 @@ export const messages: LocaleMessages = {
       dfbIntroC1t: "① 建構",
       dfbIntroC1d: "巢狀 and/or/not 群組 + 欄位條件。",
       dfbIntroC2t: "② 比對",
-      dfbIntroC2d: "@rfjs/data-filter 在記憶體對範例 JSON 求值。",
+      dfbIntroC2d: "@orelvo/data-filter 在記憶體對範例 JSON 求值。",
       dfbIntroC3t: "③ 即時",
       dfbIntroC3d: "邊編邊看符合的列更新。",
       dfbEyebrow: "資料過濾建構器",

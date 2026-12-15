@@ -4,7 +4,7 @@ import * as React from 'react';
 import { Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { Button } from '@rfjs/web-ui/components/button';
+import { Button } from '@orelvo/web-ui/components/button';
 import {
   Dialog,
   DialogContent,
@@ -13,11 +13,11 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@rfjs/web-ui/components/dialog';
-import { Input } from '@rfjs/web-ui/components/input';
-import { Label } from '@rfjs/web-ui/components/label';
+} from '@orelvo/web-ui/components/dialog';
+import { Input } from '@orelvo/web-ui/components/input';
+import { Label } from '@orelvo/web-ui/components/label';
 
-import { AiError, createAiClient, listAiModels, loadAiSettings, saveAiSettings } from '@rfjs/ai-assist';
+import { AiError, createAiClient, listAiModels, loadAiSettings, saveAiSettings } from '@orelvo/ai-assist';
 
 type TestState = 'idle' | 'testing' | 'ok' | 'fail';
 

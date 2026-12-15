@@ -1,4 +1,4 @@
-import type { ToolDefinition } from "@rfjs/web-core";
+import type { ToolDefinition } from "@orelvo/web-core";
 
 // Workbench apps live on a separate origin (its own PWA scope); web quick tools
 // are internal routes. The base is overridable per environment; dev defaults to

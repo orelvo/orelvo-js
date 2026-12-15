@@ -1,4 +1,4 @@
-import type { FieldFormat, FieldOption, LocalizedLabel, ScalarType } from '@rfjs/data-schema';
+import type { FieldFormat, FieldOption, LocalizedLabel, ScalarType } from '@orelvo/data-schema';
 
 // Names below are frozen (spec §4.1): `form-builder` result items will later embed
 // `{ mode: 'table', table: TableConfig }`, so `TableConfig`/`TableColumnConfig` must not be renamed.

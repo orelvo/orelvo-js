@@ -25,8 +25,8 @@ import {
   PanelBottom,
 } from "lucide-react";
 
-import { ConfigForm } from "@rfjs/form-builder-ui";
-import type { ActionMeta, SubmissionMeta } from "@rfjs/form-builder-ui";
+import { ConfigForm } from "@orelvo/form-builder-ui";
+import type { ActionMeta, SubmissionMeta } from "@orelvo/form-builder-ui";
 import type { Card, Group, Kind, Component } from "./model";
 import {
   cardsToFormConfig,
@@ -41,7 +41,7 @@ import { SettingsPanel } from "./inspector/settings-panel";
 import { Section } from "./inspector/section";
 import { ResponsivePreview, DESKTOP_WIDTH } from "./responsive-preview";
 import { SubmissionPanel } from "./submission-panel";
-import { AiPanel, useAiAssist } from "@rfjs/ai-assist-ui";
+import { AiPanel, useAiAssist } from "@orelvo/ai-assist-ui";
 import { useAiPanelLabels } from "@/components/shared/ai-panel-labels";
 import { ToolIntro } from "@/components/shared/tool-intro";
 import { ToolEyebrow } from "@/components/shared/tool-eyebrow";

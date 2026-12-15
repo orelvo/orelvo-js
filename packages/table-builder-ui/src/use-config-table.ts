@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { hasNextCursor, pageCount as computePageCount, pageToOffset, sortRows } from '@rfjs/table-builder';
-import type { SortState, TableConfig } from '@rfjs/table-builder';
-import { buildRequestParams, extractCursor, extractRows, extractTotal } from '@rfjs/data-schema';
-import type { PageState } from '@rfjs/data-schema';
-import { runLiveMatch, emptyGroup, treeToPgFilterGroup, type BuilderGroup, type FieldSchema } from '@rfjs/filter-builder';
-import type { PgFilterGroup } from '@rfjs/pg-filter';
+import { hasNextCursor, pageCount as computePageCount, pageToOffset, sortRows } from '@orelvo/table-builder';
+import type { SortState, TableConfig } from '@orelvo/table-builder';
+import { buildRequestParams, extractCursor, extractRows, extractTotal } from '@orelvo/data-schema';
+import type { PageState } from '@orelvo/data-schema';
+import { runLiveMatch, emptyGroup, treeToPgFilterGroup, type BuilderGroup, type FieldSchema } from '@orelvo/filter-builder';
+import type { PgFilterGroup } from '@orelvo/pg-filter';
 import { columnsToFilterSchema, fieldsToFilterSchema } from './filter-schema';
 import type { TableSource } from './types';
 

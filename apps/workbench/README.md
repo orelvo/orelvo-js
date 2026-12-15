@@ -1,7 +1,7 @@
 # workbench — rfjs application platform
 
 Admin-style workbench for dataset-driven applications composing the
-`@rfjs/*` packages. Quick single-purpose tools live on apps/web; this
+`@orelvo/*` packages. Quick single-purpose tools live on apps/web; this
 app hosts the stateful, dataset-first experiences.
 
 Spec: `docs/superpowers/specs/2026-06-13-workbench-and-web-convergence-design.md`

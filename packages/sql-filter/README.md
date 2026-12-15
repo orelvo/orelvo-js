@@ -1,4 +1,4 @@
-# @rfjs/sql-filter
+# @orelvo/sql-filter
 
 > 繁體中文 → [README.zh-TW.md](./README.zh-TW.md)
 
@@ -9,7 +9,7 @@ conditions, not *what a condition means*. Ships a built-in **column** renderer f
 PostgreSQL `WHERE` / `ORDER BY` over a declared column allowlist. Zero runtime
 dependencies.
 
-This is the low-level core that [@rfjs/pg-filter](../pg-filter) builds on for the
+This is the low-level core that [@orelvo/pg-filter](../pg-filter) builds on for the
 column side of its unified trees.
 
 ---
@@ -17,7 +17,7 @@ column side of its unified trees.
 ## Install
 
 ```bash
-npm i @rfjs/sql-filter
+npm i @orelvo/sql-filter
 ```
 
 ## Two layers
@@ -34,7 +34,7 @@ npm i @rfjs/sql-filter
 ### 1. Generic core — bring your own leaf renderer
 
 ```ts
-import { buildFilterGroup, ParamBuilder, type FilterGroup } from "@rfjs/sql-filter";
+import { buildFilterGroup, ParamBuilder, type FilterGroup } from "@orelvo/sql-filter";
 
 type Leaf = { col: string; val: unknown };
 const group: FilterGroup<Leaf> = {
@@ -54,7 +54,7 @@ value — so output is always parameterized (no value interpolation).
 ### 2. Built-in column layer
 
 ```ts
-import { buildColumnQuery, type ColumnConfig } from "@rfjs/sql-filter";
+import { buildColumnQuery, type ColumnConfig } from "@orelvo/sql-filter";
 
 const config: ColumnConfig = {
   name: { column: "name", type: "text" },
@@ -109,7 +109,7 @@ silent-failure path: `contains` with `['a','b']` used to render `LIKE '%a,b%'`
 — valid SQL that runs and matches nothing.
 
 > For the cross-engine operator picture (which engine has `terms`/`range`/etc.),
-> see the matrix in [@rfjs/filter-builder](../filter-builder#operator-matrix).
+> see the matrix in [@orelvo/filter-builder](../filter-builder#operator-matrix).
 
 ## Public API
 
@@ -121,7 +121,7 @@ silent-failure path: `contains` with `['a','b']` used to render `LIKE '%a,b%'`
 
 ## Related
 
-- **[@rfjs/pg-filter](../pg-filter)** — composes this (columns) with `jsonb-query` (JSONB) into one tree.
-- **[@rfjs/filter-builder](../filter-builder)** — canonical tree + cross-engine operator matrix.
+- **[@orelvo/pg-filter](../pg-filter)** — composes this (columns) with `jsonb-query` (JSONB) into one tree.
+- **[@orelvo/filter-builder](../filter-builder)** — canonical tree + cross-engine operator matrix.
 
 Design notes: `docs/superpowers/specs/2026-06-15-sql-filter-design.md`.

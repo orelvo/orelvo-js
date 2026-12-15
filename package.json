@@ -1,9 +1,9 @@
 {
-  "name": "rfjs",
+  "name": "orelvo-js",
   "private": true,
   "scripts": {
     "build": "turbo build",
-    "build:packages": "turbo run build --filter='@rfjs/*'",
+    "build:packages": "turbo run build --filter='@orelvo/*'",
     "dev": "node scripts/dev.mjs",
     "dev:all": "turbo dev --concurrency=22",
     "test": "turbo test",

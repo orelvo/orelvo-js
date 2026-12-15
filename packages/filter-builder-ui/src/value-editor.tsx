@@ -2,19 +2,19 @@
 
 import { useState } from "react";
 
-import { Badge } from "@rfjs/web-ui/components/badge";
-import { Input } from "@rfjs/web-ui/components/input";
+import { Badge } from "@orelvo/web-ui/components/badge";
+import { Input } from "@orelvo/web-ui/components/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@rfjs/web-ui/components/select";
+} from "@orelvo/web-ui/components/select";
 import { X } from "lucide-react";
 
-import { coerceInput } from "@rfjs/filter-builder";
-import type { OperatorArity, FieldType } from "@rfjs/filter-builder";
+import { coerceInput } from "@orelvo/filter-builder";
+import type { OperatorArity, FieldType } from "@orelvo/filter-builder";
 
 import { dataTypeBadge } from "./colors";
 

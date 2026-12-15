@@ -1,5 +1,5 @@
-import { inferSchema } from "@rfjs/filter-builder";
-import type { FieldSchema } from "@rfjs/filter-builder";
+import { inferSchema } from "@orelvo/filter-builder";
+import type { FieldSchema } from "@orelvo/filter-builder";
 
 export function parseRows(text: string): unknown[] {
   try {

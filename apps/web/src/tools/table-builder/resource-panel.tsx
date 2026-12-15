@@ -2,8 +2,8 @@
 
 import * as React from "react";
 
-import { parseDataResourceMeta } from "@rfjs/data-schema";
-import type { DataResourceMeta } from "@rfjs/data-schema";
+import { parseDataResourceMeta } from "@orelvo/data-schema";
+import type { DataResourceMeta } from "@orelvo/data-schema";
 
 import { FragmentBar } from "@/components/shared/fragment-bar";
 import { SectionCard } from "@/components/shared/section-card";

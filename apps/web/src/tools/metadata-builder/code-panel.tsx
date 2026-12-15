@@ -2,11 +2,11 @@
 
 import * as React from "react";
 
-import { fieldsToFilterSchema } from "@rfjs/table-builder-ui";
-import { emptyGroup, type BuilderGroup } from "@rfjs/filter-builder";
-import { FilterTreeEditor, type FilterTreeLabels } from "@rfjs/filter-builder-ui";
-import { parseDataResourceMeta, type DataResourceMeta } from "@rfjs/data-schema";
-import { Button } from "@rfjs/web-ui/components/button";
+import { fieldsToFilterSchema } from "@orelvo/table-builder-ui";
+import { emptyGroup, type BuilderGroup } from "@orelvo/filter-builder";
+import { FilterTreeEditor, type FilterTreeLabels } from "@orelvo/filter-builder-ui";
+import { parseDataResourceMeta, type DataResourceMeta } from "@orelvo/data-schema";
+import { Button } from "@orelvo/web-ui/components/button";
 import { PanelRightClose } from "lucide-react";
 
 export interface CodePanelLabels {

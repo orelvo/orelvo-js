@@ -1,7 +1,7 @@
-import { buildColumnOrderBy } from '@rfjs/sql-filter';
-import type { ColumnSortSpec } from '@rfjs/sql-filter';
-import { buildJsonbOrderBy } from '@rfjs/jsonb-query';
-import type { JsonbSortSpec } from '@rfjs/jsonb-query';
+import { buildColumnOrderBy } from '@orelvo/sql-filter';
+import type { ColumnSortSpec } from '@orelvo/sql-filter';
+import { buildJsonbOrderBy } from '@orelvo/jsonb-query';
+import type { JsonbSortSpec } from '@orelvo/jsonb-query';
 import { PgFilterError } from './errors';
 import type { PgFilterConfig, PgSort } from './types';
 

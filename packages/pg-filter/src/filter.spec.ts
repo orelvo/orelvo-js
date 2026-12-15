@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ColumnQueryError } from '@rfjs/sql-filter';
+import { ColumnQueryError } from '@orelvo/sql-filter';
 import { buildPgWhere } from './filter';
 import { PgFilterError } from './errors';
 import type { PgFilterConfig, PgFilterGroup } from './types';

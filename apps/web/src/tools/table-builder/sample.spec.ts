@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseDataResourceMeta } from "@rfjs/data-schema";
-import { parseTableConfig } from "@rfjs/table-builder";
+import { parseDataResourceMeta } from "@orelvo/data-schema";
+import { parseTableConfig } from "@orelvo/table-builder";
 
 import { SAMPLE_CONFIG, SAMPLE_META, SAMPLE_ROWS } from "./sample";
 

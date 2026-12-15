@@ -3,9 +3,9 @@
 import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import type { FieldSchema } from "@rfjs/filter-builder";
+import type { FieldSchema } from "@orelvo/filter-builder";
 
-import { AiPanel, useAiAssist, type AiPanelAction } from "@rfjs/ai-assist-ui";
+import { AiPanel, useAiAssist, type AiPanelAction } from "@orelvo/ai-assist-ui";
 import { useAiPanelLabels } from "@/components/shared/ai-panel-labels";
 import { buildNlFilterPrompt, parseNlFilterResponse } from "./ai-nl-filter";
 import {

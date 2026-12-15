@@ -1,5 +1,5 @@
-import { parseTableConfig } from "@rfjs/table-builder";
-import type { TableConfig } from "@rfjs/table-builder";
+import { parseTableConfig } from "@orelvo/table-builder";
+import type { TableConfig } from "@orelvo/table-builder";
 
 /**
  * NL→TableConfig (design spec §2.3). Unlike form-builder's generate (which creates fields from

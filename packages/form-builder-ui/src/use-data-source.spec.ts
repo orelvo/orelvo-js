@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { useDataSource } from './use-data-source';
-import type { DataSource, DataSourceFetcher } from '@rfjs/form-builder';
+import type { DataSource, DataSourceFetcher } from '@orelvo/form-builder';
 
 const ds: DataSource = {
   request: { url: 'http://example.com/api' },

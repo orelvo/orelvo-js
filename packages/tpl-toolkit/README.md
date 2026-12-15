@@ -1,16 +1,16 @@
-# @rfjs/tpl-toolkit
+# @orelvo/tpl-toolkit
 
 Shared configuration factories and build helpers for rfjs project templates.
 
 ## Installation
 
 ```bash
-npm install @rfjs/tpl-toolkit
+npm install @orelvo/tpl-toolkit
 ```
 
 ## Version policy
 
-Depend on this package with a caret — `"@rfjs/tpl-toolkit": "^0.1.0"` — and patches arrive
+Depend on this package with a caret — `"@orelvo/tpl-toolkit": "^0.1.0"` — and patches arrive
 with a plain `pnpm update`. The exported factories, constants and plugins keep their
 signatures and export paths across patch releases; anything that reshapes them ships as a
 minor.
@@ -27,7 +27,7 @@ a `0.0.x` specifier, move it to `^0.1.0` once — after that, patches follow on 
 Create a tsdown build configuration for different project types.
 
 ```typescript
-import { createTsdownConfig } from '@rfjs/tpl-toolkit';
+import { createTsdownConfig } from '@orelvo/tpl-toolkit';
 
 // Library config
 const config = createTsdownConfig('lib');
@@ -66,7 +66,7 @@ Config types: `'app' | 'lib' | 'bin' | 'orm' | 'bullmq'`
 Create a Vitest test configuration with sensible defaults.
 
 ```typescript
-import { createVitestConfig } from '@rfjs/tpl-toolkit/vitest';
+import { createVitestConfig } from '@orelvo/tpl-toolkit/vitest';
 
 // Top-level keys you pass replace the preset's (shallow merge).
 export default createVitestConfig({ root: './packages/foo' });
@@ -95,7 +95,7 @@ export default createVitestConfig({ root: './packages/foo' });
 Pre-configured lint-staged setups for TypeScript projects.
 
 ```typescript
-import { defaultLintStagedConfig } from '@rfjs/tpl-toolkit';
+import { defaultLintStagedConfig } from '@orelvo/tpl-toolkit';
 ```
 
 ### Plugins
@@ -105,7 +105,7 @@ import { defaultLintStagedConfig } from '@rfjs/tpl-toolkit';
 tsdown plugin to copy files during build.
 
 ```typescript
-import { copyFilesPlugin } from '@rfjs/tpl-toolkit/plugins';
+import { copyFilesPlugin } from '@orelvo/tpl-toolkit/plugins';
 
 copyFilesPlugin({ files: ['assets/**/*'] });
 ```
@@ -115,7 +115,7 @@ copyFilesPlugin({ files: ['assets/**/*'] });
 tsdown plugin for dev mode with nodemon auto-restart.
 
 ```typescript
-import { tsdownDevNodemonPlugin } from '@rfjs/tpl-toolkit/plugins';
+import { tsdownDevNodemonPlugin } from '@orelvo/tpl-toolkit/plugins';
 
 tsdownDevNodemonPlugin({ watch: ['src'] });
 ```

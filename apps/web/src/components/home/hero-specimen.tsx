@@ -81,7 +81,7 @@ export function HeroSpecimen() {
         <span className="text-intake">input</span> {"→"}{" "}
         <span className="text-foreground">flatten()</span> {"→"}{" "}
         <span className="text-yield">output</span> — a static specimen of{" "}
-        <span className="text-foreground">@rfjs/object-utils</span>.
+        <span className="text-foreground">@orelvo/object-utils</span>.
       </figcaption>
     </figure>
   );

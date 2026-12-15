@@ -1,7 +1,7 @@
 {
-  "name": "@rfjs/ai-assist-ui",
+  "name": "@orelvo/ai-assist-ui",
   "version": "0.0.1",
-  "description": "React layer over @rfjs/ai-assist: the useAiAssist hook and the AiPanel shell (labels-as-props), consumed via transpilePackages",
+  "description": "React layer over @orelvo/ai-assist: the useAiAssist hook and the AiPanel shell (labels-as-props), consumed via transpilePackages",
   "type": "module",
   "private": true,
   "exports": {
@@ -14,8 +14,8 @@
     "vitest:run": "vitest --passWithNoTests --run"
   },
   "dependencies": {
-    "@rfjs/ai-assist": "workspace:*",
-    "@rfjs/web-ui": "workspace:*",
+    "@orelvo/ai-assist": "workspace:*",
+    "@orelvo/web-ui": "workspace:*",
     "lucide-react": "^1.17.0"
   },
   "devDependencies": {

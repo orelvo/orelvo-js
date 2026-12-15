@@ -7,7 +7,7 @@ import {
   type DataSource,
   type DataSourceFetcher,
   type FieldOption,
-} from '@rfjs/form-builder';
+} from '@orelvo/form-builder';
 
 export interface DataSourceState {
   status: 'idle' | 'loading' | 'ready' | 'error';

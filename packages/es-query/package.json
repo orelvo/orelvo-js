@@ -1,5 +1,5 @@
 {
-  "name": "@rfjs/es-query",
+  "name": "@orelvo/es-query",
   "version": "0.1.1",
   "description": "Elasticsearch / OpenSearch query builder — compile a filter-tree to Query DSL bool queries",
   "main": "dist/index.js",
@@ -44,11 +44,11 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/royfw/rfjs.git",
+    "url": "git+https://github.com/orelvo/orelvo-js.git",
     "directory": "packages/es-query"
   },
-  "bugs": "https://github.com/royfw/rfjs/issues",
-  "homepage": "https://github.com/royfw/rfjs/tree/main/packages/es-query#readme",
+  "bugs": "https://github.com/orelvo/orelvo-js/issues",
+  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/es-query#readme",
   "files": [
     "dist",
     "README.md",
@@ -70,6 +70,6 @@
     "vitest": "^3.2.3"
   },
   "dependencies": {
-    "@rfjs/data-transform": "workspace:*"
+    "@orelvo/data-transform": "workspace:*"
   }
 }

@@ -1,11 +1,11 @@
-# @rfjs/pg-filter
+# @orelvo/pg-filter
 
 > 繁體中文 → [README.zh-TW.md](./README.zh-TW.md)
 
 Unified PostgreSQL filter builder: **one filter tree that mixes plain SQL columns
 and JSONB paths**, compiled to a single parameterized `WHERE` / `ORDER BY` (plus
-`LIMIT` / `OFFSET`). It composes [@rfjs/sql-filter](../sql-filter) (the column
-side) and [@rfjs/jsonb-query](../jsonb-query) (the JSONB side) — each leaf
+`LIMIT` / `OFFSET`). It composes [@orelvo/sql-filter](../sql-filter) (the column
+side) and [@orelvo/jsonb-query](../jsonb-query) (the JSONB side) — each leaf
 declares its `target`, and `buildPgFilter` renders the whole tree together.
 
 ---
@@ -13,15 +13,15 @@ declares its `target`, and `buildPgFilter` renders the whole tree together.
 ## Install
 
 ```bash
-npm i @rfjs/pg-filter
+npm i @orelvo/pg-filter
 ```
 
 ## How it works
 
 ```
  one PgFilterGroup (and/or/nor/not, nested)
- ├─ { target: 'column', column, operator, value }   ──▶ @rfjs/sql-filter  →  "name" LIKE …
- └─ { target: 'jsonb',  field,  operator, value }    ──▶ @rfjs/jsonb-query →  ("data" #>> …)::numeric > …
+ ├─ { target: 'column', column, operator, value }   ──▶ @orelvo/sql-filter  →  "name" LIKE …
+ └─ { target: 'jsonb',  field,  operator, value }    ──▶ @orelvo/jsonb-query →  ("data" #>> …)::numeric > …
                          │
                          ▼
         buildPgFilter(config, input)  ──▶  { where, orderBy, limit, offset, values, countValues }
@@ -34,7 +34,7 @@ of `$N` parameters are merged into one ordered `values` array.
 ## Usage
 
 ```ts
-import { buildPgFilter, type PgFilterConfig } from "@rfjs/pg-filter";
+import { buildPgFilter, type PgFilterConfig } from "@orelvo/pg-filter";
 
 const config: PgFilterConfig = {
   columns: { name: { column: "name", type: "text" } },
@@ -105,10 +105,10 @@ type PgSort = { target: "column"; column: string; direction?: "asc"|"desc"; null
 
 `pg-filter` does **not** define its own operators — each leaf uses its target engine's set:
 
-- `target: 'column'` → the **scalar column** operators of [@rfjs/sql-filter](../sql-filter#column-operators--types) (`eq`/`neq`/`contains`/`startswith`/`endswith`/the case-insensitive `iX` family/`gt`/`gte`/`lt`/`lte`/`isnull`/`isnotnull`, plus `terms` (`= ANY`) and `range` (`BETWEEN`) on the types that support them — see sql-filter's per-type table).
-- `target: 'jsonb'` → the full [@rfjs/jsonb-query](../jsonb-query) set (`terms`, `range`, `containsall`, case-insensitive variants, `haskey…`, `elemmatch`, …).
+- `target: 'column'` → the **scalar column** operators of [@orelvo/sql-filter](../sql-filter#column-operators--types) (`eq`/`neq`/`contains`/`startswith`/`endswith`/the case-insensitive `iX` family/`gt`/`gte`/`lt`/`lte`/`isnull`/`isnotnull`, plus `terms` (`= ANY`) and `range` (`BETWEEN`) on the types that support them — see sql-filter's per-type table).
+- `target: 'jsonb'` → the full [@orelvo/jsonb-query](../jsonb-query) set (`terms`, `range`, `containsall`, case-insensitive variants, `haskey…`, `elemmatch`, …).
 
-See the cross-engine matrix in [@rfjs/filter-builder](../filter-builder#operator-matrix).
+See the cross-engine matrix in [@orelvo/filter-builder](../filter-builder#operator-matrix).
 
 Validation follows the same split: a `column` leaf is validated by sql-filter's column
 layer, so a single-value operator given an array/object throws `ColumnQueryError`
@@ -123,6 +123,6 @@ layer, so a single-value operator given an array/object throws `ColumnQueryError
 
 ## Related
 
-- **[@rfjs/sql-filter](../sql-filter)** — the column engine.
-- **[@rfjs/jsonb-query](../jsonb-query)** — the JSONB engine.
-- **[@rfjs/filter-builder](../filter-builder)** — canonical editable tree that compiles to this (`treeToPgFilterGroup` + the `pg-filter` engine).
+- **[@orelvo/sql-filter](../sql-filter)** — the column engine.
+- **[@orelvo/jsonb-query](../jsonb-query)** — the JSONB engine.
+- **[@orelvo/filter-builder](../filter-builder)** — canonical editable tree that compiles to this (`treeToPgFilterGroup` + the `pg-filter` engine).

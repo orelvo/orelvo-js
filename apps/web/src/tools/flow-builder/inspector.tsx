@@ -2,11 +2,11 @@
 
 import * as React from "react";
 
-import { ConfigFormBuilder } from "@rfjs/form-builder-ui";
-import { FilterTreeEditor, type FilterTreeLabels } from "@rfjs/filter-builder-ui";
-import { emptyGroup } from "@rfjs/filter-builder";
-import type { BuilderGroup, FieldSchema } from "@rfjs/filter-builder";
-import type { FormConfig } from "@rfjs/form-builder";
+import { ConfigFormBuilder } from "@orelvo/form-builder-ui";
+import { FilterTreeEditor, type FilterTreeLabels } from "@orelvo/filter-builder-ui";
+import { emptyGroup } from "@orelvo/filter-builder";
+import type { BuilderGroup, FieldSchema } from "@orelvo/filter-builder";
+import type { FormConfig } from "@orelvo/form-builder";
 
 import type { FlowNodeData } from "./model";
 

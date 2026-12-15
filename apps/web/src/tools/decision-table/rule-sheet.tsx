@@ -3,7 +3,7 @@
 import * as React from "react";
 import { X } from "lucide-react";
 
-import { Button } from "@rfjs/web-ui/components/button";
+import { Button } from "@orelvo/web-ui/components/button";
 
 /** 寬滑出面板(複製 flow-builder node-sheet 模式;不得跨 tool 引用)。 */
 export function RuleSheet({

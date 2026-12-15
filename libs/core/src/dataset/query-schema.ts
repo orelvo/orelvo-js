@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { PgFilterGroup } from '@rfjs/pg-filter';
+import type { PgFilterGroup } from '@orelvo/pg-filter';
 
 const LOGIC = ['and', 'or', 'nor', 'not'] as const;
 const DATA_TYPE = ['string', 'numeric', 'date', 'boolean', 'object', 'array'] as const;

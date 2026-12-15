@@ -1,4 +1,4 @@
-# @rfjs/filter-builder
+# @orelvo/filter-builder
 
 > English → [README.md](./README.md)
 
@@ -13,22 +13,22 @@
 ```
  執行引擎(各自獨立、可單獨發布)
  ┌───────────────┬──────────────┬─────────────┬──────────────┬─────────────┐
- │ @rfjs/        │ @rfjs/       │ @rfjs/      │ @rfjs/       │ @rfjs/      │
+ │ @orelvo/        │ @orelvo/       │ @orelvo/      │ @orelvo/       │ @orelvo/      │
  │ data-filter   │ jsonb-query  │ sql-filter  │ mongo-query  │ pg-filter   │
  │ (記憶體)      │ (PG JSONB)   │ (純欄位)    │ (MongoDB)    │ (欄位+jsonb)│
  └───────┬───────┴──────┬───────┴──────┬──────┴──────┬───────┴──────┬──────┘
          └──────────────┴──────────────┼─────────────┴──────────────┘
                                        ▼
-                          @rfjs/filter-builder          ← 你在這裡
+                          @orelvo/filter-builder          ← 你在這裡
               標準樹 · tree-ops · schema 推斷 · reverse
               · 即時比對 · 引擎註冊表(編譯到任一目標)
                                        ▼
-                         @rfjs/filter-builder-ui
+                         @orelvo/filter-builder-ui
                 本套件之上的 React 編輯器(<FilterTreeEditor>)
 ```
 
 - **本套件** = 大腦:資料模型 + 邏輯 + 編譯。框架無關(純 TS、無 React)。以編譯後的 `dist/` 被消費(改 `src` 後需重建)。
-- **[@rfjs/filter-builder-ui](../filter-builder-ui)** = 臉:React `<FilterTreeEditor>`,負責編輯樹,所有邏輯都轉回本套件處理。
+- **[@orelvo/filter-builder-ui](../filter-builder-ui)** = 臉:React `<FilterTreeEditor>`,負責編輯樹,所有邏輯都轉回本套件處理。
 - **引擎** = 各自獨立的執行器。`filter-builder` **相依全部**引擎(見下方安裝說明)。
 
 ---
@@ -38,23 +38,23 @@
 **只需要單一引擎的功能、不要視覺化建構器** —— 直接裝該引擎並呼叫它即可,**不需要** `filter-builder`:
 
 ```bash
-npm i @rfjs/data-filter      # 只做記憶體比對
-# 或 @rfjs/jsonb-query / @rfjs/sql-filter / @rfjs/mongo-query / @rfjs/pg-filter
+npm i @orelvo/data-filter      # 只做記憶體比對
+# 或 @orelvo/jsonb-query / @orelvo/sql-filter / @orelvo/mongo-query / @orelvo/pg-filter
 ```
 
 **要標準樹 + 編譯到任一引擎(無頭/headless)** —— 裝本套件,它會帶入**全部**引擎:
 
 ```bash
-npm i @rfjs/filter-builder
+npm i @orelvo/filter-builder
 ```
 
 **要現成的 React 編輯器** —— 裝 UI 層(它會一起帶入 `filter-builder`):
 
 ```bash
-npm i @rfjs/filter-builder @rfjs/filter-builder-ui   # + peer:react、react-dom
+npm i @orelvo/filter-builder @orelvo/filter-builder-ui   # + peer:react、react-dom
 ```
 
-> ⚠️ `@rfjs/filter-builder` **硬相依每一個引擎**
+> ⚠️ `@orelvo/filter-builder` **硬相依每一個引擎**
 > (`pg-filter`、`jsonb-query`、`sql-filter`、`mongo-query`、`data-filter`、
 > `data-transform`)。用它——或用 UI——就會把全部引擎帶進來,即使你只編譯到
 > 一種目標。若只要單一引擎且不需視覺化建構器,請單獨安裝該引擎以求最小體積。
@@ -99,7 +99,7 @@ import {
   emptyGroup, addCondition, updateNode,
   treeToFilterGroup, getEngine,
   inferSchema, runLiveMatch,
-} from "@rfjs/filter-builder";
+} from "@orelvo/filter-builder";
 
 const id = () => crypto.randomUUID();
 
@@ -155,9 +155,9 @@ const schema = inferSchema([{ age: 36, name: "Ada" }]); // → FieldSchema[]
 
 ³ `elemmatch` 帶的是巢狀 `BuilderGroup`(在 `condition.filters`),而非純量值。
 
-⁴ **sql-filter** 的欄位層對 `range`/`terms`/`iX` 家族依欄位 `type` 有不同的允許範圍 —— 例如 `range` 只有 numeric/timestamp(`text` 沒有),`terms` 在 `boolean` 上不可用;詳見 [@rfjs/sql-filter](../sql-filter#column-operator-與型別) 的每型別對照表。
+⁴ **sql-filter** 的欄位層對 `range`/`terms`/`iX` 家族依欄位 `type` 有不同的允許範圍 —— 例如 `range` 只有 numeric/timestamp(`text` 沒有),`terms` 在 `boolean` 上不可用;詳見 [@orelvo/sql-filter](../sql-filter#column-operator-與型別) 的每型別對照表。
 
-arity 來自共用的 `arity.ts`(單一真相);各引擎的 ✓ 標記是依各引擎 `operators()` 維護。`@rfjs/filter-builder-ui` 裡有一個 drift-guard 測試(`operators.spec.ts`)確保任何引擎回傳的 operator 都存在於 `OPERATOR_KEYS`,所以**新增**的 operator 不會被漏掉——但表中的 ✓/– 格是人工核對,若有疑問請以各引擎自己的 README 為準。
+arity 來自共用的 `arity.ts`(單一真相);各引擎的 ✓ 標記是依各引擎 `operators()` 維護。`@orelvo/filter-builder-ui` 裡有一個 drift-guard 測試(`operators.spec.ts`)確保任何引擎回傳的 operator 都存在於 `OPERATOR_KEYS`,所以**新增**的 operator 不會被漏掉——但表中的 ✓/– 格是人工核對,若有疑問請以各引擎自己的 README 為準。
 
 ---
 
@@ -176,10 +176,10 @@ arity 來自共用的 `arity.ts`(單一真相);各引擎的 ✓ 標記是依各�
 
 ## 相關套件
 
-- **[@rfjs/filter-builder-ui](../filter-builder-ui)** — 本套件之上的 React `<FilterTreeEditor>`。
+- **[@orelvo/filter-builder-ui](../filter-builder-ui)** — 本套件之上的 React `<FilterTreeEditor>`。
 - 引擎(各 operator 的語意與編譯輸出):
-  [@rfjs/data-filter](../data-filter) ·
-  [@rfjs/jsonb-query](../jsonb-query) ·
-  [@rfjs/sql-filter](../sql-filter) ·
-  [@rfjs/mongo-query](../mongo-query) ·
-  [@rfjs/pg-filter](../pg-filter)
+  [@orelvo/data-filter](../data-filter) ·
+  [@orelvo/jsonb-query](../jsonb-query) ·
+  [@orelvo/sql-filter](../sql-filter) ·
+  [@orelvo/mongo-query](../mongo-query) ·
+  [@orelvo/pg-filter](../pg-filter)

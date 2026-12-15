@@ -3,14 +3,14 @@ import createNextIntlPlugin from "next-intl/plugin";
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   transpilePackages: [
-    "@rfjs/web-ui",
-    "@rfjs/web-core",
-    "@rfjs/filter-builder-ui",
-    "@rfjs/form-builder-ui",
-    "@rfjs/bpmn-ui",
-    "@rfjs/data-schema-ui",
-    "@rfjs/table-builder-ui",
-    "@rfjs/ai-assist-ui",
+    "@orelvo/web-ui",
+    "@orelvo/web-core",
+    "@orelvo/filter-builder-ui",
+    "@orelvo/form-builder-ui",
+    "@orelvo/bpmn-ui",
+    "@orelvo/data-schema-ui",
+    "@orelvo/table-builder-ui",
+    "@orelvo/ai-assist-ui",
   ],
 };
 

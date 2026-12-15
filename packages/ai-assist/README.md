@@ -1,4 +1,4 @@
-# @rfjs/ai-assist
+# @orelvo/ai-assist
 
 > 繁體中文 → [README.zh-TW.md](./README.zh-TW.md)
 
@@ -10,7 +10,7 @@ framework-agnostic server proxy handler. Isomorphic, framework-free.
 ## Installation
 
 ```bash
-pnpm add @rfjs/ai-assist
+pnpm add @orelvo/ai-assist
 ```
 
 ## Usage
@@ -21,7 +21,7 @@ Create a client from `AiSettings` (BYOK form: `baseUrl` + `apiKey` + `model`)
 and call an OpenAI-compatible `/chat/completions` endpoint.
 
 ```typescript
-import { createAiClient, type AiSettings } from '@rfjs/ai-assist';
+import { createAiClient, type AiSettings } from '@orelvo/ai-assist';
 
 const settings: AiSettings = {
   baseUrl: 'https://api.openai.com/v1',
@@ -66,7 +66,7 @@ same client code works for BYOK, keyless local endpoints, and a same-origin
 proxy.
 
 ```typescript
-import { createAiClient, apiKeyAuth, noAuth } from '@rfjs/ai-assist';
+import { createAiClient, apiKeyAuth, noAuth } from '@orelvo/ai-assist';
 
 // direct BYOK call with an explicit auth strategy
 const direct = createAiClient({
@@ -99,7 +99,7 @@ import {
   saveAiSettings,
   subscribeAiSettings,
   createAiLog,
-} from '@rfjs/ai-assist';
+} from '@orelvo/ai-assist';
 
 const storage = createBrowserStorage(); // localStorage + same-tab/cross-tab events
 
@@ -133,7 +133,7 @@ passes the response straight through — including SSE streaming bodies.
 
 ```typescript
 // app/api/ai/chat/completions/route.ts
-import { createAiProxyHandler } from '@rfjs/ai-assist';
+import { createAiProxyHandler } from '@orelvo/ai-assist';
 
 const handler = createAiProxyHandler({
   getServerSettings: async () => {

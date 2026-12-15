@@ -1,4 +1,4 @@
-# @rfjs/data-expr
+# @orelvo/data-expr
 
 安全的 JSON 運算式引擎 —— 薄薄一層 [JSONata](https://jsonata.org) wrapper,提供 compile-once
 求值、DoS 護欄與 typed error。**不執行任意 JavaScript(no `eval`)** —— 運算式被解析成 AST 後以
@@ -7,13 +7,13 @@
 ## 安裝
 
 ```bash
-npm install @rfjs/data-expr
+npm install @orelvo/data-expr
 ```
 
 ## 用法
 
 ```typescript
-import { compile, evaluate } from '@rfjs/data-expr';
+import { compile, evaluate } from '@orelvo/data-expr';
 
 const order = {
   items: [
@@ -33,10 +33,10 @@ await evaluate("items[0].sku & '-' & items[0].status", order); // 'A-paid'
 
 ### Slot helpers
 
-下游(例如 `@rfjs/data-filter`)用 `=` 前綴標記「計算槽位」:
+下游(例如 `@orelvo/data-filter`)用 `=` 前綴標記「計算槽位」:
 
 ```typescript
-import { isExpression, stripExpressionPrefix } from '@rfjs/data-expr';
+import { isExpression, stripExpressionPrefix } from '@orelvo/data-expr';
 
 isExpression('=$sum(items.amount)'); // true
 stripExpressionPrefix('=$sum(items.amount)'); // '$sum(items.amount)'

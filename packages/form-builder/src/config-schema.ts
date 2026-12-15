@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { ZodType } from 'zod';
-import type { MatchQueryMetadata } from '@rfjs/data-filter';
-import { tableConfigSchema } from '@rfjs/table-builder';
+import type { MatchQueryMetadata } from '@orelvo/data-filter';
+import { tableConfigSchema } from '@orelvo/table-builder';
 
 import type { ConditionalRule } from './conditional';
 import type { FormConfig } from './types';
@@ -26,7 +26,7 @@ const conditionSchema: ZodType<MatchQueryMetadata> = z
 // Recursive group schema: z.lazy defers the self-reference so the outer `conditionalSchema`
 // binding is resolved at evaluation time, not at declaration time. The explicit
 // `ZodType<ConditionalRule>` annotation is what lets the recursion type-check (and what
-// tsdown's dts output needs to name the type) — see @rfjs/tpl-toolkit's README gotcha.
+// tsdown's dts output needs to name the type) — see @orelvo/tpl-toolkit's README gotcha.
 const conditionalSchema: ZodType<ConditionalRule> = z.object({
   logic: z.enum(['and', 'or', 'nor', 'not']),
   filters: z.array(z.union([conditionSchema, z.lazy(() => conditionalSchema)])),

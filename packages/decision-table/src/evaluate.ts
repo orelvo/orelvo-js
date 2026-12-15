@@ -1,5 +1,5 @@
-import { runLiveMatch } from '@rfjs/filter-builder';
-import { evaluate as evaluateExpr, isExpression, stripExpressionPrefix } from '@rfjs/data-expr';
+import { runLiveMatch } from '@orelvo/filter-builder';
+import { evaluate as evaluateExpr, isExpression, stripExpressionPrefix } from '@orelvo/data-expr';
 
 import { decisionTableEnvelopeSchema, formatWhenErrors, whenErrors } from './schema';
 import type { DecisionRule, DecisionTable, HitPolicy } from './types';

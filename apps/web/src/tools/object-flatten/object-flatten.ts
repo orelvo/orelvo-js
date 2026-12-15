@@ -1,4 +1,4 @@
-import { flatten } from "@rfjs/object-utils";
+import { flatten } from "@orelvo/object-utils";
 
 export type FlattenResult =
   | { ok: true; output: string }

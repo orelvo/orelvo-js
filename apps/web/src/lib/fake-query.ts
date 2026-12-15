@@ -1,9 +1,9 @@
-import { sortRows } from "@rfjs/table-builder";
-import type { TableColumnConfig } from "@rfjs/table-builder";
-import { filterGroupToTree, runLiveMatch } from "@rfjs/filter-builder";
-import type { FilterConditionLike, FilterGroupLike } from "@rfjs/filter-builder";
-import type { PgFilterGroup, PgLeaf } from "@rfjs/pg-filter";
-import type { DataFieldMeta } from "@rfjs/data-schema";
+import { sortRows } from "@orelvo/table-builder";
+import type { TableColumnConfig } from "@orelvo/table-builder";
+import { filterGroupToTree, runLiveMatch } from "@orelvo/filter-builder";
+import type { FilterConditionLike, FilterGroupLike } from "@orelvo/filter-builder";
+import type { PgFilterGroup, PgLeaf } from "@orelvo/pg-filter";
+import type { DataFieldMeta } from "@orelvo/data-schema";
 
 interface ParsedSort {
   key: string;

@@ -1,6 +1,6 @@
-import { deriveTableConfig } from "@rfjs/table-builder";
-import type { DataResourceMeta } from "@rfjs/data-schema";
-import type { TableConfig } from "@rfjs/table-builder";
+import { deriveTableConfig } from "@orelvo/table-builder";
+import type { DataResourceMeta } from "@orelvo/data-schema";
+import type { TableConfig } from "@orelvo/table-builder";
 
 /**
  * Sample resource metadata (design spec §6.1/§6.2): one column per scalar kind the contract

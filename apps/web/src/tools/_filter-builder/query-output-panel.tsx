@@ -1,6 +1,6 @@
 "use client";
 
-import { CopyButton } from "@rfjs/web-ui/components/copy-button";
+import { CopyButton } from "@orelvo/web-ui/components/copy-button";
 import { useState } from "react";
 
 import { FragmentBar } from "@/components/shared/fragment-bar";

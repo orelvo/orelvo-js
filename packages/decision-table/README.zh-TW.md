@@ -1,14 +1,14 @@
-# @rfjs/decision-table
+# @orelvo/decision-table
 
-以 @rfjs 既有套件組合出的 DMN 風格決策表:每列規則的條件是
-[`@rfjs/filter-builder`](../filter-builder) 條件樹(任意巢狀 and/or/nor/not + elemmatch),
-輸出為常值或 [`@rfjs/data-expr`](../data-expr) 的 `"="` 表達式(對 context 運算),
+以 @orelvo 既有套件組合出的 DMN 風格決策表:每列規則的條件是
+[`@orelvo/filter-builder`](../filter-builder) 條件樹(任意巢狀 and/or/nor/not + elemmatch),
+輸出為常值或 [`@orelvo/data-expr`](../data-expr) 的 `"="` 表達式(對 context 運算),
 支援 `first` / `collect` 兩種 hit policy 與可選的 `defaultOutputs`。
 
 ## 用法
 
 ```ts
-import { evaluateTable, type DecisionTable } from '@rfjs/decision-table';
+import { evaluateTable, type DecisionTable } from '@orelvo/decision-table';
 
 const result = await evaluateTable(table, { amount: 200000 });
 // result.outputs → { approver: 'CFO' };result.matched → ['big']

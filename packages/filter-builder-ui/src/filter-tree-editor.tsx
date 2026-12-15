@@ -2,20 +2,20 @@
 
 import { useEffect, useState } from "react";
 
-import { Badge } from "@rfjs/web-ui/components/badge";
-import { Button } from "@rfjs/web-ui/components/button";
+import { Badge } from "@orelvo/web-ui/components/badge";
+import { Button } from "@orelvo/web-ui/components/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@rfjs/web-ui/components/select";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@rfjs/web-ui/components/tooltip";
+} from "@orelvo/web-ui/components/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@orelvo/web-ui/components/tooltip";
 import { ChevronDown, X } from "lucide-react";
 
-import { getEngine, addCondition, addGroup, removeNode, setLogic, updateNode } from "@rfjs/filter-builder";
-import type { EngineId, BuilderCondition, BuilderGroup, FieldSchema, LogicOp } from "@rfjs/filter-builder";
+import { getEngine, addCondition, addGroup, removeNode, setLogic, updateNode } from "@orelvo/filter-builder";
+import type { EngineId, BuilderCondition, BuilderGroup, FieldSchema, LogicOp } from "@orelvo/filter-builder";
 
 import { logicBadge, dataTypeBadge, dataTypeShort } from "./colors";
 import { FieldCombobox } from "./field-combobox";

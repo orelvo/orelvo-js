@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Jwt } from "@rfjs/jwt";
+import { Jwt } from "@orelvo/jwt";
 
 import { POST } from "./route";
 

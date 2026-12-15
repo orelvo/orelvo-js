@@ -1,4 +1,4 @@
-import { typeTransfer, type ValueType } from '@rfjs/data-transform';
+import { typeTransfer, type ValueType } from '@orelvo/data-transform';
 import * as c from './clauses';
 import { EsQueryError, UnsupportedClauseError } from './errors';
 import type { EsClause, EsDialect, EsFieldCondition } from './types';

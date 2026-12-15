@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { TableConfig, TableColumnConfig } from '@rfjs/table-builder';
-import type { BuiltRequest, RequestMeta, ResponseMeta } from '@rfjs/data-schema';
-import { emptyGroup } from '@rfjs/filter-builder';
+import type { TableConfig, TableColumnConfig } from '@orelvo/table-builder';
+import type { BuiltRequest, RequestMeta, ResponseMeta } from '@orelvo/data-schema';
+import { emptyGroup } from '@orelvo/filter-builder';
 import { ConfigTable } from './config-table';
 import type { TableSource } from './types';
 

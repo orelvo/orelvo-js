@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { Plus, X } from "lucide-react";
-import type { FieldOption } from "@rfjs/form-builder";
+import type { FieldOption } from "@orelvo/form-builder";
 import { INPUT_CLS } from "./constants";
 import type { Card } from "../model";
 

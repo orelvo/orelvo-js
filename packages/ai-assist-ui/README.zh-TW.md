@@ -1,8 +1,8 @@
-# @rfjs/ai-assist-ui
+# @orelvo/ai-assist-ui
 
 > English → [README.md](./README.md)
 
-[@rfjs/ai-assist](../ai-assist) 之上的輕量 **React** 層:一個 `useAiAssist()`
+[@orelvo/ai-assist](../ai-assist) 之上的輕量 **React** 層:一個 `useAiAssist()`
 hook(對已設定的 BYOK 連線發出 run/runStream,附帶 loading / error / 串流狀
 態)與一個 `<AiPanel>` 外殼(可收合區塊、提示輸入框、動作按鈕、串流預覽,以及
 可重新套用的互動紀錄)。它**只持有 UI 與請求狀態**——設定儲存、
@@ -18,7 +18,7 @@ hook(對已設定的 BYOK 連線發出 run/runStream,附帶 loading / error / �
 
 ```tsx
 "use client";
-import { useAiAssist, AiPanel, type AiPanelAction } from "@rfjs/ai-assist-ui";
+import { useAiAssist, AiPanel, type AiPanelAction } from "@orelvo/ai-assist-ui";
 
 export function MyToolAiBlock({ config, applyConfig }: MyToolProps) {
   const ai = useAiAssist();
@@ -89,7 +89,7 @@ export function MyToolAiBlock({ config, applyConfig }: MyToolProps) {
 }
 ```
 
-`useAiAssist()` 透過 `@rfjs/ai-assist` 的 `loadAiSettings()` /
+`useAiAssist()` 透過 `@orelvo/ai-assist` 的 `loadAiSettings()` /
 `subscribeAiSettings()` 讀取 BYOK 連線,所以使用者在同分頁儲存設定的當下
 `ready` 就會變成 `true`——不必重新整理。`run()` 是單次請求(搭配
 `json: true` 用於結構化的「產生」動作);`runStream()` 是 SSE 版本——串流
@@ -110,7 +110,7 @@ export function MyToolAiBlock({ config, applyConfig }: MyToolProps) {
 | `run(req, parse)`       | `<T>(req, parse: (raw: string) => T) => Promise<T \| null>` | 單次請求,完成後對原始文字 `parse()`;錯誤/取消時回傳 `null`(檢查 `error`) |
 | `runStream(req, parse)` | 同簽名                                                      | SSE 版本;串流期間更新 `streamText`/`streamReasoning`,完成後才 `parse()`  |
 
-`req` 是 `@rfjs/ai-assist` 的 `CompleteRequest` 扣掉 `signal`(hook 自己提供
+`req` 是 `@orelvo/ai-assist` 的 `CompleteRequest` 扣掉 `signal`(hook 自己提供
 `AbortController`)。
 
 ## `<AiPanel>` props
@@ -180,7 +180,7 @@ interface AiPanelLabels {
 
 ## 相關套件
 
-- **[@rfjs/ai-assist](../ai-assist)** —— 本面板渲染的框架無關 client、設定儲
+- **[@orelvo/ai-assist](../ai-assist)** —— 本面板渲染的框架無關 client、設定儲
   存、auth 策略,以及互動紀錄 store。
-- **[@rfjs/web-ui](../web-ui)** —— 上樣式用的設計 token 與元件(`Button`、
+- **[@orelvo/web-ui](../web-ui)** —— 上樣式用的設計 token 與元件(`Button`、
   `Textarea`)。

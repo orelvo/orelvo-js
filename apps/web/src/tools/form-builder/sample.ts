@@ -1,4 +1,4 @@
-import type { FormConfig, DataSourceFetcher, UploadHandler } from "@rfjs/form-builder";
+import type { FormConfig, DataSourceFetcher, UploadHandler } from "@orelvo/form-builder";
 
 // Shared demo data for the form-builder tool (seeded into the 2D canvas via formConfigToCards).
 

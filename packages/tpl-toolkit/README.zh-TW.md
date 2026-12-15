@@ -1,16 +1,16 @@
-# @rfjs/tpl-toolkit
+# @orelvo/tpl-toolkit
 
 rfjs 專案範本的共用設定工廠與建構輔助工具。
 
 ## 安裝
 
 ```bash
-npm install @rfjs/tpl-toolkit
+npm install @orelvo/tpl-toolkit
 ```
 
 ## 版本策略
 
-請以 caret 指定相依 —`"@rfjs/tpl-toolkit": "^0.1.0"`— 之後執行 `pnpm update` 即可取得 patch
+請以 caret 指定相依 —`"@orelvo/tpl-toolkit": "^0.1.0"`— 之後執行 `pnpm update` 即可取得 patch
 修正。跨 patch 版本時，匯出的設定工廠、常數與外掛都會維持既有的簽章與匯出路徑；任何改變這些形狀
 的變更都會以 minor 發布。
 
@@ -26,7 +26,7 @@ npm install @rfjs/tpl-toolkit
 為不同專案類型建立 tsdown 建構設定。
 
 ```typescript
-import { createTsdownConfig } from '@rfjs/tpl-toolkit';
+import { createTsdownConfig } from '@orelvo/tpl-toolkit';
 
 // 函式庫設定
 const config = createTsdownConfig('lib');
@@ -42,7 +42,7 @@ const appConfig = createTsdownConfig('app', { entry: './src/main.ts' });
 建立具備合理預設值的 Vitest 測試設定。
 
 ```typescript
-import { createVitestConfig } from '@rfjs/tpl-toolkit/vitest';
+import { createVitestConfig } from '@orelvo/tpl-toolkit/vitest';
 
 // 傳入的頂層 key 會取代 preset 的值（淺層合併）。
 export default createVitestConfig({ root: './packages/foo' });
@@ -69,7 +69,7 @@ export default createVitestConfig({ root: './packages/foo' });
 TypeScript 專案的預設 lint-staged 設定。
 
 ```typescript
-import { defaultLintStagedConfig } from '@rfjs/tpl-toolkit';
+import { defaultLintStagedConfig } from '@orelvo/tpl-toolkit';
 ```
 
 ### 外掛
@@ -79,7 +79,7 @@ import { defaultLintStagedConfig } from '@rfjs/tpl-toolkit';
 tsdown 外掛，在建構時複製檔案。
 
 ```typescript
-import { copyFilesPlugin } from '@rfjs/tpl-toolkit/plugins';
+import { copyFilesPlugin } from '@orelvo/tpl-toolkit/plugins';
 
 copyFilesPlugin({ files: ['assets/**/*'] });
 ```
@@ -89,7 +89,7 @@ copyFilesPlugin({ files: ['assets/**/*'] });
 tsdown 外掛，開發模式下搭配 nodemon 自動重新啟動。
 
 ```typescript
-import { tsdownDevNodemonPlugin } from '@rfjs/tpl-toolkit/plugins';
+import { tsdownDevNodemonPlugin } from '@orelvo/tpl-toolkit/plugins';
 
 tsdownDevNodemonPlugin({ watch: ['src'] });
 ```

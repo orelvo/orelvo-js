@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import type { DataSource } from "@rfjs/form-builder";
+import type { DataSource } from "@orelvo/form-builder";
 import { INPUT_CLS } from "./constants";
 import type { Card } from "../model";
 

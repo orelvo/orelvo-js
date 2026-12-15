@@ -1,5 +1,5 @@
-import { getByPath } from '@rfjs/object-utils';
-import { compile } from '@rfjs/data-expr';
+import { getByPath } from '@orelvo/object-utils';
+import { compile } from '@orelvo/data-expr';
 import type { DataSource, DataSourceDialect, DataSourceFetcher, FieldOption } from './types';
 
 export async function extractValue(

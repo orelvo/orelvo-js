@@ -2,12 +2,12 @@
 
 import * as React from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@rfjs/web-ui/components/table';
-import { Button } from '@rfjs/web-ui/components/button';
-import { formatCell, getByPath, resolveLabel } from '@rfjs/table-builder';
-import type { TableColumnConfig, TableConfig } from '@rfjs/table-builder';
-import { FilterTreeEditor, type FilterTreeLabels } from '@rfjs/filter-builder-ui';
-import type { BuilderGroup } from '@rfjs/filter-builder';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@orelvo/web-ui/components/table';
+import { Button } from '@orelvo/web-ui/components/button';
+import { formatCell, getByPath, resolveLabel } from '@orelvo/table-builder';
+import type { TableColumnConfig, TableConfig } from '@orelvo/table-builder';
+import { FilterTreeEditor, type FilterTreeLabels } from '@orelvo/filter-builder-ui';
+import type { BuilderGroup } from '@orelvo/filter-builder';
 import { useConfigTable } from './use-config-table';
 import { DEFAULT_LABELS } from './labels';
 import { DEFAULT_FILTER_TREE_LABELS } from './filter-labels';

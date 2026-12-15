@@ -75,19 +75,19 @@ importers:
       '@fastify/swagger-ui':
         specifier: ^5.2.5
         version: 5.2.5
-      '@rfjs/core':
+      '@orelvo/core':
         specifier: workspace:*
         version: link:../../libs/core
-      '@rfjs/db':
+      '@orelvo/db':
         specifier: workspace:*
         version: link:../../libs/db
-      '@rfjs/jsonb-query':
+      '@orelvo/jsonb-query':
         specifier: workspace:*
         version: link:../../packages/jsonb-query
-      '@rfjs/pg-filter':
+      '@orelvo/pg-filter':
         specifier: workspace:*
         version: link:../../packages/pg-filter
-      '@rfjs/sql-filter':
+      '@orelvo/sql-filter':
         specifier: workspace:*
         version: link:../../packages/sql-filter
       dotenv-flow:
@@ -190,76 +190,76 @@ importers:
 
   apps/web:
     dependencies:
-      '@rfjs/ai-assist':
+      '@orelvo/ai-assist':
         specifier: workspace:*
         version: link:../../packages/ai-assist
-      '@rfjs/ai-assist-ui':
+      '@orelvo/ai-assist-ui':
         specifier: workspace:*
         version: link:../../packages/ai-assist-ui
-      '@rfjs/bpmn-ui':
+      '@orelvo/bpmn-ui':
         specifier: workspace:*
         version: link:../../packages/bpmn-ui
-      '@rfjs/data-filter':
+      '@orelvo/data-filter':
         specifier: workspace:*
         version: link:../../packages/data-filter
-      '@rfjs/data-schema':
+      '@orelvo/data-schema':
         specifier: workspace:*
         version: link:../../packages/data-schema
-      '@rfjs/data-schema-ui':
+      '@orelvo/data-schema-ui':
         specifier: workspace:*
         version: link:../../packages/data-schema-ui
-      '@rfjs/data-transform':
+      '@orelvo/data-transform':
         specifier: workspace:*
         version: link:../../packages/data-transform
-      '@rfjs/decision-table':
+      '@orelvo/decision-table':
         specifier: workspace:*
         version: link:../../packages/decision-table
-      '@rfjs/es-client':
+      '@orelvo/es-client':
         specifier: workspace:*
         version: link:../../packages/es-client
-      '@rfjs/es-query':
+      '@orelvo/es-query':
         specifier: workspace:*
         version: link:../../packages/es-query
-      '@rfjs/filter-builder':
+      '@orelvo/filter-builder':
         specifier: workspace:*
         version: link:../../packages/filter-builder
-      '@rfjs/filter-builder-ui':
+      '@orelvo/filter-builder-ui':
         specifier: workspace:*
         version: link:../../packages/filter-builder-ui
-      '@rfjs/flow-core':
+      '@orelvo/flow-core':
         specifier: workspace:*
         version: link:../../packages/flow-core
-      '@rfjs/form-builder':
+      '@orelvo/form-builder':
         specifier: workspace:*
         version: link:../../packages/form-builder
-      '@rfjs/form-builder-ui':
+      '@orelvo/form-builder-ui':
         specifier: workspace:*
         version: link:../../packages/form-builder-ui
-      '@rfjs/jsonb-query':
+      '@orelvo/jsonb-query':
         specifier: workspace:*
         version: link:../../packages/jsonb-query
-      '@rfjs/jwt':
+      '@orelvo/jwt':
         specifier: workspace:*
         version: link:../../packages/jwt
-      '@rfjs/mongo-query':
+      '@orelvo/mongo-query':
         specifier: workspace:*
         version: link:../../packages/mongo-query
-      '@rfjs/object-utils':
+      '@orelvo/object-utils':
         specifier: workspace:*
         version: link:../../packages/object-utils
-      '@rfjs/pg-filter':
+      '@orelvo/pg-filter':
         specifier: workspace:*
         version: link:../../packages/pg-filter
-      '@rfjs/table-builder':
+      '@orelvo/table-builder':
         specifier: workspace:*
         version: link:../../packages/table-builder
-      '@rfjs/table-builder-ui':
+      '@orelvo/table-builder-ui':
         specifier: workspace:*
         version: link:../../packages/table-builder-ui
-      '@rfjs/web-core':
+      '@orelvo/web-core':
         specifier: workspace:*
         version: link:../../packages/web-core
-      '@rfjs/web-ui':
+      '@orelvo/web-ui':
         specifier: workspace:*
         version: link:../../packages/web-ui
       '@xyflow/react':
@@ -362,25 +362,25 @@ importers:
 
   apps/workbench:
     dependencies:
-      '@rfjs/filter-builder':
+      '@orelvo/filter-builder':
         specifier: workspace:*
         version: link:../../packages/filter-builder
-      '@rfjs/filter-builder-ui':
+      '@orelvo/filter-builder-ui':
         specifier: workspace:*
         version: link:../../packages/filter-builder-ui
-      '@rfjs/form-builder':
+      '@orelvo/form-builder':
         specifier: workspace:*
         version: link:../../packages/form-builder
-      '@rfjs/form-builder-ui':
+      '@orelvo/form-builder-ui':
         specifier: workspace:*
         version: link:../../packages/form-builder-ui
-      '@rfjs/pg-filter':
+      '@orelvo/pg-filter':
         specifier: workspace:*
         version: link:../../packages/pg-filter
-      '@rfjs/web-core':
+      '@orelvo/web-core':
         specifier: workspace:*
         version: link:../../packages/web-core
-      '@rfjs/web-ui':
+      '@orelvo/web-ui':
         specifier: workspace:*
         version: link:../../packages/web-ui
       cmdk:
@@ -468,10 +468,10 @@ importers:
 
   libs/core:
     dependencies:
-      '@rfjs/db':
+      '@orelvo/db':
         specifier: workspace:*
         version: link:../db
-      '@rfjs/pg-filter':
+      '@orelvo/pg-filter':
         specifier: workspace:*
         version: link:../../packages/pg-filter
       drizzle-orm:
@@ -505,7 +505,7 @@ importers:
 
   libs/db:
     dependencies:
-      '@rfjs/pg-toolkit':
+      '@orelvo/pg-toolkit':
         specifier: workspace:*
         version: link:../../packages/pg-toolkit
       drizzle-orm:
@@ -581,10 +581,10 @@ importers:
 
   packages/ai-assist-ui:
     dependencies:
-      '@rfjs/ai-assist':
+      '@orelvo/ai-assist':
         specifier: workspace:*
         version: link:../ai-assist
-      '@rfjs/web-ui':
+      '@orelvo/web-ui':
         specifier: workspace:*
         version: link:../web-ui
       lucide-react:
@@ -737,10 +737,10 @@ importers:
 
   packages/data-filter:
     dependencies:
-      '@rfjs/data-expr':
+      '@orelvo/data-expr':
         specifier: workspace:*
         version: link:../data-expr
-      '@rfjs/object-utils':
+      '@orelvo/object-utils':
         specifier: workspace:*
         version: link:../object-utils
       lodash:
@@ -792,7 +792,7 @@ importers:
 
   packages/data-label:
     dependencies:
-      '@rfjs/object-utils':
+      '@orelvo/object-utils':
         specifier: workspace:*
         version: link:../object-utils
     devDependencies:
@@ -875,10 +875,10 @@ importers:
 
   packages/data-schema-ui:
     dependencies:
-      '@rfjs/data-schema':
+      '@orelvo/data-schema':
         specifier: workspace:*
         version: link:../data-schema
-      '@rfjs/web-ui':
+      '@orelvo/web-ui':
         specifier: workspace:*
         version: link:../web-ui
     devDependencies:
@@ -972,10 +972,10 @@ importers:
 
   packages/decision-table:
     dependencies:
-      '@rfjs/data-expr':
+      '@orelvo/data-expr':
         specifier: workspace:*
         version: link:../data-expr
-      '@rfjs/filter-builder':
+      '@orelvo/filter-builder':
         specifier: workspace:*
         version: link:../filter-builder
       zod:
@@ -1015,7 +1015,7 @@ importers:
 
   packages/es-client:
     dependencies:
-      '@rfjs/es-query':
+      '@orelvo/es-query':
         specifier: workspace:*
         version: link:../es-query
     devDependencies:
@@ -1061,7 +1061,7 @@ importers:
 
   packages/es-query:
     dependencies:
-      '@rfjs/data-transform':
+      '@orelvo/data-transform':
         specifier: workspace:*
         version: link:../data-transform
     devDependencies:
@@ -1107,25 +1107,25 @@ importers:
 
   packages/filter-builder:
     dependencies:
-      '@rfjs/data-filter':
+      '@orelvo/data-filter':
         specifier: workspace:*
         version: link:../data-filter
-      '@rfjs/data-transform':
+      '@orelvo/data-transform':
         specifier: workspace:*
         version: link:../data-transform
-      '@rfjs/es-query':
+      '@orelvo/es-query':
         specifier: workspace:*
         version: link:../es-query
-      '@rfjs/jsonb-query':
+      '@orelvo/jsonb-query':
         specifier: workspace:*
         version: link:../jsonb-query
-      '@rfjs/mongo-query':
+      '@orelvo/mongo-query':
         specifier: workspace:*
         version: link:../mongo-query
-      '@rfjs/pg-filter':
+      '@orelvo/pg-filter':
         specifier: workspace:*
         version: link:../pg-filter
-      '@rfjs/sql-filter':
+      '@orelvo/sql-filter':
         specifier: workspace:*
         version: link:../sql-filter
     devDependencies:
@@ -1162,10 +1162,10 @@ importers:
 
   packages/filter-builder-ui:
     dependencies:
-      '@rfjs/filter-builder':
+      '@orelvo/filter-builder':
         specifier: workspace:*
         version: link:../filter-builder
-      '@rfjs/web-ui':
+      '@orelvo/web-ui':
         specifier: workspace:*
         version: link:../web-ui
       lucide-react:
@@ -1220,7 +1220,7 @@ importers:
 
   packages/flow-core:
     dependencies:
-      '@rfjs/data-filter':
+      '@orelvo/data-filter':
         specifier: workspace:*
         version: link:../data-filter
       zod:
@@ -1266,16 +1266,16 @@ importers:
 
   packages/form-builder:
     dependencies:
-      '@rfjs/data-expr':
+      '@orelvo/data-expr':
         specifier: workspace:*
         version: link:../data-expr
-      '@rfjs/data-filter':
+      '@orelvo/data-filter':
         specifier: workspace:*
         version: link:../data-filter
-      '@rfjs/object-utils':
+      '@orelvo/object-utils':
         specifier: workspace:*
         version: link:../object-utils
-      '@rfjs/table-builder':
+      '@orelvo/table-builder':
         specifier: workspace:*
         version: link:../table-builder
       zod:
@@ -1321,19 +1321,19 @@ importers:
       '@hookform/resolvers':
         specifier: ^5.0.0
         version: 5.4.0(react-hook-form@7.80.0(react@19.2.7))
-      '@rfjs/data-schema':
+      '@orelvo/data-schema':
         specifier: workspace:*
         version: link:../data-schema
-      '@rfjs/form-builder':
+      '@orelvo/form-builder':
         specifier: workspace:*
         version: link:../form-builder
-      '@rfjs/table-builder':
+      '@orelvo/table-builder':
         specifier: workspace:*
         version: link:../table-builder
-      '@rfjs/table-builder-ui':
+      '@orelvo/table-builder-ui':
         specifier: workspace:*
         version: link:../table-builder-ui
-      '@rfjs/web-ui':
+      '@orelvo/web-ui':
         specifier: workspace:*
         version: link:../web-ui
       lucide-react:
@@ -1491,7 +1491,7 @@ importers:
 
   packages/mongo-query:
     dependencies:
-      '@rfjs/data-transform':
+      '@orelvo/data-transform':
         specifier: workspace:*
         version: link:../data-transform
     devDependencies:
@@ -1579,10 +1579,10 @@ importers:
 
   packages/pg-filter:
     dependencies:
-      '@rfjs/jsonb-query':
+      '@orelvo/jsonb-query':
         specifier: workspace:*
         version: link:../jsonb-query
-      '@rfjs/sql-filter':
+      '@orelvo/sql-filter':
         specifier: workspace:*
         version: link:../sql-filter
     devDependencies:
@@ -1782,7 +1782,7 @@ importers:
 
   packages/table-builder:
     dependencies:
-      '@rfjs/data-schema':
+      '@orelvo/data-schema':
         specifier: workspace:*
         version: link:../data-schema
       zod:
@@ -1822,22 +1822,22 @@ importers:
 
   packages/table-builder-ui:
     dependencies:
-      '@rfjs/data-schema':
+      '@orelvo/data-schema':
         specifier: workspace:*
         version: link:../data-schema
-      '@rfjs/filter-builder':
+      '@orelvo/filter-builder':
         specifier: workspace:*
         version: link:../filter-builder
-      '@rfjs/filter-builder-ui':
+      '@orelvo/filter-builder-ui':
         specifier: workspace:*
         version: link:../filter-builder-ui
-      '@rfjs/pg-filter':
+      '@orelvo/pg-filter':
         specifier: workspace:*
         version: link:../pg-filter
-      '@rfjs/table-builder':
+      '@orelvo/table-builder':
         specifier: workspace:*
         version: link:../table-builder
-      '@rfjs/web-ui':
+      '@orelvo/web-ui':
         specifier: workspace:*
         version: link:../web-ui
       lucide-react:

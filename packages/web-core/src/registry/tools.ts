@@ -6,7 +6,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'transform',
     surface: 'web',
     status: 'ready',
-    relatedPackages: ['@rfjs/object-utils'],
+    relatedPackages: ['@orelvo/object-utils'],
     tags: ['object', 'flatten'],
   },
   {
@@ -14,7 +14,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'transform',
     surface: 'web',
     status: 'ready',
-    relatedPackages: ['@rfjs/data-transform'],
+    relatedPackages: ['@orelvo/data-transform'],
     tags: ['convert', 'types'],
   },
   {
@@ -22,7 +22,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'filter',
     surface: 'web',
     status: 'ready',
-    relatedPackages: ['@rfjs/data-filter'],
+    relatedPackages: ['@orelvo/data-filter'],
     tags: ['jsonpath', 'filter'],
   },
   {
@@ -30,7 +30,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'inspect',
     surface: 'web',
     status: 'ready',
-    relatedPackages: ['@rfjs/jwt'],
+    relatedPackages: ['@orelvo/jwt'],
     tags: ['jwt', 'decode'],
   },
   {
@@ -38,7 +38,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'query',
     surface: 'web',
     status: 'ready',
-    relatedPackages: ['@rfjs/jsonb-query'],
+    relatedPackages: ['@orelvo/jsonb-query'],
     tags: ['postgres', 'jsonb', 'sql'],
   },
   {
@@ -46,7 +46,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'query',
     surface: 'web',
     status: 'ready',
-    relatedPackages: ['@rfjs/mongo-query'],
+    relatedPackages: ['@orelvo/mongo-query'],
     tags: ['mongodb', 'query'],
   },
   {
@@ -54,7 +54,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'filter',
     surface: 'web',
     status: 'ready',
-    relatedPackages: ['@rfjs/data-filter', '@rfjs/filter-builder'],
+    relatedPackages: ['@orelvo/data-filter', '@orelvo/filter-builder'],
     tags: ['builder', 'playground'],
   },
   {
@@ -62,7 +62,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'query',
     surface: 'web',
     status: 'ready',
-    relatedPackages: ['@rfjs/jsonb-query', '@rfjs/filter-builder'],
+    relatedPackages: ['@orelvo/jsonb-query', '@orelvo/filter-builder'],
     tags: ['builder', 'playground'],
   },
   {
@@ -70,7 +70,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'query',
     surface: 'web',
     status: 'ready',
-    relatedPackages: ['@rfjs/sql-filter', '@rfjs/filter-builder'],
+    relatedPackages: ['@orelvo/sql-filter', '@orelvo/filter-builder'],
     tags: ['builder', 'playground'],
   },
   {
@@ -78,7 +78,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'query',
     surface: 'web',
     status: 'ready',
-    relatedPackages: ['@rfjs/mongo-query', '@rfjs/filter-builder'],
+    relatedPackages: ['@orelvo/mongo-query', '@orelvo/filter-builder'],
     tags: ['builder', 'playground'],
   },
   {
@@ -86,7 +86,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'query',
     surface: 'web',
     status: 'preview',
-    relatedPackages: ['@rfjs/es-query', '@rfjs/filter-builder'],
+    relatedPackages: ['@orelvo/es-query', '@orelvo/filter-builder'],
     tags: ['builder', 'playground'],
   },
   {
@@ -94,7 +94,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'query',
     surface: 'web',
     status: 'preview',
-    relatedPackages: ['@rfjs/es-client', '@rfjs/es-query'],
+    relatedPackages: ['@orelvo/es-client', '@orelvo/es-query'],
     tags: ['client', 'playground'],
   },
   {
@@ -102,7 +102,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'query',
     surface: 'web',
     status: 'ready',
-    relatedPackages: ['@rfjs/pg-filter', '@rfjs/filter-builder'],
+    relatedPackages: ['@orelvo/pg-filter', '@orelvo/filter-builder'],
     tags: ['builder', 'playground'],
   },
   {
@@ -110,7 +110,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'generator',
     surface: 'web',
     status: 'preview',
-    relatedPackages: ['@rfjs/form-builder'],
+    relatedPackages: ['@orelvo/form-builder'],
     tags: ['form', 'builder', 'canvas', '2d'],
   },
   {
@@ -118,7 +118,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'inspect',
     surface: 'web',
     status: 'preview',
-    relatedPackages: ['@rfjs/bpmn-ui'],
+    relatedPackages: ['@orelvo/bpmn-ui'],
     tags: ['diagram', 'bpmn', 'workflow', 'viewer'],
   },
   {
@@ -126,7 +126,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'generator',
     surface: 'web',
     status: 'preview',
-    relatedPackages: ['@rfjs/form-builder', '@rfjs/filter-builder'],
+    relatedPackages: ['@orelvo/form-builder', '@orelvo/filter-builder'],
     tags: ['flow', 'builder', 'canvas', 'no-code'],
   },
   {
@@ -134,7 +134,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'transform',
     surface: 'web',
     status: 'preview',
-    relatedPackages: ['@rfjs/decision-table', '@rfjs/filter-builder'],
+    relatedPackages: ['@orelvo/decision-table', '@orelvo/filter-builder'],
     tags: ['decision', 'rules', 'routing', 'dmn'],
   },
   {
@@ -142,7 +142,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'transform',
     surface: 'workbench',
     status: 'planned',
-    relatedPackages: ['@rfjs/object-utils', '@rfjs/data-transform'],
+    relatedPackages: ['@orelvo/object-utils', '@orelvo/data-transform'],
     tags: ['object', 'playground'],
   },
   {
@@ -150,7 +150,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'generator',
     surface: 'web',
     status: 'preview',
-    relatedPackages: ['@rfjs/table-builder', '@rfjs/data-schema'],
+    relatedPackages: ['@orelvo/table-builder', '@orelvo/data-schema'],
     tags: ['table', 'builder', 'playground'],
   },
   {
@@ -158,7 +158,7 @@ export const toolRegistry: ToolDefinition[] = [
     category: 'generator',
     surface: 'web',
     status: 'preview',
-    relatedPackages: ['@rfjs/data-schema'],
+    relatedPackages: ['@orelvo/data-schema'],
     tags: ['metadata', 'schema', 'builder'],
   },
 ];

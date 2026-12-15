@@ -4,12 +4,12 @@ import * as React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ChevronDown, ChevronRight, GripVertical, Trash2 } from 'lucide-react';
-import type { FieldComponent, FieldConfig, FieldOption, FieldValidation, FieldWidth, ConditionalRule, DataSource, DataSourceDialect } from '@rfjs/form-builder';
-import { Input } from '@rfjs/web-ui/components/input';
-import { Textarea } from '@rfjs/web-ui/components/textarea';
-import { Checkbox } from '@rfjs/web-ui/components/checkbox';
-import { Button } from '@rfjs/web-ui/components/button';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@rfjs/web-ui/components/select';
+import type { FieldComponent, FieldConfig, FieldOption, FieldValidation, FieldWidth, ConditionalRule, DataSource, DataSourceDialect } from '@orelvo/form-builder';
+import { Input } from '@orelvo/web-ui/components/input';
+import { Textarea } from '@orelvo/web-ui/components/textarea';
+import { Checkbox } from '@orelvo/web-ui/components/checkbox';
+import { Button } from '@orelvo/web-ui/components/button';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@orelvo/web-ui/components/select';
 
 const DATATYPE_BY_COMPONENT: Record<FieldComponent, FieldConfig['dataType']> = {
   Input: 'string',

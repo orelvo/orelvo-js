@@ -1,7 +1,7 @@
 {
-  "name": "@rfjs/es-client",
+  "name": "@orelvo/es-client",
   "version": "0.1.1",
-  "description": "Elasticsearch / OpenSearch execution layer — client-agnostic search, pagination, highlight over @rfjs/es-query",
+  "description": "Elasticsearch / OpenSearch execution layer — client-agnostic search, pagination, highlight over @orelvo/es-query",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
@@ -44,11 +44,11 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/royfw/rfjs.git",
+    "url": "git+https://github.com/orelvo/orelvo-js.git",
     "directory": "packages/es-client"
   },
-  "bugs": "https://github.com/royfw/rfjs/issues",
-  "homepage": "https://github.com/royfw/rfjs/tree/main/packages/es-client#readme",
+  "bugs": "https://github.com/orelvo/orelvo-js/issues",
+  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/es-client#readme",
   "files": [
     "dist",
     "README.md",
@@ -70,6 +70,6 @@
     "vitest": "^3.2.3"
   },
   "dependencies": {
-    "@rfjs/es-query": "workspace:*"
+    "@orelvo/es-query": "workspace:*"
   }
 }

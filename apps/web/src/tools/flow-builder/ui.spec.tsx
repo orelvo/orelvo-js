@@ -49,7 +49,7 @@ vi.mock("@xyflow/react", async () => {
 
 // Stateful mock: seeds internal state from initialConfig once on mount,
 // so the stale-state bug is observable when the component is NOT remounted.
-vi.mock("@rfjs/form-builder-ui", async () => {
+vi.mock("@orelvo/form-builder-ui", async () => {
   const React3 = await vi.importActual<typeof import("react")>("react");
   const R = React3 as typeof import("react");
   return {
@@ -59,8 +59,8 @@ vi.mock("@rfjs/form-builder-ui", async () => {
     },
   };
 });
-vi.mock("@rfjs/filter-builder-ui", () => ({ FilterTreeEditor: () => <div data-testid="fte" /> }));
-vi.mock("@rfjs/bpmn-ui", () => ({
+vi.mock("@orelvo/filter-builder-ui", () => ({ FilterTreeEditor: () => <div data-testid="fte" /> }));
+vi.mock("@orelvo/bpmn-ui", () => ({
   BpmnViewer: ({ xml }: { xml: string }) => <div data-testid="bpmn-viewer">{xml}</div>,
 }));
 

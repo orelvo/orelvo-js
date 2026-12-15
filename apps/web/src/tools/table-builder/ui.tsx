@@ -3,20 +3,20 @@
 import * as React from "react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { ConfigTable, makeHttpFetcher } from "@rfjs/table-builder-ui";
-import type { TableLabels, TableSource } from "@rfjs/table-builder-ui";
-import { deriveTableConfig, parseTableConfig } from "@rfjs/table-builder";
+import { ConfigTable, makeHttpFetcher } from "@orelvo/table-builder-ui";
+import type { TableLabels, TableSource } from "@orelvo/table-builder-ui";
+import { deriveTableConfig, parseTableConfig } from "@orelvo/table-builder";
 import type {
   TableConfig,
   TableColumnConfig,
   TablePaginationConfig,
-} from "@rfjs/table-builder";
-import { inferFieldsFromRows } from "@rfjs/data-schema";
-import type { DataFieldMeta, DataResourceMeta, RequestMeta, ResponseMeta } from "@rfjs/data-schema";
+} from "@orelvo/table-builder";
+import { inferFieldsFromRows } from "@orelvo/data-schema";
+import type { DataFieldMeta, DataResourceMeta, RequestMeta, ResponseMeta } from "@orelvo/data-schema";
 
-import { AiPanel, useAiAssist } from "@rfjs/ai-assist-ui";
+import { AiPanel, useAiAssist } from "@orelvo/ai-assist-ui";
 import { useAiPanelLabels } from "@/components/shared/ai-panel-labels";
-import { ProtocolPanel, type ProtocolPanelLabels } from "@rfjs/data-schema-ui";
+import { ProtocolPanel, type ProtocolPanelLabels } from "@orelvo/data-schema-ui";
 import { ToolIntro } from "@/components/shared/tool-intro";
 import { SectionCard, type SectionTab } from "@/components/shared/section-card";
 import { ToolEyebrow } from "@/components/shared/tool-eyebrow";

@@ -1,5 +1,5 @@
 {
-  "name": "@rfjs/web-core",
+  "name": "@orelvo/web-core",
   "version": "0.0.1",
   "description": "Tool/package registry, schemas, and fixtures for the rfjs web app",
   "type": "module",

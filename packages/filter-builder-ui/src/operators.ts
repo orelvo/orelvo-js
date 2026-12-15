@@ -1,4 +1,4 @@
-// Canonical operator keys across all @rfjs filter engines (jsonb / sql-filter /
+// Canonical operator keys across all @orelvo filter engines (jsonb / sql-filter /
 // data-filter / mongo / pg-filter). UI uses this to build localized label maps.
 export const OPERATOR_KEYS: string[] = [
   "eq", "neq", "ieq", "ineq",

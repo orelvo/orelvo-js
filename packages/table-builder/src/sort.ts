@@ -1,5 +1,5 @@
-import { getByPath } from '@rfjs/data-schema';
-import type { ScalarType, SortState } from '@rfjs/data-schema';
+import { getByPath } from '@orelvo/data-schema';
+import type { ScalarType, SortState } from '@orelvo/data-schema';
 import type { TableColumnConfig } from './types';
 
 type Comparator = (a: unknown, b: unknown) => number;

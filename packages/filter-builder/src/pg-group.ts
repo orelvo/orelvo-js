@@ -1,4 +1,4 @@
-import type { PgFilterGroup, PgLeaf } from "@rfjs/pg-filter";
+import type { PgFilterGroup, PgLeaf } from "@orelvo/pg-filter";
 
 import { treeToFilterGroup, type FilterConditionLike, type FilterGroupLike } from "./compile";
 import type { CompileField } from "./engines/types";

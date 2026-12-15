@@ -1,5 +1,5 @@
 {
-  "name": "@rfjs/mongo-query",
+  "name": "@orelvo/mongo-query",
   "version": "0.1.1",
   "description": "MongoDB query builder — generate MongoDB queries from filter metadata",
   "main": "dist/index.js",
@@ -43,11 +43,11 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/royfw/rfjs.git",
+    "url": "git+https://github.com/orelvo/orelvo-js.git",
     "directory": "packages/mongo-query"
   },
-  "bugs": "https://github.com/royfw/rfjs/issues",
-  "homepage": "https://github.com/royfw/rfjs/tree/main/packages/mongo-query#readme",
+  "bugs": "https://github.com/orelvo/orelvo-js/issues",
+  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/mongo-query#readme",
   "files": [
     "dist",
     "README.md",
@@ -69,6 +69,6 @@
     "vitest": "^3.2.3"
   },
   "dependencies": {
-    "@rfjs/data-transform": "workspace:*"
+    "@orelvo/data-transform": "workspace:*"
   }
 }

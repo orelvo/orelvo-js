@@ -1,4 +1,4 @@
-import { toolRegistry } from "@rfjs/web-core";
+import { toolRegistry } from "@orelvo/web-core";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 

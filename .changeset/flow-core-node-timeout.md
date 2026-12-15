@@ -1,5 +1,5 @@
 ---
-"@rfjs/flow-core": minor
+"@orelvo/flow-core": minor
 "web": patch
 ---
 

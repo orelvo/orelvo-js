@@ -1,6 +1,6 @@
 import { SAMPLE_ROWS, SAMPLE_META, SAMPLE_CONFIG } from "@/tools/table-builder/sample";
-import type { TableColumnConfig } from "@rfjs/table-builder";
-import type { DataFieldMeta } from "@rfjs/data-schema";
+import type { TableColumnConfig } from "@orelvo/table-builder";
+import type { DataFieldMeta } from "@orelvo/data-schema";
 
 export interface QueryResource {
   rows: Record<string, unknown>[];

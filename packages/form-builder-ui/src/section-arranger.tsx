@@ -13,9 +13,9 @@ import {
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, ChevronDown } from 'lucide-react';
-import type { FormConfig, FormSection, FormItem } from '@rfjs/form-builder';
-import { normalizeToSections, collectFieldItems } from '@rfjs/form-builder';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@rfjs/web-ui/components/select';
+import type { FormConfig, FormSection, FormItem } from '@orelvo/form-builder';
+import { normalizeToSections, collectFieldItems } from '@orelvo/form-builder';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@orelvo/web-ui/components/select';
 
 import { ItemEditor } from './item-editor';
 import type { ConfigBuilderApi } from './use-config-builder';

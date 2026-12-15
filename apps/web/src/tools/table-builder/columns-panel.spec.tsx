@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { TableColumnConfig } from "@rfjs/table-builder";
+import type { TableColumnConfig } from "@orelvo/table-builder";
 
 import { ColumnsPanel } from "./columns-panel";
 

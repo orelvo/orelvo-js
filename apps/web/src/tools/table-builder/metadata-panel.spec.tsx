@@ -1,8 +1,8 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { TableConfig } from "@rfjs/table-builder";
-import type { RequestMeta } from "@rfjs/data-schema";
+import type { TableConfig } from "@orelvo/table-builder";
+import type { RequestMeta } from "@orelvo/data-schema";
 
 import { MetadataPanel } from "./metadata-panel";
 

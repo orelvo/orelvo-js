@@ -1,7 +1,7 @@
 import type { ConditionalRule } from './conditional';
-import type { TableConfig } from '@rfjs/table-builder';
+import type { TableConfig } from '@orelvo/table-builder';
 
-// Data-type vocabulary — identical to @rfjs/filter-builder's FieldType.
+// Data-type vocabulary — identical to @orelvo/filter-builder's FieldType.
 export type ScalarType = 'string' | 'numeric' | 'date' | 'boolean';
 
 // --- DataSource types ---

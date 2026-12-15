@@ -1,4 +1,4 @@
-import { type MgoDataType, type ValueType } from '@rfjs/data-transform';
+import { type MgoDataType, type ValueType } from '@orelvo/data-transform';
 import { EnumMgoLogicalOperator } from './query';
 import { LogicalQuery } from './query';
 import { toQuery, type MgoConditionType } from './toQuery';

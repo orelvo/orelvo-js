@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import type { FieldFormat, LocalizedLabel, ScalarType, TableColumnConfig } from "@rfjs/table-builder";
+import type { FieldFormat, LocalizedLabel, ScalarType, TableColumnConfig } from "@orelvo/table-builder";
 import { SectionCard } from "@/components/shared/section-card";
 
 export interface ColumnsPanelLabels {
@@ -26,7 +26,7 @@ export interface ColumnsPanelProps {
 }
 
 // Which `FieldFormat` tokens are valid per `ScalarType` (mirrors the zod superRefine in
-// `@rfjs/table-builder`'s schema.ts / `@rfjs/data-schema`'s schema.ts -- kept in sync by hand since
+// `@orelvo/table-builder`'s schema.ts / `@orelvo/data-schema`'s schema.ts -- kept in sync by hand since
 // neither package exports the grouping, only the combined `fieldFormatSchema` enum).
 const FORMAT_OPTIONS_BY_TYPE: Record<ScalarType, FieldFormat[]> = {
   string: [],

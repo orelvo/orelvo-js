@@ -1,5 +1,5 @@
 {
-  "name": "@rfjs/data-transform",
+  "name": "@orelvo/data-transform",
   "version": "0.1.1",
   "description": "Data type transformation utilities — typeTransfer, jsonbTransfer, toBoolean, toDateString",
   "main": "dist/index.js",
@@ -44,11 +44,11 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/royfw/rfjs.git",
+    "url": "git+https://github.com/orelvo/orelvo-js.git",
     "directory": "packages/data-transform"
   },
-  "bugs": "https://github.com/royfw/rfjs/issues",
-  "homepage": "https://github.com/royfw/rfjs/tree/main/packages/data-transform#readme",
+  "bugs": "https://github.com/orelvo/orelvo-js/issues",
+  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/data-transform#readme",
   "files": [
     "dist",
     "README.md",

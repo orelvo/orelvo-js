@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { TableConfig } from "@rfjs/table-builder";
+import type { TableConfig } from "@orelvo/table-builder";
 
 import { buildNlTablePrompt, buildTableAskPrompt, parseNlTableResponse } from "./ai-nl-table";
 

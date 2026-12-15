@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { validateTree, type BuilderGroup, type ValidateError } from '@rfjs/filter-builder';
+import { validateTree, type BuilderGroup, type ValidateError } from '@orelvo/filter-builder';
 
 import type { DecisionTable } from './types';
 

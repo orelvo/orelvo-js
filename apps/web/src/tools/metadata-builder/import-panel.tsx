@@ -2,8 +2,8 @@
 
 import * as React from "react";
 
-import { parseDataResourceMeta, inferFieldsFromRows } from "@rfjs/data-schema";
-import type { DataFieldMeta, DataResourceMeta } from "@rfjs/data-schema";
+import { parseDataResourceMeta, inferFieldsFromRows } from "@orelvo/data-schema";
+import type { DataFieldMeta, DataResourceMeta } from "@orelvo/data-schema";
 
 export interface ImportPanelLabels {
   modeMeta: string;

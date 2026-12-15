@@ -1,7 +1,7 @@
-import { packageRegistry } from "@rfjs/web-core";
-import { Button } from "@rfjs/web-ui/components/button";
-import { CopyButton } from "@rfjs/web-ui/components/copy-button";
-import { Seam } from "@rfjs/web-ui/components/seam";
+import { packageRegistry } from "@orelvo/web-core";
+import { Button } from "@orelvo/web-ui/components/button";
+import { CopyButton } from "@orelvo/web-ui/components/copy-button";
+import { Seam } from "@orelvo/web-ui/components/seam";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Link } from "@/i18n/navigation";
@@ -49,8 +49,8 @@ export default async function HomePage({
               </Button>
             </div>
             <CopyButton
-              text="pnpm add @rfjs/object-utils"
-              label="pnpm add @rfjs/object-utils"
+              text="pnpm add @orelvo/object-utils"
+              label="pnpm add @orelvo/object-utils"
               className="h-9 font-mono"
             />
           </div>

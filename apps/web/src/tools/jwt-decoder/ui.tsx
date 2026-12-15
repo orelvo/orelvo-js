@@ -1,6 +1,6 @@
 "use client";
 
-import { Textarea } from "@rfjs/web-ui/components/textarea";
+import { Textarea } from "@orelvo/web-ui/components/textarea";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 

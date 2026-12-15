@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useSignatureCapture } from './use-signature-capture';
-import type { SignatureTransport, SignatureCaptureHandle } from '@rfjs/form-builder';
+import type { SignatureTransport, SignatureCaptureHandle } from '@orelvo/form-builder';
 
 describe('useSignatureCapture', () => {
   it('stays idle when no transport is provided', () => {

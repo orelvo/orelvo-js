@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Panel } from "@rfjs/web-ui/components/panel";
+import { Panel } from "@orelvo/web-ui/components/panel";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { PageHeader } from "@/components/shared/page-header";

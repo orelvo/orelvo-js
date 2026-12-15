@@ -1,6 +1,6 @@
-# @rfjs/data-schema-ui
+# @orelvo/data-schema-ui
 
-[`@rfjs/data-schema`](../data-schema) 的共用**協定編輯器**(React):
+[`@orelvo/data-schema`](../data-schema) 的共用**協定編輯器**(React):
 編輯 `DataResourceMeta` 的 `request`/`response` 協定 —— endpoint、method、
 分頁策略與參數、排序/篩選編碼、回應路徑 —— 內建「試打 endpoint」
 (`buildRequestParams` → `makeHttpFetcher` → `extractRows`)。
@@ -11,8 +11,8 @@
 ## 用法
 
 ```tsx
-import { ProtocolPanel, DEFAULT_REQUEST, DEFAULT_RESPONSE } from "@rfjs/data-schema-ui";
-import type { ProtocolPanelLabels } from "@rfjs/data-schema-ui";
+import { ProtocolPanel, DEFAULT_REQUEST, DEFAULT_RESPONSE } from "@orelvo/data-schema-ui";
+import type { ProtocolPanelLabels } from "@orelvo/data-schema-ui";
 
 <ProtocolPanel
   request={request}   // RequestMeta | undefined
@@ -23,5 +23,5 @@ import type { ProtocolPanelLabels } from "@rfjs/data-schema-ui";
 />
 ```
 
-與 `@rfjs/filter-builder` ↔ `@rfjs/filter-builder-ui` 同形:engine
-(`@rfjs/data-schema`)維持 framework-agnostic,本包是其上的薄 React 編輯層。
+與 `@orelvo/filter-builder` ↔ `@orelvo/filter-builder-ui` 同形:engine
+(`@orelvo/data-schema`)維持 framework-agnostic,本包是其上的薄 React 編輯層。

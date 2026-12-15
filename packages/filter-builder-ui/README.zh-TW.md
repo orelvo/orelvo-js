@@ -1,8 +1,8 @@
-# @rfjs/filter-builder-ui
+# @orelvo/filter-builder-ui
 
 > English → [README.md](./README.md)
 
-[@rfjs/filter-builder](../filter-builder) 之上的輕量 **React** 層:一個 `<FilterTreeEditor>` 元件(以及它用到的 `useFilterTree()` hook 與值/欄位編輯器),用 [@rfjs/web-ui](../web-ui) 上樣式。它**只負責編輯/持有樹**——所有邏輯(tree-ops、schema、編譯、比對)都在 `filter-builder`。同一個元件靠 `engineId` prop 就能編輯**任一**引擎的樹。
+[@orelvo/filter-builder](../filter-builder) 之上的輕量 **React** 層:一個 `<FilterTreeEditor>` 元件(以及它用到的 `useFilterTree()` hook 與值/欄位編輯器),用 [@orelvo/web-ui](../web-ui) 上樣式。它**只負責編輯/持有樹**——所有邏輯(tree-ops、schema、編譯、比對)都在 `filter-builder`。同一個元件靠 `engineId` prop 就能編輯**任一**引擎的樹。
 
 > **私有 / 內部套件。** 不發布到 npm。在 monorepo 內透過 Next.js `transpilePackages` 以 `src` 直接消費(免 build)。Peer 相依:`react`、`react-dom`。
 
@@ -12,8 +12,8 @@
 
 ```tsx
 "use client";
-import { FilterTreeEditor, useFilterTree } from "@rfjs/filter-builder-ui";
-import { getEngine, treeToFilterGroup } from "@rfjs/filter-builder";
+import { FilterTreeEditor, useFilterTree } from "@orelvo/filter-builder-ui";
+import { getEngine, treeToFilterGroup } from "@orelvo/filter-builder";
 
 export function MyEditor() {
   const { tree, schema, setTree, setSchema, createField } = useFilterTree();
@@ -87,5 +87,5 @@ interface FilterTreeLabels {
 
 ## 相關套件
 
-- **[@rfjs/filter-builder](../filter-builder)** —— 本元件渲染的邏輯/資料層(tree-ops、引擎、編譯、operator 矩陣)。
-- **[@rfjs/web-ui](../web-ui)** —— 上樣式用的設計 token 與元件。
+- **[@orelvo/filter-builder](../filter-builder)** —— 本元件渲染的邏輯/資料層(tree-ops、引擎、編譯、operator 矩陣)。
+- **[@orelvo/web-ui](../web-ui)** —— 上樣式用的設計 token 與元件。

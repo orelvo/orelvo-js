@@ -1,4 +1,4 @@
-import type { BuiltRequest, DataFieldMeta, RequestMeta, ResponseMeta } from '@rfjs/data-schema';
+import type { BuiltRequest, DataFieldMeta, RequestMeta, ResponseMeta } from '@orelvo/data-schema';
 
 // Data-source injection (design spec §5.1): 'rows' is a static array sorted/paginated client-side;
 // 'remote' hands the transport a `fetch` wrapper so tool pages can pass a fake fetcher while a real

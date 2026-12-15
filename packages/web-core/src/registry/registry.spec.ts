@@ -52,7 +52,7 @@ describe('toolDefinitionSchema web-surface guard', () => {
 
   it('allows a web tool that declares a primary package', () => {
     expect(() =>
-      toolDefinitionSchema.parse({ ...base, surface: 'web', relatedPackages: ['@rfjs/jwt'] }),
+      toolDefinitionSchema.parse({ ...base, surface: 'web', relatedPackages: ['@orelvo/jwt'] }),
     ).not.toThrow();
   });
 

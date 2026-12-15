@@ -2,12 +2,12 @@
 
 import * as React from 'react';
 import { Trash2, ChevronRight, Type, AlignLeft, Minus, MoveVertical, Sparkles, MousePointerClick, PanelBottom } from 'lucide-react';
-import type { FieldItem, ContentItem, DividerItem, SpacerItem, AiNoteItem, FormItem, ItemKind, SpacerSize } from '@rfjs/form-builder';
-import { Input } from '@rfjs/web-ui/components/input';
-import { Textarea } from '@rfjs/web-ui/components/textarea';
-import { Checkbox } from '@rfjs/web-ui/components/checkbox';
-import { Button } from '@rfjs/web-ui/components/button';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@rfjs/web-ui/components/select';
+import type { FieldItem, ContentItem, DividerItem, SpacerItem, AiNoteItem, FormItem, ItemKind, SpacerSize } from '@orelvo/form-builder';
+import { Input } from '@orelvo/web-ui/components/input';
+import { Textarea } from '@orelvo/web-ui/components/textarea';
+import { Checkbox } from '@orelvo/web-ui/components/checkbox';
+import { Button } from '@orelvo/web-ui/components/button';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@orelvo/web-ui/components/select';
 import { FieldItemEditor, labelOf } from './field-row';
 import type { SiblingField } from './field-row';
 

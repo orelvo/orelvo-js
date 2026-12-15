@@ -1,12 +1,12 @@
 # web — rfjs web playground
 
 Package showcase, interactive playgrounds, and developer data tools for the
-`@rfjs/*` ecosystem. Not a blog or docs site (that's royfw.dev).
+`@orelvo/*` ecosystem. Not a blog or docs site (that's royfw.dev).
 
 ## Stack
 
 Next.js App Router · TypeScript strict · Tailwind CSS v4 · shadcn/ui
-(components live in `@rfjs/web-ui`) · registry data in `@rfjs/web-core`.
+(components live in `@orelvo/web-ui`) · registry data in `@orelvo/web-core`.
 
 ## PWA
 
@@ -28,7 +28,7 @@ pnpm -F web check-types
 
 Edit the registries in `packages/web-core/src/registry/` (`tools.ts`,
 `packages.ts`). Schemas in `schemas.ts` validate entries;
-`pnpm -F @rfjs/web-core test` checks cross-references. Homepage, sidebar,
+`pnpm -F @orelvo/web-core test` checks cross-references. Homepage, sidebar,
 tools index, and sitemap are all driven by these registries.
 
 > **Source layout**: app source lives under `src/` (`src/app/`, `src/components/`,
@@ -39,12 +39,12 @@ tools index, and sitemap are all driven by these registries.
 | Route | State |
 |-------|-------|
 | `/` | Home — polished intro page |
-| `/packages`, `/packages/[slug]` | Package showcase — index lists all `@rfjs/*` packages; detail shows install command, npm/GitHub links, and related tools |
+| `/packages`, `/packages/[slug]` | Package showcase — index lists all `@orelvo/*` packages; detail shows install command, npm/GitHub links, and related tools |
 | `/tools`, `/tools/[slug]` | Tools index lists web-native quick tools (internal) **and** workbench apps as cross-site links. All six quick tools are live: type-converter, object-flatten, data-filter-tester, mongo-query-generator, jsonb-query-generator (jwt-decoder ships with Phase 6) |
 | `/playground` | Redirects to `/tools` (the playground concept moved to the workbench app) |
 | `/templates` | Templates gallery (placeholder) |
 
-All navigation is driven by the `@rfjs/web-core` registries via `lib/nav.ts`.
+All navigation is driven by the `@orelvo/web-core` registries via `lib/nav.ts`.
 
 ## Cross-site links
 
@@ -63,7 +63,7 @@ Bilingual via [next-intl](https://next-intl.dev): English (`en`, default) and Tr
 
 - Routing: `[locale]` segment (`/en/...`, `/zh-TW/...`); config in `i18n/routing.ts`, middleware in `middleware.ts`.
 - Strings: `messages/en.json` + `messages/zh-TW.json`. UI chrome under `Common`/`Home`/`Features`/`Pages`; tool & package copy under `Tools`/`Packages` keyed by tool id / package slug.
-- The `@rfjs/web-core` registries hold language-neutral structure only; all display copy is translated. A test (`lib/i18n-content.spec.ts`) fails if any registry entry is missing a string in either locale.
+- The `@orelvo/web-core` registries hold language-neutral structure only; all display copy is translated. A test (`lib/i18n-content.spec.ts`) fails if any registry entry is missing a string in either locale.
 - Switch language via the header switcher; switch theme independently (next-themes).
 
 ## Known issues

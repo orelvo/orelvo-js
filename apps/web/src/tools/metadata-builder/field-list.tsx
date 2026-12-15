@@ -2,8 +2,8 @@
 
 import * as React from "react";
 
-import { Button } from "@rfjs/web-ui/components/button";
-import { cn } from "@rfjs/web-ui/lib/utils";
+import { Button } from "@orelvo/web-ui/components/button";
+import { cn } from "@orelvo/web-ui/lib/utils";
 
 import type { FieldRow } from "./model";
 import type { FieldsPanelLabels } from "./fields-panel";

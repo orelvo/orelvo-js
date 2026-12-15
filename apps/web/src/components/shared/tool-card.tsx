@@ -1,5 +1,5 @@
-import type { ToolDefinition } from "@rfjs/web-core";
-import { Seam } from "@rfjs/web-ui/components/seam";
+import type { ToolDefinition } from "@orelvo/web-core";
+import { Seam } from "@orelvo/web-ui/components/seam";
 
 import { Link } from "@/i18n/navigation";
 import { isExternalTool, toolHref } from "@/lib/tool-href";

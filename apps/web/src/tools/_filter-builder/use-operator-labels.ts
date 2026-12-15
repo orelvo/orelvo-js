@@ -1,6 +1,6 @@
 "use client";
 
-import { OPERATOR_KEYS } from "@rfjs/filter-builder-ui";
+import { OPERATOR_KEYS } from "@orelvo/filter-builder-ui";
 import { useTranslations } from "next-intl";
 
 /** Build an op-key -> localized label map from the central `Operators` namespace. */

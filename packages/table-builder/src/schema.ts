@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { fieldFormatSchema, fieldOptionSchema, localizedLabelSchema } from '@rfjs/data-schema';
+import { fieldFormatSchema, fieldOptionSchema, localizedLabelSchema } from '@orelvo/data-schema';
 import type { TableColumnConfig, TableConfig, TableDefaultSort, TablePaginationConfig } from './types';
 
 const NUMERIC_FORMATS = ['integer', 'decimal', 'percent', 'currency'] as const;

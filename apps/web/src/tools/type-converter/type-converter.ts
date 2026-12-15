@@ -1,4 +1,4 @@
-import { typeTransfer, type DataType } from "@rfjs/data-transform";
+import { typeTransfer, type DataType } from "@orelvo/data-transform";
 
 // typeTransfer's date branch returns a Date; number/integer use Number() (can be NaN).
 export const CONVERT_TYPES: DataType[] = ["string", "number", "integer", "boolean", "date", "any"];

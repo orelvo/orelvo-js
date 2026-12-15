@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { FieldSchema } from "@rfjs/filter-builder";
+import type { FieldSchema } from "@orelvo/filter-builder";
 
 import { MetadataStrip } from "./metadata-strip";
 

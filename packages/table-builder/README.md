@@ -1,11 +1,11 @@
-# @rfjs/table-builder
+# @orelvo/table-builder
 
 > 繁體中文 → [README.zh-TW.md](./README.zh-TW.md)
 
-A **config-driven, read-only data table engine** over [@rfjs/data-schema](../data-schema).
+A **config-driven, read-only data table engine** over [@orelvo/data-schema](../data-schema).
 It compiles a resource's field metadata into an editable `TableConfig` (columns, pagination,
 default sort), and ships pure functions for client-side sorting, cell formatting, and page
-math. It renders nothing itself — [@rfjs/table-builder-ui](../table-builder-ui) is the React
+math. It renders nothing itself — [@orelvo/table-builder-ui](../table-builder-ui) is the React
 layer that consumes a `TableConfig` and paints it.
 
 ---
@@ -13,18 +13,18 @@ layer that consumes a `TableConfig` and paints it.
 ## Install
 
 ```bash
-npm i @rfjs/table-builder
+npm i @orelvo/table-builder
 ```
 
-`@rfjs/data-schema` is a dependency — its core types (`ScalarType`, `LocalizedLabel`,
+`@orelvo/data-schema` is a dependency — its core types (`ScalarType`, `LocalizedLabel`,
 `DataResourceMeta`, ...) and `resolveLabel`/`getByPath` are re-exported from this package's
-root, so most consumers never need to import `@rfjs/data-schema` directly.
+root, so most consumers never need to import `@orelvo/data-schema` directly.
 
 ## Quick start
 
 ```ts
-import { deriveTableConfig, sortRows, formatCell, pageCount, pageToOffset } from '@rfjs/table-builder';
-import type { DataResourceMeta } from '@rfjs/data-schema';
+import { deriveTableConfig, sortRows, formatCell, pageCount, pageToOffset } from '@orelvo/table-builder';
+import type { DataResourceMeta } from '@orelvo/data-schema';
 
 const meta: DataResourceMeta = {
   fields: [
@@ -74,12 +74,12 @@ Configs that come from storage or user input (e.g. a saved table layout) should 
 rather than trusted:
 
 ```ts
-import { parseTableConfig } from '@rfjs/table-builder';
+import { parseTableConfig } from '@orelvo/table-builder';
 
 const config = parseTableConfig(rawJson); // throws ZodError on shape/format mismatch
 ```
 
-Same `format` ↔ `dataType` cross-check as `@rfjs/data-schema`'s `dataFieldMetaSchema`
+Same `format` ↔ `dataType` cross-check as `@orelvo/data-schema`'s `dataFieldMetaSchema`
 (e.g. `'percent'` only valid on `dataType: 'numeric'`).
 
 ## API
@@ -105,11 +105,11 @@ Same `format` ↔ `dataType` cross-check as `@rfjs/data-schema`'s `dataFieldMeta
 | `tableColumnConfigSchema` | one column; cross-checks `format` against `dataType` |
 | `tablePaginationConfigSchema`, `tableDefaultSortSchema` | pagination / default-sort sub-shapes |
 
-### Re-exported from `@rfjs/data-schema`
+### Re-exported from `@orelvo/data-schema`
 
 `resolveLabel`, `getByPath`, and the types `ScalarType`, `LocalizedLabel`, `FieldFormat`,
 `FieldOption`, `DataResourceMeta`, `DataFieldMeta`, `SortState` — so consumers of
-`table-builder` don't need a direct `@rfjs/data-schema` dependency for these.
+`table-builder` don't need a direct `@orelvo/data-schema` dependency for these.
 
 ### `TableConfig` / `TableColumnConfig`
 
@@ -134,26 +134,26 @@ interface TableConfig {
 }
 ```
 
-`TableConfig`/`TableColumnConfig` are **frozen names**: [@rfjs/form-builder](../form-builder)
+`TableConfig`/`TableColumnConfig` are **frozen names**: [@orelvo/form-builder](../form-builder)
 result items will embed `{ mode: 'table', table: TableConfig }`, so these types are a shared
 contract, not an implementation detail of this package.
 
 ## Family relationship
 
 ```
- @rfjs/data-schema
+ @orelvo/data-schema
  field/request/response metadata contract
               ▼
- @rfjs/table-builder                 ← you are here
+ @orelvo/table-builder                 ← you are here
  deriveTableConfig(meta) → TableConfig, plus
  sortRows / formatCell / paginate pure functions
               ▼
- @rfjs/table-builder-ui              @rfjs/form-builder (result item)
+ @orelvo/table-builder-ui              @orelvo/form-builder (result item)
  React renderer for TableConfig      mode: 'table' embeds a TableConfig
 ```
 
 This package is the **logic layer**: it has no React and no rendering. If you need an
-actual `<table>` on the page, install `@rfjs/table-builder-ui` and hand it the `TableConfig`
+actual `<table>` on the page, install `@orelvo/table-builder-ui` and hand it the `TableConfig`
 this package produces — don't re-implement rendering on top of the raw config.
 
 ## License

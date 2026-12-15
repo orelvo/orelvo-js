@@ -1,6 +1,6 @@
 "use client";
 
-import { Seam } from "@rfjs/web-ui/components/seam";
+import { Seam } from "@orelvo/web-ui/components/seam";
 import { useTranslations } from "next-intl";
 
 import { Link, usePathname } from "@/i18n/navigation";
@@ -34,7 +34,7 @@ export function AppSidebar() {
               aria-current={pkgActive ? "page" : undefined}
               className={headerLinkClass}
             >
-              {pkg.name.replace("@rfjs/", "")}
+              {pkg.name.replace("@orelvo/", "")}
             </Link>
             {tools.map((tool) => {
               const href = toolHref(tool);

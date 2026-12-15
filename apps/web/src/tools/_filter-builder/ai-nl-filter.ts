@@ -1,4 +1,4 @@
-import { parseFilterGroup, type FieldSchema } from "@rfjs/filter-builder";
+import { parseFilterGroup, type FieldSchema } from "@orelvo/filter-builder";
 
 import { sampleSection } from "./ai-explain";
 

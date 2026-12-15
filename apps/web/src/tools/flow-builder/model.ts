@@ -1,6 +1,6 @@
 import { MarkerType, type Node as RFNode, type Edge as RFEdge } from "@xyflow/react";
 
-import { normalizeFlow, type FlowDoc, type FlowNode, type FlowNodeType } from "@rfjs/flow-core";
+import { normalizeFlow, type FlowDoc, type FlowNode, type FlowNodeType } from "@orelvo/flow-core";
 
 export interface FlowNodeData {
   type: FlowNodeType;

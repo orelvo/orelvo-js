@@ -4,4 +4,4 @@ export * from './filter-schema';
 export * from './filter-labels';
 export * from './use-config-table';
 export * from './config-table';
-export { makeHttpFetcher } from '@rfjs/data-schema';
+export { makeHttpFetcher } from '@orelvo/data-schema';

@@ -1,4 +1,4 @@
-import { isExpression } from '@rfjs/data-expr';
+import { isExpression } from '@orelvo/data-expr';
 
 import {
   BOOLEAN_OPERATORS,
@@ -361,7 +361,7 @@ function collectQueryIssues(
  * dataType/operator tables `createMatchQuery` and the matchers dispatch on.
  *
  * Vocabulary only — it does not check the tree's *shape* (that is
- * `parseFilterGroup` in `@rfjs/filter-builder`) nor whether `value` suits the
+ * `parseFilterGroup` in `@orelvo/filter-builder`) nor whether `value` suits the
  * operator (e.g. `range` wanting exactly two values). An `elemmatch` leaf's
  * nested group is walked, because those leaves reach the same dispatch.
  *

@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@rfjs/web-ui/components/button";
-import { Input } from "@rfjs/web-ui/components/input";
-import { cn } from "@rfjs/web-ui/lib/utils";
+import { Button } from "@orelvo/web-ui/components/button";
+import { Input } from "@orelvo/web-ui/components/input";
+import { cn } from "@orelvo/web-ui/lib/utils";
 
 // ---------------------------------------------------------------------------
 // ResponsivePreview

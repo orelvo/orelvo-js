@@ -1,4 +1,4 @@
-import { resolveLabel } from '@rfjs/data-schema';
+import { resolveLabel } from '@orelvo/data-schema';
 import type { TableColumnConfig } from './types';
 
 function toDate(value: unknown): Date {

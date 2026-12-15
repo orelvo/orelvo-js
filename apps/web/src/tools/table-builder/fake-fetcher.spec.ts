@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildRequestParams } from "@rfjs/data-schema";
-import type { RequestMeta } from "@rfjs/data-schema";
-import { pageToOffset } from "@rfjs/table-builder";
-import type { TableColumnConfig } from "@rfjs/table-builder";
+import { buildRequestParams } from "@orelvo/data-schema";
+import type { RequestMeta } from "@orelvo/data-schema";
+import { pageToOffset } from "@orelvo/table-builder";
+import type { TableColumnConfig } from "@orelvo/table-builder";
 
 import { makeFakeFetcher } from "./fake-fetcher";
 

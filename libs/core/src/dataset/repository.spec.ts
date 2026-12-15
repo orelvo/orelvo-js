@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { Db } from '@rfjs/db';
+import type { Db } from '@orelvo/db';
 import { makeDatasetRepository } from './repository';
 
 function fakeDb(query: ReturnType<typeof vi.fn>): Db {

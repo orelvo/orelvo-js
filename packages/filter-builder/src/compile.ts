@@ -1,6 +1,6 @@
 import type { BuilderCondition, BuilderGroup } from "./types";
 
-// Structural filter shape shared with @rfjs/jsonb-query / @rfjs/data-filter (no id).
+// Structural filter shape shared with @orelvo/jsonb-query / @orelvo/data-filter (no id).
 export interface FilterGroupLike {
   logic: string;
   filters: Array<FilterConditionLike | FilterGroupLike>;

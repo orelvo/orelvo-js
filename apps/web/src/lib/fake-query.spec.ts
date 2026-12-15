@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { runQuery } from "./fake-query";
-import type { TableColumnConfig } from "@rfjs/table-builder";
-import type { DataFieldMeta } from "@rfjs/data-schema";
+import type { TableColumnConfig } from "@orelvo/table-builder";
+import type { DataFieldMeta } from "@orelvo/data-schema";
 
 const fields: DataFieldMeta[] = [
   { key: "id", label: "ID", dataType: "numeric", filterable: true, kind: "column" },

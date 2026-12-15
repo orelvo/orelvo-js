@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Button } from "@rfjs/web-ui/components/button";
+import { Button } from "@orelvo/web-ui/components/button";
 import {
   Command,
   CommandEmpty,
@@ -10,8 +10,8 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from "@rfjs/web-ui/components/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@rfjs/web-ui/components/popover";
+} from "@orelvo/web-ui/components/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@orelvo/web-ui/components/popover";
 import { ChevronsUpDown } from "lucide-react";
 
 export function FieldCombobox({

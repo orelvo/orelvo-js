@@ -3,8 +3,8 @@ import type {
   EsSearchRequest,
   EsSearchResponse,
   SearchTransport,
-} from "@rfjs/es-client";
-import type { BuilderGroup, BuilderItem } from "@rfjs/filter-builder";
+} from "@orelvo/es-client";
+import type { BuilderGroup, BuilderItem } from "@orelvo/filter-builder";
 
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -48,7 +48,7 @@ export interface MockTransportOptions {
  * A demo-only `SearchTransport` over an already-matched row set. The real query
  * predicate is applied upstream (via `runLiveMatch`); this only honors
  * `size` / `from` / `search_after` paging and `highlight.fields` marking, so the
- * real `@rfjs/es-client` `search` / `paginateAll` / highlight code paths run
+ * real `@orelvo/es-client` `search` / `paginateAll` / highlight code paths run
  * against it unchanged.
  */
 export function makeMockTransport(

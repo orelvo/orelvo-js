@@ -1,4 +1,4 @@
-# @rfjs/data-schema
+# @orelvo/data-schema
 
 > English → [README.md](./README.md)
 
@@ -6,14 +6,14 @@
 描述一個表格型資料資源 —— 它的**欄位**(key/label/dataType/format/options/sortable)、
 如何**請求**其中一頁(分頁策略 + 排序編碼),以及如何從回應信封(response envelope)中
 **讀出**一頁資料(rows/total/cursor 路徑)。它沒有 UI,也不做任何 fetch 呼叫 —— 它是
-[@rfjs/table-builder](../table-builder) 及其下游消費者共同編譯所依據的共享詞彙。
+[@orelvo/table-builder](../table-builder) 及其下游消費者共同編譯所依據的共享詞彙。
 
 ---
 
 ## 安裝
 
 ```bash
-npm i @rfjs/data-schema
+npm i @orelvo/data-schema
 ```
 
 ## 快速開始
@@ -26,7 +26,7 @@ import {
   extractTotal,
   extractCursor,
   type DataResourceMeta,
-} from '@rfjs/data-schema';
+} from '@orelvo/data-schema';
 
 // 1. 定義(或從樣本資料列推斷)欄位中繼資料
 const sampleRows = [
@@ -77,7 +77,7 @@ const cursor = extractCursor(payload, meta.response!); // → undefined(未設�
 `DataResourceMeta` 信任:
 
 ```ts
-import { parseDataResourceMeta } from '@rfjs/data-schema';
+import { parseDataResourceMeta } from '@orelvo/data-schema';
 
 const meta = parseDataResourceMeta(rawJson); // 形狀或 format 不符時拋出 ZodError
 ```
@@ -132,14 +132,14 @@ const meta = parseDataResourceMeta(rawJson); // 形狀或 format 不符時拋出
 ## 家族關係
 
 ```
- @rfjs/data-schema           ← 你在這裡
+ @orelvo/data-schema           ← 你在這裡
  欄位 / 請求 / 回應中繼資料契約 + infer/build/extract 輔助函式
               ▼
- @rfjs/table-builder
+ @orelvo/table-builder
  deriveTableConfig(meta) 將 DataResourceMeta 編譯為 TableConfig,
  並提供 sortRows / formatCell / paginate 等純函式
               ▼
- @rfjs/table-builder-ui              @rfjs/form-builder(result item)
+ @orelvo/table-builder-ui              @orelvo/form-builder(result item)
  TableConfig 的 React 渲染器            mode: 'table' 內嵌一個 TableConfig
 ```
 

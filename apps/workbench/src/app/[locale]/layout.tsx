@@ -24,7 +24,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "rfjs workbench",
-  description: "Dataset-driven workbench composing the @rfjs packages.",
+  description: "Dataset-driven workbench composing the @orelvo packages.",
   icons: { apple: "/icon-192.png" },
 };
 

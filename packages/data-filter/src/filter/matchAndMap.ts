@@ -2,7 +2,7 @@ import _ from 'lodash';
 import { matchQuery } from './matchQuery';
 import { FilterMatchQuery } from '../types';
 import { aliasData } from '../alias/aliasData';
-import { isExpression } from '@rfjs/data-expr';
+import { isExpression } from '@orelvo/data-expr';
 
 type AnyObjectData = { [key: string]: any };
 

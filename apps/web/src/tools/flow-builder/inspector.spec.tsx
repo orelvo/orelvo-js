@@ -1,12 +1,12 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@rfjs/form-builder-ui", () => ({
+vi.mock("@orelvo/form-builder-ui", () => ({
   ConfigFormBuilder: ({ onChange }: { onChange?: (c: unknown) => void }) => (
     <button data-testid="cfb" onClick={() => onChange?.({ version: 1, fields: [{ key: "x" }] })}>form-editor</button>
   ),
 }));
-vi.mock("@rfjs/filter-builder-ui", () => ({
+vi.mock("@orelvo/filter-builder-ui", () => ({
   FilterTreeEditor: () => <div data-testid="fte">filter-editor</div>,
 }));
 

@@ -1,4 +1,4 @@
-# @rfjs/data-schema
+# @orelvo/data-schema
 
 > 繁體中文 → [README.zh-TW.md](./README.zh-TW.md)
 
@@ -6,7 +6,7 @@ The **data resource metadata contract**: a small, zod-validated shape that descr
 tabular data resource — its **fields** (key/label/dataType/format/options/sortable), how to
 **request** a page of it (pagination strategy + sort encoding), and how to **read** a page
 back out of a response envelope (rows/total/cursor paths). It has no UI and no fetch call of
-its own — it's the shared vocabulary that [@rfjs/table-builder](../table-builder) and its
+its own — it's the shared vocabulary that [@orelvo/table-builder](../table-builder) and its
 consumers compile against.
 
 ---
@@ -14,7 +14,7 @@ consumers compile against.
 ## Install
 
 ```bash
-npm i @rfjs/data-schema
+npm i @orelvo/data-schema
 ```
 
 ## Quick start
@@ -27,7 +27,7 @@ import {
   extractTotal,
   extractCursor,
   type DataResourceMeta,
-} from '@rfjs/data-schema';
+} from '@orelvo/data-schema';
 
 // 1. Define (or infer) field metadata from sample rows
 const sampleRows = [
@@ -78,7 +78,7 @@ Metadata that comes from a config file, a database, or user input should be pars
 the zod schema rather than trusted as `DataResourceMeta`:
 
 ```ts
-import { parseDataResourceMeta } from '@rfjs/data-schema';
+import { parseDataResourceMeta } from '@orelvo/data-schema';
 
 const meta = parseDataResourceMeta(rawJson); // throws ZodError on shape/format mismatch
 ```
@@ -133,14 +133,14 @@ inconsistent combination fails validation instead of silently rendering wrong.
 ## Family relationship
 
 ```
- @rfjs/data-schema           ← you are here
+ @orelvo/data-schema           ← you are here
  field/request/response metadata contract + infer/build/extract helpers
               ▼
- @rfjs/table-builder
+ @orelvo/table-builder
  deriveTableConfig(meta) compiles DataResourceMeta → TableConfig, plus
  sortRows / formatCell / paginate pure functions
               ▼
- @rfjs/table-builder-ui              @rfjs/form-builder (result item)
+ @orelvo/table-builder-ui              @orelvo/form-builder (result item)
  React renderer for TableConfig      mode: 'table' embeds a TableConfig
 ```
 

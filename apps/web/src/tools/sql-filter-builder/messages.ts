@@ -15,7 +15,7 @@ export const messages: LocaleMessages = {
       sfbIntroC1d: "Nest and/or/not groups over plain columns.",
       sfbIntroC2t: "② Compile",
       sfbIntroC2d:
-        "@rfjs/sql-filter emits a parameterized WHERE + values (zero injection).",
+        "@orelvo/sql-filter emits a parameterized WHERE + values (zero injection).",
       sfbIntroC3t: "③ Live",
       sfbIntroC3d: "The compiled SQL updates live.",
       sfbEyebrow: "SQL FILTER BUILDER",
@@ -66,7 +66,7 @@ export const messages: LocaleMessages = {
       sfbIntroC1t: "① 建構",
       sfbIntroC1d: "對純欄位巢狀 and/or/not。",
       sfbIntroC2t: "② 編譯",
-      sfbIntroC2d: "@rfjs/sql-filter 產出參數化 WHERE + 值(零注入)。",
+      sfbIntroC2d: "@orelvo/sql-filter 產出參數化 WHERE + 值(零注入)。",
       sfbIntroC3t: "③ 即時",
       sfbIntroC3d: "編出的 SQL 即時更新。",
       sfbEyebrow: "SQL 篩選建構器",

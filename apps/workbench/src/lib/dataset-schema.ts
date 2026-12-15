@@ -1,4 +1,4 @@
-import type { FieldSchema } from "@rfjs/filter-builder";
+import type { FieldSchema } from "@orelvo/filter-builder";
 
 // Queryable fields of the datasets catalog, aligned to the backend datasetPgConfig
 // (columns: name/description/createdAt/updatedAt; jsonb: the `data` column).

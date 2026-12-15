@@ -1,5 +1,5 @@
 {
-  "name": "@rfjs/data-filter",
+  "name": "@orelvo/data-filter",
   "version": "0.3.0",
   "description": "Data filtering with JSONPath support — match query, wildcard path resolution, and logic operators",
   "main": "dist/index.js",
@@ -44,11 +44,11 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/royfw/rfjs.git",
+    "url": "git+https://github.com/orelvo/orelvo-js.git",
     "directory": "packages/data-filter"
   },
-  "bugs": "https://github.com/royfw/rfjs/issues",
-  "homepage": "https://github.com/royfw/rfjs/tree/main/packages/data-filter#readme",
+  "bugs": "https://github.com/orelvo/orelvo-js/issues",
+  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/data-filter#readme",
   "files": [
     "dist",
     "README.md",
@@ -71,8 +71,8 @@
     "vitest": "^3.2.3"
   },
   "dependencies": {
-    "@rfjs/data-expr": "workspace:*",
-    "@rfjs/object-utils": "workspace:*",
+    "@orelvo/data-expr": "workspace:*",
+    "@orelvo/object-utils": "workspace:*",
     "lodash": "^4.17.21"
   }
 }

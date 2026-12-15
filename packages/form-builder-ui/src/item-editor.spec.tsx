@@ -26,7 +26,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { DndContext } from '@dnd-kit/core';
 import { SortableContext } from '@dnd-kit/sortable';
 import { ItemEditor } from './item-editor';
-import type { FieldItem, ContentItem, SpacerItem, AiNoteItem, DividerItem } from '@rfjs/form-builder';
+import type { FieldItem, ContentItem, SpacerItem, AiNoteItem, DividerItem } from '@orelvo/form-builder';
 
 // ---------------------------------------------------------------------------
 // Helpers

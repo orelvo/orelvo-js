@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { DataResourceMeta } from "@rfjs/data-schema";
+import type { DataResourceMeta } from "@orelvo/data-schema";
 
 import { buildMetaAskPrompt, buildNlMetaPrompt, parseNlMetaResponse } from "./ai-nl-meta";
 

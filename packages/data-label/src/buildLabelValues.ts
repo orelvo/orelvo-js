@@ -1,4 +1,4 @@
-import { getByPath } from '@rfjs/object-utils';
+import { getByPath } from '@orelvo/object-utils';
 import { normalizeKey } from './normalizeKey';
 import type { LabelSpec } from './types';
 

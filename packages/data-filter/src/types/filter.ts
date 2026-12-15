@@ -77,7 +77,7 @@ export interface ElemMatchCondition {
 /**
  * A single field condition, discriminated by `dataType` so each data type only
  * accepts its own operators. Future object/array/elemmatch variants are added
- * to this union (mirroring `@rfjs/jsonb-query`) without breaking existing ones.
+ * to this union (mirroring `@orelvo/jsonb-query`) without breaking existing ones.
  */
 export type MatchQueryMetadata =
   | StringCondition

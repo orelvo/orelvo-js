@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import * as React from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 
-import type { FlowNodeType } from "@rfjs/flow-core";
+import type { FlowNodeType } from "@orelvo/flow-core";
 
 import type { FlowNodeData } from "./model";
 

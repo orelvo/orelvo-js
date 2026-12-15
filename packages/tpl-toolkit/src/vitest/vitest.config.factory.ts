@@ -9,7 +9,7 @@ import type { UserConfig } from 'vitest/config';
  * The `@` alias is resolved against the consumer's working directory
  * (`process.cwd()`), i.e. the template project that runs Vitest — not this
  * toolkit's install location. Using `__dirname` here would both point at
- * `node_modules/@rfjs/tpl-toolkit/...` and throw `ReferenceError: __dirname is
+ * `node_modules/@orelvo/tpl-toolkit/...` and throw `ReferenceError: __dirname is
  * not defined` in the ESM build.
  *
  * Overrides are merged shallowly: `overrides.test` replaces the preset's `test`

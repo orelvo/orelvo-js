@@ -1,6 +1,6 @@
 import _ from 'lodash';
-import { compile, isExpression, stripExpressionPrefix } from '@rfjs/data-expr';
-import type { CompiledExpr, ExprOptions } from '@rfjs/data-expr';
+import { compile, isExpression, stripExpressionPrefix } from '@orelvo/data-expr';
+import type { CompiledExpr, ExprOptions } from '@orelvo/data-expr';
 import { matchQueryAsync } from './compileMatchQuery';
 import { aliasData } from '../alias/aliasData';
 import type { FilterMatchQuery } from '../types';

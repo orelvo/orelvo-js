@@ -1,12 +1,12 @@
 ---
-"@rfjs/tpl-toolkit": minor
+"@orelvo/tpl-toolkit": minor
 ---
 
 Promote to `0.1.0` so consumers can receive patches.
 
 This is a stability signal, not a feature release. On `0.0.x` a caret range does not
 widen: when both major and minor are `0`, `^0.0.1` matches `0.0.1` and nothing else. So
-every template that declared `"@rfjs/tpl-toolkit": "^0.0.1"` was pinned to an exact
+every template that declared `"@orelvo/tpl-toolkit": "^0.0.1"` was pinned to an exact
 version, and the `__dirname`-in-ESM fix shipped in `0.0.2` could not reach any of them —
 no `pnpm update` would ever have delivered it. It took a human noticing broken tests two
 releases later (#300).

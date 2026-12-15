@@ -1,4 +1,4 @@
-import type { DataFieldMeta, DataResourceMeta, RequestMeta, ResponseMeta } from '@rfjs/data-schema';
+import type { DataFieldMeta, DataResourceMeta, RequestMeta, ResponseMeta } from '@orelvo/data-schema';
 import type { TableConfig } from './types';
 
 // Reverse projection of `deriveTableConfig` (design spec 2026-07-09 §1): columns map back to a

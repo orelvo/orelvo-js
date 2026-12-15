@@ -1,7 +1,7 @@
 # api
 
 Fastify REST API (bundled with esbuild). It serves the `apps/workbench` dataset
-endpoints, wiring `@rfjs/core` use cases over `@rfjs/db` (PostgreSQL).
+endpoints, wiring `@orelvo/core` use cases over `@orelvo/db` (PostgreSQL).
 
 ## Architecture
 
@@ -14,7 +14,7 @@ Layered Fastify app:
 - `src/utils/` — shared utilities
 
 See the root [`CLAUDE.md`](../../CLAUDE.md) ("Workbench Stack") for the full
-`workbench → api → @rfjs/core → @rfjs/db` data flow.
+`workbench → api → @orelvo/core → @orelvo/db` data flow.
 
 ## Develop
 

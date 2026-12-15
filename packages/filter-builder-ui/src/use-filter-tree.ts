@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-import { addInferredField, emptyGroup } from "@rfjs/filter-builder";
-import type { BuilderGroup, FieldSchema } from "@rfjs/filter-builder";
+import { addInferredField, emptyGroup } from "@orelvo/filter-builder";
+import type { BuilderGroup, FieldSchema } from "@orelvo/filter-builder";
 
 const id = () => crypto.randomUUID();
 

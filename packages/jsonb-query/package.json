@@ -1,5 +1,5 @@
 {
-  "name": "@rfjs/jsonb-query",
+  "name": "@orelvo/jsonb-query",
   "version": "0.2.0",
   "description": "PostgreSQL JSONB query builder — generate SQL where clauses from filter metadata",
   "main": "dist/index.js",
@@ -47,11 +47,11 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/royfw/rfjs.git",
+    "url": "git+https://github.com/orelvo/orelvo-js.git",
     "directory": "packages/jsonb-query"
   },
-  "bugs": "https://github.com/royfw/rfjs/issues",
-  "homepage": "https://github.com/royfw/rfjs/tree/main/packages/jsonb-query#readme",
+  "bugs": "https://github.com/orelvo/orelvo-js/issues",
+  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/jsonb-query#readme",
   "files": [
     "dist",
     "README.md",

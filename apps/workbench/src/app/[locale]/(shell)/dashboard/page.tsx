@@ -1,5 +1,5 @@
-import { packageRegistry, toolRegistry } from "@rfjs/web-core";
-import { Panel } from "@rfjs/web-ui/components/panel";
+import { packageRegistry, toolRegistry } from "@orelvo/web-core";
+import { Panel } from "@orelvo/web-ui/components/panel";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { PageHeader } from "@/components/shell/page-header";
@@ -39,7 +39,7 @@ export default async function DashboardPage({
             <Metric value={apps.length} caption={t("dashboardAppsCaption")} />
           </Panel>
         </Link>
-        <Panel title="@rfjs/*">
+        <Panel title="@orelvo/*">
           <Metric value={packageRegistry.length} caption={t("dashboardPackagesCaption")} />
         </Panel>
       </div>

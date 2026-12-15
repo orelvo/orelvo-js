@@ -1,9 +1,9 @@
-import type { PgFilterConfig } from "@rfjs/pg-filter";
+import type { PgFilterConfig } from "@orelvo/pg-filter";
 
 import type { FieldType } from "./types";
 
 // Derive the SQL column type union from pg-filter's config shape (avoids a direct
-// @rfjs/sql-filter import; stays in sync with the package).
+// @orelvo/sql-filter import; stays in sync with the package).
 export type SqlColumnType = PgFilterConfig["columns"][string]["type"];
 
 const COLUMN_TYPE_BY_DATATYPE: Partial<Record<FieldType, SqlColumnType>> = {

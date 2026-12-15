@@ -1,5 +1,5 @@
 {
-  "name": "@rfjs/jwt",
+  "name": "@orelvo/jwt",
   "version": "0.2.1",
   "description": "JWT helper — sign, verify, decode JSON web tokens",
   "main": "dist/index.js",
@@ -44,11 +44,11 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/royfw/rfjs.git",
+    "url": "git+https://github.com/orelvo/orelvo-js.git",
     "directory": "packages/jwt"
   },
-  "bugs": "https://github.com/royfw/rfjs/issues",
-  "homepage": "https://github.com/royfw/rfjs/tree/main/packages/jwt#readme",
+  "bugs": "https://github.com/orelvo/orelvo-js/issues",
+  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/jwt#readme",
   "files": [
     "dist",
     "README.md",

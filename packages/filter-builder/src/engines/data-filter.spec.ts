@@ -4,7 +4,7 @@ import {
   MATCH_QUERY_DATA_TYPES,
   MATCH_QUERY_ELEMENT_TYPES,
   supportedOperators,
-} from "@rfjs/data-filter";
+} from "@orelvo/data-filter";
 
 import { treeToFilterGroup } from "../compile";
 import type { BuilderGroup } from "../types";
@@ -86,7 +86,7 @@ describe("DATA_FILTER_OPS coverage set", () => {
   });
 });
 
-describe("data-filter engine ↔ @rfjs/data-filter vocabulary", () => {
+describe("data-filter engine ↔ @orelvo/data-filter vocabulary", () => {
   // The adapter's lists are an *editor* offer and may be a deliberate subset
   // (e.g. `ieq`/`ineq` are withheld on string arrays). What is never allowed is
   // offering something the engine rejects — that is the editor telling the user

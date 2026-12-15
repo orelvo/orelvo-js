@@ -1,5 +1,5 @@
 {
-  "name": "@rfjs/object-utils",
+  "name": "@orelvo/object-utils",
   "version": "0.2.1",
   "description": "Object utilities — flatten, keysToNested, toJSONString, toFlatString",
   "main": "dist/index.js",
@@ -43,11 +43,11 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/royfw/rfjs.git",
+    "url": "git+https://github.com/orelvo/orelvo-js.git",
     "directory": "packages/object-utils"
   },
-  "bugs": "https://github.com/royfw/rfjs/issues",
-  "homepage": "https://github.com/royfw/rfjs/tree/main/packages/object-utils#readme",
+  "bugs": "https://github.com/orelvo/orelvo-js/issues",
+  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/object-utils#readme",
   "files": [
     "dist",
     "README.md",

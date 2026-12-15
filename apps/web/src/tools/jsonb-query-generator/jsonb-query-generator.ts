@@ -1,4 +1,4 @@
-import { buildJsonbQuery, type JsonbFilterGroup } from "@rfjs/jsonb-query";
+import { buildJsonbQuery, type JsonbFilterGroup } from "@orelvo/jsonb-query";
 
 export type JsonbDialect = "legacy" | "jsonpath";
 export const JSONB_DIALECTS: JsonbDialect[] = ["legacy", "jsonpath"];

@@ -1,17 +1,17 @@
 "use client";
 
-import { Checkbox } from "@rfjs/web-ui/components/checkbox";
+import { Checkbox } from "@orelvo/web-ui/components/checkbox";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@rfjs/web-ui/components/select";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@rfjs/web-ui/components/tooltip";
+} from "@orelvo/web-ui/components/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@orelvo/web-ui/components/tooltip";
 
-import type { FieldSchema, FieldType } from "@rfjs/filter-builder";
-import { dataTypeBadge } from "@rfjs/filter-builder-ui";
+import type { FieldSchema, FieldType } from "@orelvo/filter-builder";
+import { dataTypeBadge } from "@orelvo/filter-builder-ui";
 
 const TYPES: FieldType[] = ["string", "numeric", "date", "boolean", "object", "array"];
 

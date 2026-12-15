@@ -3,7 +3,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import en from "@/messages/en.json";
-import type { FieldSchema } from "@rfjs/filter-builder";
+import type { FieldSchema } from "@orelvo/filter-builder";
 
 const mockRun = vi.fn();
 const mockCancel = vi.fn();
@@ -11,8 +11,8 @@ let mockReady = true;
 let mockLoading = false;
 let mockError: { kind: string; message: string; detail?: string } | null = null;
 
-vi.mock("@rfjs/ai-assist-ui", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@rfjs/ai-assist-ui")>()),
+vi.mock("@orelvo/ai-assist-ui", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@orelvo/ai-assist-ui")>()),
   useAiAssist: () => ({
     ready: mockReady,
     loading: mockLoading,

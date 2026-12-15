@@ -1,4 +1,4 @@
-# @rfjs/filter-builder
+# @orelvo/filter-builder
 
 > 繁體中文 → [README.zh-TW.md](./README.zh-TW.md)
 
@@ -18,23 +18,23 @@ engine. It contains no UI.
 ```
  execution engines  (each standalone, independently publishable)
  ┌───────────────┬──────────────┬─────────────┬──────────────┬─────────────┐
- │ @rfjs/        │ @rfjs/       │ @rfjs/      │ @rfjs/       │ @rfjs/      │
+ │ @orelvo/        │ @orelvo/       │ @orelvo/      │ @orelvo/       │ @orelvo/      │
  │ data-filter   │ jsonb-query  │ sql-filter  │ mongo-query  │ pg-filter   │
  │ (in-memory)   │ (PG JSONB)   │ (columns)   │ (MongoDB)    │ (col+jsonb) │
  └───────┬───────┴──────┬───────┴──────┬──────┴──────┬───────┴──────┬──────┘
          └──────────────┴──────────────┼─────────────┴──────────────┘
                                        ▼
-                          @rfjs/filter-builder          ← you are here
+                          @orelvo/filter-builder          ← you are here
               canonical tree · tree-ops · schema infer · reverse
               · live match · engine registry (compile to any target)
                                        ▼
-                         @rfjs/filter-builder-ui
+                         @orelvo/filter-builder-ui
                 React editor (<FilterTreeEditor>) over this package
 ```
 
 - **This package** = the brain: data model + logic + compile. Framework-agnostic
   (pure TS, no React). Consumed as built `dist/` (rebuild after `src` edits).
-- **[@rfjs/filter-builder-ui](../filter-builder-ui)** = the face: a React
+- **[@orelvo/filter-builder-ui](../filter-builder-ui)** = the face: a React
   `<FilterTreeEditor>` that edits the tree and delegates *all* logic back here.
 - **Engines** = the standalone executors. `filter-builder` depends on **all** of
   them (see install note below).
@@ -47,25 +47,25 @@ engine. It contains no UI.
 that engine and call it directly; you do *not* need `filter-builder`:
 
 ```bash
-npm i @rfjs/data-filter      # in-memory matching only
-# or @rfjs/jsonb-query / @rfjs/sql-filter / @rfjs/mongo-query / @rfjs/pg-filter
+npm i @orelvo/data-filter      # in-memory matching only
+# or @orelvo/jsonb-query / @orelvo/sql-filter / @orelvo/mongo-query / @orelvo/pg-filter
 ```
 
 **You want the canonical tree + compile-to-any-engine (headless)** — install this
 package. It pulls in **all** engines as dependencies:
 
 ```bash
-npm i @rfjs/filter-builder
+npm i @orelvo/filter-builder
 ```
 
 **You want a ready-made React editor** — install the UI layer (it brings
 `filter-builder` with it):
 
 ```bash
-npm i @rfjs/filter-builder @rfjs/filter-builder-ui   # + peer: react, react-dom
+npm i @orelvo/filter-builder @orelvo/filter-builder-ui   # + peer: react, react-dom
 ```
 
-> ⚠️ `@rfjs/filter-builder` hard-depends on every engine
+> ⚠️ `@orelvo/filter-builder` hard-depends on every engine
 > (`pg-filter`, `jsonb-query`, `sql-filter`, `mongo-query`, `data-filter`,
 > `data-transform`). Using it — or the UI — pulls them all in, even if you only
 > compile to one target. For a minimal footprint with a single engine and no
@@ -114,7 +114,7 @@ import {
   emptyGroup, addCondition, updateNode,
   treeToFilterGroup, getEngine,
   inferSchema, runLiveMatch,
-} from "@rfjs/filter-builder";
+} from "@orelvo/filter-builder";
 
 const id = () => crypto.randomUUID();
 
@@ -182,11 +182,11 @@ than a scalar value.
 ⁴ **sql-filter**'s column layer gates `range`/`terms`/the `iX` family per column
 `type` — e.g. `range` is numeric/timestamp only (not `text`), `terms` is
 unavailable on `boolean`; see the per-type table in
-[@rfjs/sql-filter](../sql-filter#column-operators--types).
+[@orelvo/sql-filter](../sql-filter#column-operators--types).
 
 Arity comes from the shared `arity.ts` (the single source of truth); the
 per-engine ✓ marks are maintained against each engine's `operators()`. A
-drift-guard test in `@rfjs/filter-builder-ui` (`operators.spec.ts`) asserts
+drift-guard test in `@orelvo/filter-builder-ui` (`operators.spec.ts`) asserts
 every operator any engine returns is present in `OPERATOR_KEYS`, so a *new*
 operator can't slip in unnoticed — but the ✓/– cells here are hand-checked, so
 verify against the engine's own README if in doubt.
@@ -208,10 +208,10 @@ verify against the engine's own README if in doubt.
 
 ## Related packages
 
-- **[@rfjs/filter-builder-ui](../filter-builder-ui)** — React `<FilterTreeEditor>` over this package.
+- **[@orelvo/filter-builder-ui](../filter-builder-ui)** — React `<FilterTreeEditor>` over this package.
 - Engines (for per-operator semantics & compiled output):
-  [@rfjs/data-filter](../data-filter) ·
-  [@rfjs/jsonb-query](../jsonb-query) ·
-  [@rfjs/sql-filter](../sql-filter) ·
-  [@rfjs/mongo-query](../mongo-query) ·
-  [@rfjs/pg-filter](../pg-filter)
+  [@orelvo/data-filter](../data-filter) ·
+  [@orelvo/jsonb-query](../jsonb-query) ·
+  [@orelvo/sql-filter](../sql-filter) ·
+  [@orelvo/mongo-query](../mongo-query) ·
+  [@orelvo/pg-filter](../pg-filter)

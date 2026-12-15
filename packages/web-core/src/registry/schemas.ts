@@ -19,7 +19,7 @@ export const toolDefinitionSchema = z
     category: toolCategorySchema,
     surface: toolSurfaceSchema,
     status: registryStatusSchema,
-    relatedPackages: z.array(z.string().startsWith('@rfjs/')).optional(),
+    relatedPackages: z.array(z.string().startsWith('@orelvo/')).optional(),
     tags: z.array(z.string()).optional(),
   })
   // A web-surface tool drives the sidebar's package tree via its primary package
@@ -30,7 +30,7 @@ export const toolDefinitionSchema = z
   });
 
 export const packageDefinitionSchema = z.object({
-  name: z.string().startsWith('@rfjs/'),
+  name: z.string().startsWith('@orelvo/'),
   status: registryStatusSchema,
   href: z.string().startsWith('/'),
   npm: z.url().optional(),

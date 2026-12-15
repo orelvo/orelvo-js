@@ -1,17 +1,17 @@
-# @rfjs/sql-filter
+# @orelvo/sql-filter
 
 > English → [README.md](./README.md)
 
 通用的**布林 filter-group → 參數化 SQL** 產生器,搭配**可插拔的 leaf 渲染器**。它負責樹與邏輯(`and`/`or`/`nor`/`not`,任意巢狀),把每個 leaf 交給你提供的渲染器 —— 也就是它懂「**怎麼組合**條件」,不懂「條件是什麼意思」。內建一個 **column** 渲染器,對宣告過的欄位白名單產生 PostgreSQL `WHERE` / `ORDER BY`。零執行期相依。
 
-這是底層核心;[@rfjs/pg-filter](../pg-filter) 的欄位端就是建構在它之上。
+這是底層核心;[@orelvo/pg-filter](../pg-filter) 的欄位端就是建構在它之上。
 
 ---
 
 ## 安裝
 
 ```bash
-npm i @rfjs/sql-filter
+npm i @orelvo/sql-filter
 ```
 
 ## 兩層
@@ -27,7 +27,7 @@ npm i @rfjs/sql-filter
 ### 1. 通用核心 —— 自帶 leaf 渲染器
 
 ```ts
-import { buildFilterGroup, ParamBuilder, type FilterGroup } from "@rfjs/sql-filter";
+import { buildFilterGroup, ParamBuilder, type FilterGroup } from "@orelvo/sql-filter";
 
 type Leaf = { col: string; val: unknown };
 const group: FilterGroup<Leaf> = {
@@ -46,7 +46,7 @@ const where = buildFilterGroup(group, (leaf, p) => `${leaf.col} = ${p.add(leaf.v
 ### 2. 內建 column 層
 
 ```ts
-import { buildColumnQuery, type ColumnConfig } from "@rfjs/sql-filter";
+import { buildColumnQuery, type ColumnConfig } from "@orelvo/sql-filter";
 
 const config: ColumnConfig = {
   name: { column: "name", type: "text" },
@@ -81,7 +81,7 @@ column 層是**純量**介面,但不僅限於單值相等:除了 `eq`/`neq`/比�
 
 值都是單一值,除了 `terms`(陣列)與 `range`(兩個值);`isnull`/`isnotnull` 不帶值。未知欄位或型別不允許的 operator 會丟 `ColumnQueryError`(`UNKNOWN_COLUMN` / `UNSUPPORTED_OPERATOR`)。
 
-> 跨引擎的 operator 全貌(哪個引擎有 `terms`/`range` 等)請見 [@rfjs/filter-builder](../filter-builder#operator-矩陣) 的矩陣。
+> 跨引擎的 operator 全貌(哪個引擎有 `terms`/`range` 等)請見 [@orelvo/filter-builder](../filter-builder#operator-矩陣) 的矩陣。
 
 ## 公開 API
 
@@ -93,7 +93,7 @@ column 層是**純量**介面,但不僅限於單值相等:除了 `eq`/`neq`/比�
 
 ## 相關套件
 
-- **[@rfjs/pg-filter](../pg-filter)** — 把本套件(欄位)與 `jsonb-query`(JSONB)組成同一棵樹。
-- **[@rfjs/filter-builder](../filter-builder)** — 標準樹 + 跨引擎 operator 矩陣。
+- **[@orelvo/pg-filter](../pg-filter)** — 把本套件(欄位)與 `jsonb-query`(JSONB)組成同一棵樹。
+- **[@orelvo/filter-builder](../filter-builder)** — 標準樹 + 跨引擎 operator 矩陣。
 
 設計筆記:`docs/superpowers/specs/2026-06-15-sql-filter-design.md`。

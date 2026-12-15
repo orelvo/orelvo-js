@@ -1,4 +1,4 @@
-import type { DataType, ValueType } from '@rfjs/data-transform';
+import type { DataType, ValueType } from '@orelvo/data-transform';
 
 export type { ValueType };
 
@@ -21,7 +21,7 @@ export interface EsFieldCondition {
   condition: EsConditionType;
   /** keyword/text drives term-vs-match; optional, conservative default applies. */
   fieldType?: EsFieldType;
-  /** value coercion type for @rfjs/data-transform; defaults to 'any'. */
+  /** value coercion type for @orelvo/data-transform; defaults to 'any'. */
   dataType?: DataType;
   value: ValueType | ValueType[];
   /** target fields for multiMatch / combinedFields. */

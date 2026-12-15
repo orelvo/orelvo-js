@@ -1,10 +1,10 @@
 "use client";
 
-import { getEngine, treeToFilterGroup } from "@rfjs/filter-builder";
+import { getEngine, treeToFilterGroup } from "@orelvo/filter-builder";
 import {
   FilterTreeEditor,
   type FilterTreeLabels,
-} from "@rfjs/filter-builder-ui";
+} from "@orelvo/filter-builder-ui";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 

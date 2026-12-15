@@ -1,4 +1,4 @@
-# @rfjs/data-expr
+# @orelvo/data-expr
 
 Safe JSON expression engine — a thin [JSONata](https://jsonata.org) wrapper with compile-once
 evaluation, DoS guards, and typed errors. **No JavaScript `eval`** — expressions are parsed to an
@@ -7,13 +7,13 @@ AST and evaluated functionally, so an expression string can never execute arbitr
 ## Installation
 
 ```bash
-npm install @rfjs/data-expr
+npm install @orelvo/data-expr
 ```
 
 ## Usage
 
 ```typescript
-import { compile, evaluate } from '@rfjs/data-expr';
+import { compile, evaluate } from '@orelvo/data-expr';
 
 const order = {
   items: [
@@ -33,10 +33,10 @@ await evaluate("items[0].sku & '-' & items[0].status", order); // 'A-paid'
 
 ### Slot helpers
 
-Consumers (e.g. `@rfjs/data-filter`) mark a computed metadata slot with a leading `=`:
+Consumers (e.g. `@orelvo/data-filter`) mark a computed metadata slot with a leading `=`:
 
 ```typescript
-import { isExpression, stripExpressionPrefix } from '@rfjs/data-expr';
+import { isExpression, stripExpressionPrefix } from '@orelvo/data-expr';
 
 isExpression('=$sum(items.amount)'); // true
 stripExpressionPrefix('=$sum(items.amount)'); // '$sum(items.amount)'

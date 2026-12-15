@@ -1,10 +1,10 @@
-# @rfjs/filter-builder-ui
+# @orelvo/filter-builder-ui
 
 > 繁體中文 → [README.zh-TW.md](./README.zh-TW.md)
 
-Thin **React** layer over [@rfjs/filter-builder](../filter-builder): a
+Thin **React** layer over [@orelvo/filter-builder](../filter-builder): a
 `<FilterTreeEditor>` component (plus a `useFilterTree()` hook and the value/field
-editors it uses), styled with [@rfjs/web-ui](../web-ui). It **edits/holds the
+editors it uses), styled with [@orelvo/web-ui](../web-ui). It **edits/holds the
 tree only** — all logic (tree-ops, schema, compile, matching) lives in
 `filter-builder`. One component edits **any** engine's tree via the `engineId`
 prop.
@@ -19,8 +19,8 @@ prop.
 
 ```tsx
 "use client";
-import { FilterTreeEditor, useFilterTree } from "@rfjs/filter-builder-ui";
-import { getEngine, treeToFilterGroup } from "@rfjs/filter-builder";
+import { FilterTreeEditor, useFilterTree } from "@orelvo/filter-builder-ui";
+import { getEngine, treeToFilterGroup } from "@orelvo/filter-builder";
 
 export function MyEditor() {
   const { tree, schema, setTree, setSchema, createField } = useFilterTree();
@@ -98,5 +98,5 @@ interface FilterTreeLabels {
 
 ## Related
 
-- **[@rfjs/filter-builder](../filter-builder)** — the logic/data layer this renders (tree-ops, engines, compile, operator matrix).
-- **[@rfjs/web-ui](../web-ui)** — design tokens & components used for styling.
+- **[@orelvo/filter-builder](../filter-builder)** — the logic/data layer this renders (tree-ops, engines, compile, operator matrix).
+- **[@orelvo/web-ui](../web-ui)** — design tokens & components used for styling.

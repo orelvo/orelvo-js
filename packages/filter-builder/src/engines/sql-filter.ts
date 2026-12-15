@@ -5,7 +5,7 @@ import {
   type ColumnOperator,
   type ColumnType,
   type FilterGroup,
-} from "@rfjs/sql-filter";
+} from "@orelvo/sql-filter";
 
 import type { FilterConditionLike, FilterGroupLike } from "../compile";
 import { arityOf } from "./arity";

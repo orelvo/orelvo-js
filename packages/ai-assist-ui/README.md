@@ -1,8 +1,8 @@
-# @rfjs/ai-assist-ui
+# @orelvo/ai-assist-ui
 
 > 繁體中文 → [README.zh-TW.md](./README.zh-TW.md)
 
-Thin **React** layer over [@rfjs/ai-assist](../ai-assist): a `useAiAssist()`
+Thin **React** layer over [@orelvo/ai-assist](../ai-assist): a `useAiAssist()`
 hook (run/runStream against the configured BYOK connection, with loading /
 error / streaming state) and an `<AiPanel>` shell (collapsible block, prompt
 box, action buttons, streaming preview, and an interaction log with
@@ -20,7 +20,7 @@ all live in `ai-assist`.
 
 ```tsx
 "use client";
-import { useAiAssist, AiPanel, type AiPanelAction } from "@rfjs/ai-assist-ui";
+import { useAiAssist, AiPanel, type AiPanelAction } from "@orelvo/ai-assist-ui";
 
 export function MyToolAiBlock({ config, applyConfig }: MyToolProps) {
   const ai = useAiAssist();
@@ -92,7 +92,7 @@ export function MyToolAiBlock({ config, applyConfig }: MyToolProps) {
 }
 ```
 
-`useAiAssist()` reads the BYOK connection via `@rfjs/ai-assist`'s
+`useAiAssist()` reads the BYOK connection via `@orelvo/ai-assist`'s
 `loadAiSettings()`/`subscribeAiSettings()`, so `ready` flips to `true` the
 moment a user saves settings in the same tab — no reload needed. `run()` is a
 single-shot request (used with `json: true` for structured "generate"
@@ -115,7 +115,7 @@ cancelling is not an error).
 | `run(req, parse)`       | `<T>(req, parse: (raw: string) => T) => Promise<T \| null>` | single-shot completion, then `parse()` the raw text; `null` on error/cancel (check `error`)     |
 | `runStream(req, parse)` | same signature                                              | SSE variant; updates `streamText`/`streamReasoning` while streaming, `parse()`s once complete   |
 
-`req` is `CompleteRequest` from `@rfjs/ai-assist` minus `signal` (the hook
+`req` is `CompleteRequest` from `@orelvo/ai-assist` minus `signal` (the hook
 supplies its own `AbortController`).
 
 ## `<AiPanel>` props
@@ -189,7 +189,7 @@ tests.
 
 ## Related
 
-- **[@rfjs/ai-assist](../ai-assist)** — the framework-free client, settings
+- **[@orelvo/ai-assist](../ai-assist)** — the framework-free client, settings
   storage, auth strategies, and interaction-log store this panel renders.
-- **[@rfjs/web-ui](../web-ui)** — design tokens & components (`Button`,
+- **[@orelvo/web-ui](../web-ui)** — design tokens & components (`Button`,
   `Textarea`) used for styling.

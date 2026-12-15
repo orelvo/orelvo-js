@@ -1,6 +1,6 @@
-import { Jwt } from "@rfjs/jwt";
+import { Jwt } from "@orelvo/jwt";
 
-// @rfjs/jwt wraps jsonwebtoken (require('crypto')) → Node runtime only.
+// @orelvo/jwt wraps jsonwebtoken (require('crypto')) → Node runtime only.
 export const runtime = "nodejs";
 
 export async function POST(req: Request): Promise<Response> {

@@ -8,7 +8,7 @@
  *
  * Run:
  *   PG_E2E_URLS="postgres://postgres:e2e@localhost:54311/postgres,postgres://postgres:e2e@localhost:54316/postgres" \
- *     pnpm -F @rfjs/jsonb-query vitest:e2e:run
+ *     pnpm -F @orelvo/jsonb-query vitest:e2e:run
  *
  * Version gates: legacy dialect runs on every version; jsonpath needs PG 12+
  * (PostgreSQL 11.16 — the production target — runs the legacy suite only);

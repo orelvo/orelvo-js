@@ -1,4 +1,4 @@
-# @rfjs/pg-toolkit
+# @orelvo/pg-toolkit
 
 A utility toolkit for PostgreSQL, designed to share common functionality and management scripts across different ORMs (Drizzle, Prisma, Kysely, TypeORM).
 
@@ -19,9 +19,9 @@ Utility functions that do not depend on database connections.
 ## Installation
 
 ```bash
-npm install @rfjs/pg-toolkit
+npm install @orelvo/pg-toolkit
 # or
-pnpm add @rfjs/pg-toolkit
+pnpm add @orelvo/pg-toolkit
 ```
 
 ## Usage Example
@@ -29,7 +29,7 @@ pnpm add @rfjs/pg-toolkit
 ### Managing Seed History
 
 ```typescript
-import { ensureSeedHistoryTable, checkSeedExecuted, recordSeedExecution } from '@rfjs/pg-toolkit/admin';
+import { ensureSeedHistoryTable, checkSeedExecuted, recordSeedExecution } from '@orelvo/pg-toolkit/admin';
 import { Client } from 'pg';
 
 const client = new Client(process.env.DATABASE_URL);

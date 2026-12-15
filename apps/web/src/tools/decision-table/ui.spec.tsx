@@ -19,7 +19,7 @@ import {
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@rfjs/filter-builder-ui", () => ({
+vi.mock("@orelvo/filter-builder-ui", () => ({
   FilterTreeEditor: () => <div data-testid="fte" />,
 }));
 
@@ -29,8 +29,8 @@ let mockReady = true;
 let mockLoading = false;
 let mockError: { kind: string; message: string; detail?: string } | null = null;
 
-vi.mock("@rfjs/ai-assist-ui", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@rfjs/ai-assist-ui")>()),
+vi.mock("@orelvo/ai-assist-ui", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@orelvo/ai-assist-ui")>()),
   useAiAssist: () => ({
     ready: mockReady,
     loading: mockLoading,

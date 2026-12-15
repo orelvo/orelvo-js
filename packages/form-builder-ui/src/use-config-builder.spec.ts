@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useConfigBuilder } from './use-config-builder';
-import type { FormConfig, FieldConfig, FormSection } from '@rfjs/form-builder';
-import { normalizeToSections } from '@rfjs/form-builder';
+import type { FormConfig, FieldConfig, FormSection } from '@orelvo/form-builder';
+import { normalizeToSections } from '@orelvo/form-builder';
 
 const f = (key: string): FieldConfig => ({ key, label: key, component: 'Input', dataType: 'string' });
 const initial: FormConfig = { version: 1, fields: [f('a'), f('b')] };

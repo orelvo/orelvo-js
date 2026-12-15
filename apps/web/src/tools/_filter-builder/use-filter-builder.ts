@@ -12,7 +12,7 @@ import {
   type FieldKind,
   type FieldSchema,
   type ReverseError,
-} from "@rfjs/filter-builder";
+} from "@orelvo/filter-builder";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 

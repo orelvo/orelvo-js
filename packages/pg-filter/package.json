@@ -1,5 +1,5 @@
 {
-  "name": "@rfjs/pg-filter",
+  "name": "@orelvo/pg-filter",
   "version": "0.1.0",
   "description": "Unified PostgreSQL filter builder: nest column conditions and jsonb conditions in one tree, with sort and pagination",
   "main": "dist/index.js",
@@ -41,18 +41,18 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/royfw/rfjs.git",
+    "url": "git+https://github.com/orelvo/orelvo-js.git",
     "directory": "packages/pg-filter"
   },
-  "bugs": "https://github.com/royfw/rfjs/issues",
-  "homepage": "https://github.com/royfw/rfjs/tree/main/packages/pg-filter#readme",
+  "bugs": "https://github.com/orelvo/orelvo-js/issues",
+  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/pg-filter#readme",
   "files": [
     "dist",
     "README.md"
   ],
   "dependencies": {
-    "@rfjs/sql-filter": "workspace:*",
-    "@rfjs/jsonb-query": "workspace:*"
+    "@orelvo/sql-filter": "workspace:*",
+    "@orelvo/jsonb-query": "workspace:*"
   },
   "devDependencies": {
     "@eslint/js": "^9.20.0",

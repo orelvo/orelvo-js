@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ToolDefinition } from "@rfjs/web-core";
+import type { ToolDefinition } from "@orelvo/web-core";
 
 import { isExternalTool, toolHref } from "./tool-href";
 

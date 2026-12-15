@@ -5,8 +5,8 @@ import {
   type FormConfig, type FormItem, type FormSection,
   type LocalizedLabel, type FieldOption, type FieldValidation, type ConditionalRule, type DataSource,
   type ButtonAction,
-} from "@rfjs/form-builder";
-import type { TableConfig } from "@rfjs/table-builder";
+} from "@orelvo/form-builder";
+import type { TableConfig } from "@orelvo/table-builder";
 
 export type Kind = "field" | "content" | "divider" | "spacer" | "ai-note" | "button" | "result";
 // Canvas Component = full engine FieldComponent union.

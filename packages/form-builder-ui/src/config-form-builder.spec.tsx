@@ -24,7 +24,7 @@ if (typeof window !== 'undefined' && !window.ResizeObserver) {
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { ConfigFormBuilder } from './config-form-builder';
-import type { FormConfig, DataSourceFetcher } from '@rfjs/form-builder';
+import type { FormConfig, DataSourceFetcher } from '@orelvo/form-builder';
 
 const empty: FormConfig = { version: 1, fields: [] };
 const initial: FormConfig = { version: 1, fields: [{ key: 'name', label: 'Name', component: 'Input', dataType: 'string' }] };

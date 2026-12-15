@@ -1,11 +1,11 @@
-# @rfjs/object-utils
+# @orelvo/object-utils
 
 TypeScript / JavaScript 物件操作工具集。
 
 ## 安裝
 
 ```bash
-npm install @rfjs/object-utils
+npm install @orelvo/object-utils
 ```
 
 ## 使用方式
@@ -15,7 +15,7 @@ npm install @rfjs/object-utils
 將巢狀物件轉換為使用點號鍵名的扁平物件。
 
 ```typescript
-import { flatten } from '@rfjs/object-utils';
+import { flatten } from '@orelvo/object-utils';
 
 const result = flatten({
   a: 1,
@@ -29,7 +29,7 @@ const result = flatten({
 將字串陣列轉換為巢狀物件結構。
 
 ```typescript
-import { keysToNested } from '@rfjs/object-utils';
+import { keysToNested } from '@orelvo/object-utils';
 
 const result = keysToNested(['a', 'b'], 10);
 // { a: { b: 10 } }
@@ -40,7 +40,7 @@ const result = keysToNested(['a', 'b'], 10);
 將物件轉換為 JSON 字串，可選擇格式化輸出。
 
 ```typescript
-import { toJSONString } from '@rfjs/object-utils';
+import { toJSONString } from '@orelvo/object-utils';
 
 toJSONString({ a: 1 });        // '{"a":1}'
 toJSONString({ a: 1 }, true);  // '{\n  "a": 1\n}'
@@ -51,7 +51,7 @@ toJSONString({ a: 1 }, true);  // '{\n  "a": 1\n}'
 將巢狀物件轉換為易讀的扁平字串，使用點號鍵名。
 
 ```typescript
-import { toFlatString } from '@rfjs/object-utils';
+import { toFlatString } from '@orelvo/object-utils';
 
 toFlatString({ a: { b: 10 }, c: 'abc' });
 // 'a.b: 10, c: abc'

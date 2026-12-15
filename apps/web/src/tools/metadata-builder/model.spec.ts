@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseDataResourceMeta } from "@rfjs/data-schema";
+import { parseDataResourceMeta } from "@orelvo/data-schema";
 
 import {
   DEFAULT_META,

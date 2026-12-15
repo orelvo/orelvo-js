@@ -1,7 +1,7 @@
-# @rfjs/data-schema-ui
+# @orelvo/data-schema-ui
 
 Shared styled **protocol editor** (React) over
-[`@rfjs/data-schema`](../data-schema): edit a `DataResourceMeta`'s
+[`@orelvo/data-schema`](../data-schema): edit a `DataResourceMeta`'s
 `request`/`response` protocol — endpoint, method, pagination strategy +
 params, sort/filter encodings, response paths — with a built-in
 "try endpoint" probe (`buildRequestParams` → `makeHttpFetcher` → `extractRows`).
@@ -13,8 +13,8 @@ apps keep i18n ownership.
 ## Usage
 
 ```tsx
-import { ProtocolPanel, DEFAULT_REQUEST, DEFAULT_RESPONSE } from "@rfjs/data-schema-ui";
-import type { ProtocolPanelLabels } from "@rfjs/data-schema-ui";
+import { ProtocolPanel, DEFAULT_REQUEST, DEFAULT_RESPONSE } from "@orelvo/data-schema-ui";
+import type { ProtocolPanelLabels } from "@orelvo/data-schema-ui";
 
 <ProtocolPanel
   request={request}   // RequestMeta | undefined
@@ -25,6 +25,6 @@ import type { ProtocolPanelLabels } from "@rfjs/data-schema-ui";
 />
 ```
 
-Sibling of `@rfjs/filter-builder` ↔ `@rfjs/filter-builder-ui`: the engine
-(`@rfjs/data-schema`) stays framework-agnostic; this package is the thin
+Sibling of `@orelvo/filter-builder` ↔ `@orelvo/filter-builder-ui`: the engine
+(`@orelvo/data-schema`) stays framework-agnostic; this package is the thin
 React editor over it.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { emptyFlow, flowDocSchema, type FlowDoc } from "@rfjs/flow-core";
+import { emptyFlow, flowDocSchema, type FlowDoc } from "@orelvo/flow-core";
 
 import { toReactFlow, toFlowDoc, newNode, nextNodeId, defaultConfig, findFreePosition } from "./model";
 

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { FilterTreeEditor, type FilterTreeLabels } from "./filter-tree-editor";
-import { emptyGroup } from "@rfjs/filter-builder";
-import type { BuilderGroup, FieldSchema } from "@rfjs/filter-builder";
+import { emptyGroup } from "@orelvo/filter-builder";
+import type { BuilderGroup, FieldSchema } from "@orelvo/filter-builder";
 
 const labels: FilterTreeLabels = {
   logic: { and: "AND", or: "OR", nor: "NOR", not: "NOT" },

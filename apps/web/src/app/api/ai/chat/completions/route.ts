@@ -1,4 +1,4 @@
-import { createAiProxyHandler } from "@rfjs/ai-assist";
+import { createAiProxyHandler } from "@orelvo/ai-assist";
 
 // Reference server-proxy handler. The public showcase keeps using browser BYOK;
 // this route stays disabled (501) unless AI_PROXY_* env is configured, and exists

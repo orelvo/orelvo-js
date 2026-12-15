@@ -1,5 +1,5 @@
 {
-  "name": "@rfjs/db",
+  "name": "@orelvo/db",
   "version": "0.0.0",
   "description": "Workbench Drizzle plumbing: connection, schema, migrations, seed",
   "main": "dist/index.js",
@@ -18,7 +18,7 @@
     "vitest:run": "vitest --passWithNoTests --run"
   },
   "dependencies": {
-    "@rfjs/pg-toolkit": "workspace:*",
+    "@orelvo/pg-toolkit": "workspace:*",
     "drizzle-orm": "^0.45.1",
     "pg": "^8.16.3",
     "tslib": "^2.8.1"

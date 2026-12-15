@@ -1,4 +1,4 @@
-import { genFilterQuery, type MgoFilterMetadata } from "@rfjs/mongo-query";
+import { genFilterQuery, type MgoFilterMetadata } from "@orelvo/mongo-query";
 
 export type MongoQueryResult =
   | { ok: true; output: string }

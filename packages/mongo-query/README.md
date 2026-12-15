@@ -1,11 +1,11 @@
-# @rfjs/mongo-query
+# @orelvo/mongo-query
 
 MongoDB query builder. Generates MongoDB query documents from structured filter metadata.
 
 ## Installation
 
 ```bash
-npm install @rfjs/mongo-query
+npm install @orelvo/mongo-query
 ```
 
 ## Usage
@@ -15,7 +15,7 @@ npm install @rfjs/mongo-query
 Generate a MongoDB query for a single field condition.
 
 ```typescript
-import { toQuery } from '@rfjs/mongo-query';
+import { toQuery } from '@orelvo/mongo-query';
 
 toQuery('name', 'string', 'eq', 'Alice');
 // { name: { '$eq': 'Alice' } }
@@ -34,7 +34,7 @@ Conditions: `'eq' | 'neq' | 'nin' | 'terms' | 'term' | 'gt' | 'gte' | 'lt' | 'lt
 Build a nested MongoDB query from a filter metadata tree.
 
 ```typescript
-import { genFilterQuery } from '@rfjs/mongo-query';
+import { genFilterQuery } from '@orelvo/mongo-query';
 
 const result = genFilterQuery({
   logic: 'and',

@@ -2,9 +2,9 @@
 
 import * as React from 'react';
 import { Copy, Check } from 'lucide-react';
-import type { FormConfig, FormItem, ItemKind, DataSourceFetcher, UploadHandler, SignatureTransport } from '@rfjs/form-builder';
+import type { FormConfig, FormItem, ItemKind, DataSourceFetcher, UploadHandler, SignatureTransport } from '@orelvo/form-builder';
 import type { SubmissionMeta } from './config-form';
-import { parseFormConfig, normalizeToSections, makeItem } from '@rfjs/form-builder';
+import { parseFormConfig, normalizeToSections, makeItem } from '@orelvo/form-builder';
 
 import { useConfigBuilder } from './use-config-builder';
 import { ConfigForm } from './config-form';

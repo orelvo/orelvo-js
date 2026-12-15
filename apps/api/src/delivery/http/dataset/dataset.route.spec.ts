@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { CreateDatasetInputSchema } from '@rfjs/core';
-import { JsonbQueryError } from '@rfjs/jsonb-query';
-import { ColumnQueryError } from '@rfjs/sql-filter';
-import { PgFilterError } from '@rfjs/pg-filter';
+import { CreateDatasetInputSchema } from '@orelvo/core';
+import { JsonbQueryError } from '@orelvo/jsonb-query';
+import { ColumnQueryError } from '@orelvo/sql-filter';
+import { PgFilterError } from '@orelvo/pg-filter';
 
 vi.mock('@/infrastructures/datasource', () => ({
   datasetUsecases: {

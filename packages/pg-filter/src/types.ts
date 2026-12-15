@@ -1,5 +1,5 @@
-import type { FilterGroup, ColumnType, ColumnOperator } from '@rfjs/sql-filter';
-import type { JsonbDataType, JsonbScalarType, JsonbDialect, JsonbFilterGroup } from '@rfjs/jsonb-query';
+import type { FilterGroup, ColumnType, ColumnOperator } from '@orelvo/sql-filter';
+import type { JsonbDataType, JsonbScalarType, JsonbDialect, JsonbFilterGroup } from '@orelvo/jsonb-query';
 
 export interface PgColumnLeaf {
   target: 'column';

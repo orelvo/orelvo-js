@@ -1,4 +1,4 @@
-import type { PgFilterGroup, PgSort } from "@rfjs/pg-filter";
+import type { PgFilterGroup, PgSort } from "@orelvo/pg-filter";
 
 export type Dataset = { id: string; name: string; description: string | null };
 

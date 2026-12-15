@@ -4,8 +4,8 @@ import {
   type MgoFieldCondition,
   type MgoFilterMetadata,
   type ValueType,
-} from "@rfjs/mongo-query";
-import type { MgoDataType } from "@rfjs/data-transform";
+} from "@orelvo/mongo-query";
+import type { MgoDataType } from "@orelvo/data-transform";
 
 import type { FilterConditionLike, FilterGroupLike } from "../compile";
 import { arityOf } from "./arity";

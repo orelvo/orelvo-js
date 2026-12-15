@@ -1,4 +1,4 @@
-import { buildPgFilter, type PgFilterConfig } from "@rfjs/pg-filter";
+import { buildPgFilter, type PgFilterConfig } from "@orelvo/pg-filter";
 
 import { mapColumnType } from "../field-kind";
 import { toPgGroup } from "../pg-group";

@@ -1,15 +1,15 @@
-# @rfjs/decision-table
+# @orelvo/decision-table
 
-DMN-style decision table composed from the @rfjs stack: each rule's condition is a
-[`@rfjs/filter-builder`](../filter-builder) tree (arbitrarily nested and/or/nor/not +
-elemmatch), outputs are constants or [`@rfjs/data-expr`](../data-expr) `"="` expressions
+DMN-style decision table composed from the @orelvo stack: each rule's condition is a
+[`@orelvo/filter-builder`](../filter-builder) tree (arbitrarily nested and/or/nor/not +
+elemmatch), outputs are constants or [`@orelvo/data-expr`](../data-expr) `"="` expressions
 evaluated against the context, with `first` / `collect` hit policies and optional
 `defaultOutputs`.
 
 ## Usage
 
 ```ts
-import { evaluateTable, type DecisionTable } from '@rfjs/decision-table';
+import { evaluateTable, type DecisionTable } from '@orelvo/decision-table';
 
 const table: DecisionTable = {
   version: 1,

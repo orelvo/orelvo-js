@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decisionTableSchema, evaluateTable } from "@rfjs/decision-table";
+import { decisionTableSchema, evaluateTable } from "@orelvo/decision-table";
 
 import { sampleTable, sampleBatch } from "./sample";
 

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { ENGINE_IDS, getEngine } from "@rfjs/filter-builder";
-import type { FieldKind } from "@rfjs/filter-builder";
+import { ENGINE_IDS, getEngine } from "@orelvo/filter-builder";
+import type { FieldKind } from "@orelvo/filter-builder";
 import { OPERATOR_KEYS } from "./operators";
 
 // Drift guard: every operator any engine can surface for any field shape must be

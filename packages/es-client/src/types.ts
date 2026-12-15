@@ -1,4 +1,4 @@
-import type { EsSearchBody } from '@rfjs/es-query';
+import type { EsSearchBody } from '@orelvo/es-query';
 
 export interface EsHit<T = unknown> {
   _index: string;

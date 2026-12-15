@@ -7,8 +7,8 @@ import { messages } from "./messages";
 const mockRun = vi.fn();
 const mockCancel = vi.fn();
 
-vi.mock("@rfjs/ai-assist-ui", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@rfjs/ai-assist-ui")>()),
+vi.mock("@orelvo/ai-assist-ui", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@orelvo/ai-assist-ui")>()),
   useAiAssist: () => ({
     ready: true,
     loading: false,

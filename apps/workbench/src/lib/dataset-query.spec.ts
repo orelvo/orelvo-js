@@ -1,4 +1,4 @@
-import { addCondition, emptyGroup, updateNode } from "@rfjs/filter-builder";
+import { addCondition, emptyGroup, updateNode } from "@orelvo/filter-builder";
 import { describe, expect, it } from "vitest";
 
 import { buildQueryBody } from "./dataset-query";

@@ -1,11 +1,11 @@
-import { createDb } from '@rfjs/db';
+import { createDb } from '@orelvo/db';
 import {
   makeDatasetRepository,
   makeListDatasets,
   makeGetDataset,
   makeCreateDataset,
   makeQueryDatasets,
-} from '@rfjs/core';
+} from '@orelvo/core';
 import { configs } from '@/configs';
 
 const { db, pool } = createDb(configs.databaseUrl);

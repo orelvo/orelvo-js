@@ -2,10 +2,10 @@
 
 import * as React from "react";
 
-import { tableConfigToResourceMeta } from "@rfjs/table-builder";
-import type { TableConfig } from "@rfjs/table-builder";
-import type { RequestMeta, ResponseMeta } from "@rfjs/data-schema";
-import { Button } from "@rfjs/web-ui/components/button";
+import { tableConfigToResourceMeta } from "@orelvo/table-builder";
+import type { TableConfig } from "@orelvo/table-builder";
+import type { RequestMeta, ResponseMeta } from "@orelvo/data-schema";
+import { Button } from "@orelvo/web-ui/components/button";
 import { SectionCard } from "@/components/shared/section-card";
 
 export interface MetadataPanelLabels {

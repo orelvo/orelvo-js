@@ -2,8 +2,8 @@
 
 import { Menu, PanelLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@rfjs/web-ui/components/button";
-import { ThemeToggle } from "@rfjs/web-ui/components/theme-toggle";
+import { Button } from "@orelvo/web-ui/components/button";
+import { ThemeToggle } from "@orelvo/web-ui/components/theme-toggle";
 
 import { useSidebarStore } from "@/stores/sidebar-store";
 
@@ -44,7 +44,7 @@ export function ShellTopbar() {
         <LocaleSwitcher />
         <ThemeToggle />
         <Button asChild variant="ghost" size="sm">
-          <a href="https://github.com/royfw/rfjs" target="_blank" rel="noreferrer">
+          <a href="https://github.com/orelvo/orelvo-js" target="_blank" rel="noreferrer">
             {tCommon("github")}
           </a>
         </Button>

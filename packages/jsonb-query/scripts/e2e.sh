@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# One-shot local E2E for @rfjs/jsonb-query: ensure the PG 11.16 + 16 docker
+# One-shot local E2E for @orelvo/jsonb-query: ensure the PG 11.16 + 16 docker
 # containers exist, wait for readiness, then run the vitest e2e suite.
 #
 # Usage:
-#   pnpm -F @rfjs/jsonb-query test:e2e          # start (if needed) + run
-#   pnpm -F @rfjs/jsonb-query test:e2e:down     # remove the containers
+#   pnpm -F @orelvo/jsonb-query test:e2e          # start (if needed) + run
+#   pnpm -F @orelvo/jsonb-query test:e2e:down     # remove the containers
 #
 # CI equivalent: .github/workflows/ci-e2e-jsonb-query.yml (service containers).
 set -euo pipefail

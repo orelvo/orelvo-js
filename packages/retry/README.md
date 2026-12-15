@@ -1,11 +1,11 @@
-# @rfjs/retry
+# @orelvo/retry
 
 Retry helper with configurable delay and max attempts.
 
 ## Installation
 
 ```bash
-npm install @rfjs/retry
+npm install @orelvo/retry
 ```
 
 ## Usage
@@ -15,7 +15,7 @@ npm install @rfjs/retry
 Retry an async or sync function on failure.
 
 ```typescript
-import { retry } from '@rfjs/retry';
+import { retry } from '@orelvo/retry';
 
 async function fetchData() {
   // may throw
@@ -30,7 +30,7 @@ const result = await retry(fetchData, 100, 5);
 Create a bound retry instance from a helper class.
 
 ```typescript
-import { RetryHelper } from '@rfjs/retry';
+import { RetryHelper } from '@orelvo/retry';
 
 const helper = new RetryHelper();
 const retryFn = helper.createRetry();
@@ -42,7 +42,7 @@ const result = await retryFn(fetchData, 200, 3);
 Pause execution for a specified number of milliseconds.
 
 ```typescript
-import { delay } from '@rfjs/retry';
+import { delay } from '@orelvo/retry';
 
 await delay(1000); // wait 1 second
 ```

@@ -1,4 +1,4 @@
-import { buildJsonbQuery, type JsonbFilterGroup } from "@rfjs/jsonb-query";
+import { buildJsonbQuery, type JsonbFilterGroup } from "@orelvo/jsonb-query";
 
 import type { FilterGroupLike } from "../compile";
 import { arityOf } from "./arity";

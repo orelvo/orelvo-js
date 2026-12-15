@@ -1,11 +1,11 @@
-# @rfjs/data-filter
+# @orelvo/data-filter
 
 In-memory data filtering with computed `=` expression slots, alias substitution, and filter mapping.
 
 ## Installation
 
 ```bash
-npm install @rfjs/data-filter
+npm install @orelvo/data-filter
 ```
 
 ## Usage
@@ -17,7 +17,7 @@ npm install @rfjs/data-filter
 Check if a single data object matches a filter query. Returns `boolean`.
 
 ```typescript
-import { matchQuery } from '@rfjs/data-filter';
+import { matchQuery } from '@orelvo/data-filter';
 
 const filter = {
   logic: 'and',
@@ -35,7 +35,7 @@ matchQuery({ name: 'Alice', age: 25 }, filter); // true
 Filter an array of objects against multiple filter queries.
 
 ```typescript
-import { matchQueryArray } from '@rfjs/data-filter';
+import { matchQueryArray } from '@orelvo/data-filter';
 
 const results = matchQueryArray(items, [filter]);
 ```
@@ -47,7 +47,7 @@ const results = matchQueryArray(items, [filter]);
 Filter and map data using alias substitution. Supports dynamic field resolution via `${field.path}` (or `$field.path`) placeholders, resolved against the source data.
 
 ```typescript
-import { matchAndMap } from '@rfjs/data-filter';
+import { matchAndMap } from '@orelvo/data-filter';
 
 const results = matchAndMap<T>(
   items,
@@ -67,7 +67,7 @@ supported and throw** — use `dataType: 'array'` / `elemmatch`, or an `=`
 expression instead.
 
 ```typescript
-import { resolvePath } from '@rfjs/data-filter';
+import { resolvePath } from '@orelvo/data-filter';
 
 resolvePath(data, 'a.b.c');
 resolvePath(data, 'users[0].name');
@@ -135,7 +135,7 @@ condition against the engine's own tables instead of hand-rolling a copy that
 drifts:
 
 ```typescript
-import { validateCondition, validateMatchQuery, supportedOperators } from '@rfjs/data-filter';
+import { validateCondition, validateMatchQuery, supportedOperators } from '@orelvo/data-filter';
 
 validateCondition({ field: 'x', dataType: 'wat', operator: 'eq', value: 1 });
 // { ok: false, issues: [{ code: 'unsupportedDataType',
@@ -164,7 +164,7 @@ engine then rejects. The lists are `Object.keys` of presence maps typed against
 `never`-exhaustive dispatch switch) fails to compile until it is listed.
 
 Scope: **vocabulary only**. It does not check the tree's shape (use
-`parseFilterGroup` from [`@rfjs/filter-builder`](../filter-builder)) nor whether
+`parseFilterGroup` from [`@orelvo/filter-builder`](../filter-builder)) nor whether
 `value` suits the operator (`range` wanting exactly two values is still a
 runtime throw).
 
@@ -238,11 +238,11 @@ and JSONB engines.
 
 A condition `field`/`value` — or a `matchAndMap` mapping `value` — that starts
 with `=` is a computed [JSONata](https://jsonata.org) expression, powered by
-[`@rfjs/data-expr`](../data-expr) (safe: no `eval`; DoS guards on by default).
+[`@orelvo/data-expr`](../data-expr) (safe: no `eval`; DoS guards on by default).
 Expressions require the **async** APIs; the sync APIs throw on `=`-slots.
 
 ```typescript
-import { compileMatchQuery, matchQueryAsync, matchAndMapAsync } from '@rfjs/data-filter';
+import { compileMatchQuery, matchQueryAsync, matchAndMapAsync } from '@orelvo/data-filter';
 
 // compile once, run per row
 const matches = compileMatchQuery({
@@ -268,7 +268,7 @@ Notes: inside an `=` expression use JSONata paths (not `${}` aliases); an
 `undefined` result is a no-match (pass `onUndefined`/`strict` via the options
 to observe or throw); `=` inside `elemmatch` sub-filters is not supported; a
 literal value that must start with `=` can be written as `"='=foo'"`. See the
-`@rfjs/data-expr` README for the JSONPath → JSONata mapping table.
+`@orelvo/data-expr` README for the JSONPath → JSONata mapping table.
 
 ## Types
 

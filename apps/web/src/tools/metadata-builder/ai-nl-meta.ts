@@ -1,5 +1,5 @@
-import { parseDataResourceMeta } from "@rfjs/data-schema";
-import type { DataResourceMeta } from "@rfjs/data-schema";
+import { parseDataResourceMeta } from "@orelvo/data-schema";
+import type { DataResourceMeta } from "@orelvo/data-schema";
 
 /**
  * NL→DataResourceMeta(design spec §2)。generate 附上目前 meta:「調整」型請求基於現況、

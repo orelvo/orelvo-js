@@ -1,7 +1,7 @@
 "use client";
 
-import { CopyButton } from "@rfjs/web-ui/components/copy-button";
-import { Textarea } from "@rfjs/web-ui/components/textarea";
+import { CopyButton } from "@orelvo/web-ui/components/copy-button";
+import { Textarea } from "@orelvo/web-ui/components/textarea";
 
 export interface CanonicalEditorLabels {
   canonicalHint: string;

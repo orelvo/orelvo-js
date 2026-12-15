@@ -1,4 +1,4 @@
-import { matchQuery, type FilterMatchQuery, type ObjectData } from "@rfjs/data-filter";
+import { matchQuery, type FilterMatchQuery, type ObjectData } from "@orelvo/data-filter";
 
 import { treeToFilterGroup, type FilterConditionLike, type FilterGroupLike } from "./compile";
 import { DATA_FILTER_OPS } from "./engines/data-filter";

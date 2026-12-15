@@ -1,11 +1,11 @@
-# @rfjs/jwt
+# @orelvo/jwt
 
 JWT（JSON Web Token）簽署、驗證、解碼工具。
 
 ## 安裝
 
 ```bash
-npm install @rfjs/jwt
+npm install @orelvo/jwt
 ```
 
 ## 使用方式
@@ -15,7 +15,7 @@ npm install @rfjs/jwt
 使用金鑰與預設簽署選項建立 JWT 實例。
 
 ```typescript
-import { Jwt } from '@rfjs/jwt';
+import { Jwt } from '@orelvo/jwt';
 
 const jwt = Jwt.initial('my-secret-key', { expiresIn: 3600 });
 ```

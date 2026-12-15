@@ -1,4 +1,4 @@
-import type { LogicOp } from "@rfjs/filter-builder";
+import type { LogicOp } from "@orelvo/filter-builder";
 
 const LOGIC: Record<LogicOp, string> = {
   and: "text-signal",

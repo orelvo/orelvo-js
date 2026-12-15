@@ -4,15 +4,15 @@ import * as React from "react";
 import { ZoomIn, ZoomOut, Maximize, RotateCcw, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { BpmnViewer, useBpmnViewer } from "@rfjs/bpmn-ui";
-import { Button } from "@rfjs/web-ui/components/button";
+import { BpmnViewer, useBpmnViewer } from "@orelvo/bpmn-ui";
+import { Button } from "@orelvo/web-ui/components/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@rfjs/web-ui/components/select";
+} from "@orelvo/web-ui/components/select";
 
 import { ToolEyebrow } from "@/components/shared/tool-eyebrow";
 import { ToolIntro } from "@/components/shared/tool-intro";

@@ -9,7 +9,7 @@ import {
   loadAiSettings,
   subscribeAiSettings,
   type CompleteRequest,
-} from "@rfjs/ai-assist";
+} from "@orelvo/ai-assist";
 
 export interface UseAiAssist {
   ready: boolean;

@@ -2,7 +2,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ProtocolPanel } from "./protocol-panel";
-import type { RequestMeta, ResponseMeta } from "@rfjs/data-schema";
+import type { RequestMeta, ResponseMeta } from "@orelvo/data-schema";
 
 const LABELS = {
   enabled: "declare protocol", endpoint: "endpoint", method: "method", pagination: "pagination",

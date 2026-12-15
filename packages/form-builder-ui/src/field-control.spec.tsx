@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { FieldControl, dateToISO, isoToDate } from './field-control';
-import type { FieldConfig, DataSource, DataSourceFetcher } from '@rfjs/form-builder';
+import type { FieldConfig, DataSource, DataSourceFetcher } from '@orelvo/form-builder';
 
 // jsdom shims for Radix UI components
 beforeAll(() => {

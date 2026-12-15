@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 
-import type { ButtonAction } from "@rfjs/form-builder";
+import type { ButtonAction } from "@orelvo/form-builder";
 import type { Card } from "../model";
 import { INPUT_CLS } from "./constants";
 

@@ -1,5 +1,5 @@
 {
-  "name": "@rfjs/sql-filter",
+  "name": "@orelvo/sql-filter",
   "version": "0.1.0",
   "description": "Generic boolean filter-group to SQL builder with pluggable leaf renderers (built-in column leaf)",
   "main": "dist/index.js",
@@ -40,11 +40,11 @@
   "license": "ISC",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/royfw/rfjs.git",
+    "url": "git+https://github.com/orelvo/orelvo-js.git",
     "directory": "packages/sql-filter"
   },
-  "bugs": "https://github.com/royfw/rfjs/issues",
-  "homepage": "https://github.com/royfw/rfjs/tree/main/packages/sql-filter#readme",
+  "bugs": "https://github.com/orelvo/orelvo-js/issues",
+  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/sql-filter#readme",
   "files": [
     "dist",
     "README.md"

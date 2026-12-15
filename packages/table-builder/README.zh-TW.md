@@ -1,29 +1,29 @@
-# @rfjs/table-builder
+# @orelvo/table-builder
 
 > English → [README.md](./README.md)
 
-建立在 [@rfjs/data-schema](../data-schema) 之上的**設定驅動、唯讀的資料表格引擎**。
+建立在 [@orelvo/data-schema](../data-schema) 之上的**設定驅動、唯讀的資料表格引擎**。
 它把資源的欄位中繼資料編譯成可編輯的 `TableConfig`(欄位、分頁、預設排序),並提供
 用於前端排序、儲存格格式化、頁碼計算的純函式。它本身不做任何渲染 ——
-[@rfjs/table-builder-ui](../table-builder-ui) 才是消費 `TableConfig` 並把它畫出來的 React 層。
+[@orelvo/table-builder-ui](../table-builder-ui) 才是消費 `TableConfig` 並把它畫出來的 React 層。
 
 ---
 
 ## 安裝
 
 ```bash
-npm i @rfjs/table-builder
+npm i @orelvo/table-builder
 ```
 
-`@rfjs/data-schema` 是相依套件 —— 它的核心型別(`ScalarType`、`LocalizedLabel`、
+`@orelvo/data-schema` 是相依套件 —— 它的核心型別(`ScalarType`、`LocalizedLabel`、
 `DataResourceMeta` 等)以及 `resolveLabel`/`getByPath` 都會從本套件的根重新匯出,
-因此大多數消費者不需要直接 import `@rfjs/data-schema`。
+因此大多數消費者不需要直接 import `@orelvo/data-schema`。
 
 ## 快速開始
 
 ```ts
-import { deriveTableConfig, sortRows, formatCell, pageCount, pageToOffset } from '@rfjs/table-builder';
-import type { DataResourceMeta } from '@rfjs/data-schema';
+import { deriveTableConfig, sortRows, formatCell, pageCount, pageToOffset } from '@orelvo/table-builder';
+import type { DataResourceMeta } from '@orelvo/data-schema';
 
 const meta: DataResourceMeta = {
   fields: [
@@ -72,12 +72,12 @@ const offset = pageToOffset(3, config.pagination.pageSize); // → 20(第 3 頁,
 來自儲存層或使用者輸入的設定(例如已儲存的表格版面)應該經過解析,而不是直接信任:
 
 ```ts
-import { parseTableConfig } from '@rfjs/table-builder';
+import { parseTableConfig } from '@orelvo/table-builder';
 
 const config = parseTableConfig(rawJson); // 形狀或 format 不符時拋出 ZodError
 ```
 
-與 `@rfjs/data-schema` 的 `dataFieldMetaSchema` 相同的 `format` ↔ `dataType` 交叉檢查
+與 `@orelvo/data-schema` 的 `dataFieldMetaSchema` 相同的 `format` ↔ `dataType` 交叉檢查
 (例如 `'percent'` 只在 `dataType: 'numeric'` 時合法)。
 
 ## API
@@ -103,11 +103,11 @@ const config = parseTableConfig(rawJson); // 形狀或 format 不符時拋出 Zo
 | `tableColumnConfigSchema` | 單一欄位;交叉檢查 `format` 與 `dataType` |
 | `tablePaginationConfigSchema`、`tableDefaultSortSchema` | 分頁 / 預設排序子形狀 |
 
-### 從 `@rfjs/data-schema` 重新匯出
+### 從 `@orelvo/data-schema` 重新匯出
 
 `resolveLabel`、`getByPath`,以及型別 `ScalarType`、`LocalizedLabel`、`FieldFormat`、
 `FieldOption`、`DataResourceMeta`、`DataFieldMeta`、`SortState` —— 讓 `table-builder` 的
-消費者不需要為了這些直接相依 `@rfjs/data-schema`。
+消費者不需要為了這些直接相依 `@orelvo/data-schema`。
 
 ### `TableConfig` / `TableColumnConfig`
 
@@ -132,26 +132,26 @@ interface TableConfig {
 }
 ```
 
-`TableConfig`/`TableColumnConfig` 是**凍結命名**:[@rfjs/form-builder](../form-builder)
+`TableConfig`/`TableColumnConfig` 是**凍結命名**:[@orelvo/form-builder](../form-builder)
 的 result item 將會內嵌 `{ mode: 'table', table: TableConfig }`,所以這些型別是共享契約,
 不是本套件的實作細節。
 
 ## 家族關係
 
 ```
- @rfjs/data-schema
+ @orelvo/data-schema
  欄位 / 請求 / 回應中繼資料契約
               ▼
- @rfjs/table-builder                 ← 你在這裡
+ @orelvo/table-builder                 ← 你在這裡
  deriveTableConfig(meta) → TableConfig,
  並提供 sortRows / formatCell / paginate 等純函式
               ▼
- @rfjs/table-builder-ui              @rfjs/form-builder(result item)
+ @orelvo/table-builder-ui              @orelvo/form-builder(result item)
  TableConfig 的 React 渲染器            mode: 'table' 內嵌一個 TableConfig
 ```
 
 本套件是**邏輯層**:沒有 React、也不做渲染。如果你需要在頁面上畫出實際的 `<table>`,
-請安裝 `@rfjs/table-builder-ui`,把本套件產出的 `TableConfig` 交給它 ——
+請安裝 `@orelvo/table-builder-ui`,把本套件產出的 `TableConfig` 交給它 ——
 不要在原始 config 上自行重新實作渲染邏輯。
 
 ## 授權

@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@rfjs/web-ui/components/button";
-import { Textarea } from "@rfjs/web-ui/components/textarea";
+import { Button } from "@orelvo/web-ui/components/button";
+import { Textarea } from "@orelvo/web-ui/components/textarea";
 import { Upload } from "lucide-react";
 import type { CSSProperties } from "react";
 

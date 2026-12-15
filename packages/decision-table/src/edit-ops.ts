@@ -1,4 +1,4 @@
-import { emptyGroup } from '@rfjs/filter-builder';
+import { emptyGroup } from '@orelvo/filter-builder';
 
 import type { DecisionRule, DecisionTable } from './types';
 

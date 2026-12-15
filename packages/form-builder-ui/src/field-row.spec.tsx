@@ -40,7 +40,7 @@ import {
   setDataSourceField,
   type SiblingField,
 } from './field-row';
-import type { FieldConfig, ConditionalRule, DataSource } from '@rfjs/form-builder';
+import type { FieldConfig, ConditionalRule, DataSource } from '@orelvo/form-builder';
 
 function renderRow(field: FieldConfig, onUpdate = vi.fn(), onRemove = vi.fn()) {
   render(

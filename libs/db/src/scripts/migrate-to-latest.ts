@@ -1,8 +1,8 @@
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { createDbByClient } from '@/db';
-import { checkAndCreateDB, checkAndCreateSchema } from '@rfjs/pg-toolkit/admin';
+import { checkAndCreateDB, checkAndCreateSchema } from '@orelvo/pg-toolkit/admin';
 import { SCHEMA } from '@/consts';
-import { getConnectionStringInfo } from '@rfjs/pg-toolkit';
+import { getConnectionStringInfo } from '@orelvo/pg-toolkit';
 import { MigrateToLatestParams } from '@/type';
 
 export async function migrateToLatest(params: MigrateToLatestParams): Promise<void> {

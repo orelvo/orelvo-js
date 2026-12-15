@@ -1,8 +1,8 @@
-# @rfjs/es-client
+# @orelvo/es-client
 
 > [English](./README.md) · [繁體中文](./README.zh-TW.md)
 
-A **client-agnostic execution layer** over [`@rfjs/es-query`](../es-query). It never imports
+A **client-agnostic execution layer** over [`@orelvo/es-query`](../es-query). It never imports
 a concrete Elasticsearch / OpenSearch client — instead you wrap your own client into a
 `SearchTransport`, and the package builds `search` / `count` / `msearch`, deep pagination
 (`search_after` + Point-In-Time), and generic highlight helpers on top of it.
@@ -12,7 +12,7 @@ Works with **Elasticsearch (8.x / 9.x)** and **OpenSearch (2.x / 3.x)**.
 ## Install
 
 ```bash
-pnpm add @rfjs/es-client @rfjs/es-query
+pnpm add @orelvo/es-client @orelvo/es-query
 # bring your own client, e.g. @elastic/elasticsearch or @opensearch-project/opensearch
 ```
 
@@ -20,14 +20,14 @@ pnpm add @rfjs/es-client @rfjs/es-query
 
 ```ts
 import { Client } from '@elastic/elasticsearch';
-import { fromElasticClient } from '@rfjs/es-client';
+import { fromElasticClient } from '@orelvo/es-client';
 
 const transport = fromElasticClient(new Client({ node: 'http://localhost:9200' }));
 ```
 
 ```ts
 import { Client } from '@opensearch-project/opensearch';
-import { fromOpenSearchClient } from '@rfjs/es-client';
+import { fromOpenSearchClient } from '@orelvo/es-client';
 
 const transport = fromOpenSearchClient(new Client({ node: 'http://localhost:9200' }));
 ```
@@ -38,11 +38,11 @@ directly; OpenSearch returns `{ body }`) and their Point-In-Time APIs.
 
 ## Search / count / msearch
 
-Pair with `buildSearchBody` from `@rfjs/es-query`:
+Pair with `buildSearchBody` from `@orelvo/es-query`:
 
 ```ts
-import { buildSearchBody } from '@rfjs/es-query';
-import { search } from '@rfjs/es-client';
+import { buildSearchBody } from '@orelvo/es-query';
+import { search } from '@orelvo/es-client';
 
 const body = buildSearchBody(
   { logic: 'and', filters: [{ field: 'status', condition: 'eq', value: 'open' }] },
@@ -62,7 +62,7 @@ one result per request.
 `sort` so each hit carries `sort` values for the cursor.
 
 ```ts
-import { paginateAll } from '@rfjs/es-client';
+import { paginateAll } from '@orelvo/es-client';
 
 for await (const batch of paginateAll<{ id: string }>(transport, {
   index: 'tickets',
@@ -76,7 +76,7 @@ for await (const batch of paginateAll<{ id: string }>(transport, {
 ## Highlight
 
 ```ts
-import { buildHighlight, parseHighlight } from '@rfjs/es-client';
+import { buildHighlight, parseHighlight } from '@orelvo/es-client';
 
 const body = { query: { match: { body: 'refund' } }, ...buildHighlight({ fields: ['body'] }) };
 const { hits } = await search(transport, { index: 'tickets', body });

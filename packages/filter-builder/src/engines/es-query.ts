@@ -3,8 +3,8 @@ import {
   type EsConditionType,
   type EsFieldCondition,
   type EsFilterMetadata,
-} from "@rfjs/es-query";
-import type { DataType, ValueType } from "@rfjs/data-transform";
+} from "@orelvo/es-query";
+import type { DataType, ValueType } from "@orelvo/data-transform";
 
 import type { FilterConditionLike, FilterGroupLike } from "../compile";
 import { arityOf } from "./arity";

@@ -1,7 +1,7 @@
-import { buildFilterGroup, makeColumnLeafRenderer, ParamBuilder } from '@rfjs/sql-filter';
-import type { ColumnCondition } from '@rfjs/sql-filter';
-import { buildJsonbQuery } from '@rfjs/jsonb-query';
-import type { JsonbCondition } from '@rfjs/jsonb-query';
+import { buildFilterGroup, makeColumnLeafRenderer, ParamBuilder } from '@orelvo/sql-filter';
+import type { ColumnCondition } from '@orelvo/sql-filter';
+import { buildJsonbQuery } from '@orelvo/jsonb-query';
+import type { JsonbCondition } from '@orelvo/jsonb-query';
 import { PgFilterError } from './errors';
 import type { PgFilterConfig, PgFilterGroup, PgLeaf } from './types';
 

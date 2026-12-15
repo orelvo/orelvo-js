@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { cardsToFormConfig, formConfigToCards, cardLabel, type Card, type Group } from "./model";
-import type { FormConfig } from "@rfjs/form-builder";
+import type { FormConfig } from "@orelvo/form-builder";
 
 const groups: Group[] = [{ id: "g1", title: "Account", collapsed: false }];
 const cards: Card[] = [

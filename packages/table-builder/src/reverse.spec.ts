@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseDataResourceMeta } from '@rfjs/data-schema';
-import type { RequestMeta, ResponseMeta } from '@rfjs/data-schema';
+import { parseDataResourceMeta } from '@orelvo/data-schema';
+import type { RequestMeta, ResponseMeta } from '@orelvo/data-schema';
 import { deriveTableConfig } from './derive';
 import { tableConfigToResourceMeta } from './reverse';
 import type { TableConfig } from './types';

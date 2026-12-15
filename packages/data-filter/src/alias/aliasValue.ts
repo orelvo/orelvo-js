@@ -1,6 +1,6 @@
 import _ from 'lodash';
 import { aliasRegex } from './aliasRegex';
-import { flatten } from '@rfjs/object-utils';
+import { flatten } from '@orelvo/object-utils';
 
 export type ObjectData = { [key: string]: any };
 

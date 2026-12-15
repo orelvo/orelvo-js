@@ -1,4 +1,4 @@
-# @rfjs/flow-core
+# @orelvo/flow-core
 
 Framework-agnostic 的 **FlowDoc 契約** + 純投影 + 純**狀態機 runtime**,用於簽核／
 工作流程。它只做任何簽核流都需要、與場景無關的最小地基——**順序推進 + 決策分支 +
@@ -9,7 +9,7 @@ schema.ts       FlowDoc / FlowNode / FlowEdge —— zod 契約 + (反)序列化
 projection.ts   projectFlow —— 節點型別過濾投影,自動「縮線」接起邊
 runtime.ts      FlowState / FlowEvent / startFlow / advance / FlowError —— 引擎本體
 condition.ts    resolveCondition / resolveHandle / validateFlowConditions —— 接
-                @rfjs/data-filter:求值,以及用「同一份 copy」的詞彙表驗證
+                @orelvo/data-filter:求值,以及用「同一份 copy」的詞彙表驗證
 ```
 
 FlowDoc 契約原本住在 `apps/web` 的 `flow-builder` 工具裡;現在搬進這個套件,讓
@@ -18,7 +18,7 @@ runtime 可以消費它——該工具改成從這裡把它 import 回去。
 ## 安裝
 
 ```bash
-npm install @rfjs/flow-core
+npm install @orelvo/flow-core
 ```
 
 ## 快速開始
@@ -28,7 +28,7 @@ npm install @rfjs/flow-core
 依外部事件走一步,回傳下一個 `FlowState`。
 
 ```ts
-import { startFlow, advance, type FlowDoc } from "@rfjs/flow-core";
+import { startFlow, advance, type FlowDoc } from "@orelvo/flow-core";
 
 // 請假流:start → form → condition(yes/no)→ action → end
 // form 另有節點層級的 timeout → 一個升級用的 condition 節點
@@ -100,17 +100,17 @@ const escalated = advance(
 ### resolveCondition / resolveHandle
 
 `advance` 本身不評估任何條件——呼叫前 `event.handle` 必須已經決定好。
-`resolveCondition`／`resolveHandle`(在 `condition.ts`,依賴 `@rfjs/data-filter`)
+`resolveCondition`／`resolveHandle`(在 `condition.ts`,依賴 `@orelvo/data-filter`)
 是選配的輔助函式,給想要自動依 `context` 評估 `edge.condition` 的消費端用:
 
 ```ts
-import { resolveHandle } from "@rfjs/flow-core";
+import { resolveHandle } from "@orelvo/flow-core";
 
 const handle = await resolveHandle(doc, "cond1", { days: 5 }); // → "yes" | "no" | null
 if (handle) state = advance(doc, state, { type: "decide", handle });
 ```
 
-`edge.condition` 沿用 `@rfjs/data-filter` 的 `FilterMatchQuery` 形狀。邊依序嘗試,
+`edge.condition` 沿用 `@orelvo/data-filter` 的 `FilterMatchQuery` 形狀。邊依序嘗試,
 第一個 condition 成立的邊獲勝;沒有 `condition` 的邊視為恆真(可當
 default／fallback 分支用)。若都不成立、或該節點沒有出邊,`resolveHandle` 回傳
 `null`。
@@ -122,7 +122,7 @@ schema 裡 `edge.condition` 是 `unknown`,所以一片寫了引擎不認得的 `
 爆的時機是使用者送出的那一刻,不是作者存檔的那一刻。存檔前先驗:
 
 ```ts
-import { validateFlowConditions } from "@rfjs/flow-core";
+import { validateFlowConditions } from "@orelvo/flow-core";
 
 const result = validateFlowConditions(doc);
 if (!result.ok) return badRequest(result.issues);
@@ -134,13 +134,13 @@ flow-core 也轉出底層的 condition 詞彙:`validateCondition`、`validateMat
 `supportedOperators`、`MATCH_QUERY_DATA_TYPES`、`MATCH_QUERY_ELEMENT_TYPES`、
 `LOGICAL_OPERATORS`、`OPERATORS_BY_DATA_TYPE`、`ARRAY_OPERATORS_BY_ELEMENT`。
 
-**請從這裡 import,不要直接從 `@rfjs/data-filter` 拿。** `resolveCondition` 是用
-**flow-core 依賴樹裡**那份 `@rfjs/data-filter` 求值的。消費端若另外自己依賴
-`@rfjs/data-filter`,可能解析到另一份(pnpm 完全可以同時裝兩份),於是驗證用的詞彙表
+**請從這裡 import,不要直接從 `@orelvo/data-filter` 拿。** `resolveCondition` 是用
+**flow-core 依賴樹裡**那份 `@orelvo/data-filter` 求值的。消費端若另外自己依賴
+`@orelvo/data-filter`,可能解析到另一份(pnpm 完全可以同時裝兩份),於是驗證用的詞彙表
 和求值用的引擎分家。從 flow-core 拿,物理上就不會發生。
 
 範圍:只驗詞彙。樹的**形狀**是
-[`@rfjs/filter-builder`](../filter-builder) 的 `parseFilterGroup`;運算子與值的搭配
+[`@orelvo/filter-builder`](../filter-builder) 的 `parseFilterGroup`;運算子與值的搭配
 (`range` 需要兩個值)仍是執行期例外。
 
 ## 契約
@@ -203,6 +203,6 @@ flow-core 也轉出底層的 condition 詞彙:`validateCondition`、`validateMat
 
 ## 相關套件
 
-- **[@rfjs/data-filter](../data-filter)** — 支撐 `resolveCondition`／
+- **[@orelvo/data-filter](../data-filter)** — 支撐 `resolveCondition`／
   `resolveHandle` 對 `context` 評估 `edge.condition`。
 - `apps/web` 的 `flow-builder` 工具 —— 產出這個 runtime 所執行 `FlowDoc` 的視覺化編輯器。

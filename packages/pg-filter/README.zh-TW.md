@@ -1,23 +1,23 @@
-# @rfjs/pg-filter
+# @orelvo/pg-filter
 
 > English → [README.md](./README.md)
 
-統一的 PostgreSQL 篩選建構器:**同一棵篩選樹同時混用純 SQL 欄位與 JSONB 路徑**,編譯成單一參數化的 `WHERE` / `ORDER BY`(外加 `LIMIT` / `OFFSET`)。它組合了 [@rfjs/sql-filter](../sql-filter)(欄位端)與 [@rfjs/jsonb-query](../jsonb-query)(JSONB 端)—— 每個 leaf 自己宣告 `target`,`buildPgFilter` 把整棵樹一起渲染。
+統一的 PostgreSQL 篩選建構器:**同一棵篩選樹同時混用純 SQL 欄位與 JSONB 路徑**,編譯成單一參數化的 `WHERE` / `ORDER BY`(外加 `LIMIT` / `OFFSET`)。它組合了 [@orelvo/sql-filter](../sql-filter)(欄位端)與 [@orelvo/jsonb-query](../jsonb-query)(JSONB 端)—— 每個 leaf 自己宣告 `target`,`buildPgFilter` 把整棵樹一起渲染。
 
 ---
 
 ## 安裝
 
 ```bash
-npm i @rfjs/pg-filter
+npm i @orelvo/pg-filter
 ```
 
 ## 運作方式
 
 ```
  一棵 PgFilterGroup(and/or/nor/not,可巢狀)
- ├─ { target: 'column', column, operator, value }   ──▶ @rfjs/sql-filter  →  "name" LIKE …
- └─ { target: 'jsonb',  field,  operator, value }    ──▶ @rfjs/jsonb-query →  ("data" #>> …)::numeric > …
+ ├─ { target: 'column', column, operator, value }   ──▶ @orelvo/sql-filter  →  "name" LIKE …
+ └─ { target: 'jsonb',  field,  operator, value }    ──▶ @orelvo/jsonb-query →  ("data" #>> …)::numeric > …
                          │
                          ▼
         buildPgFilter(config, input)  ──▶  { where, orderBy, limit, offset, values, countValues }
@@ -28,7 +28,7 @@ npm i @rfjs/pg-filter
 ## 用法
 
 ```ts
-import { buildPgFilter, type PgFilterConfig } from "@rfjs/pg-filter";
+import { buildPgFilter, type PgFilterConfig } from "@orelvo/pg-filter";
 
 const config: PgFilterConfig = {
   columns: { name: { column: "name", type: "text" } },
@@ -98,10 +98,10 @@ type PgSort = { target: "column"; column: string; direction?: "asc"|"desc"; null
 
 `pg-filter` **不自己定義** operator —— 每個 leaf 用它 target 引擎的集合:
 
-- `target: 'column'` → [@rfjs/sql-filter](../sql-filter#column-operator-與型別) 的**純量欄位** operator(`eq`/`neq`/`contains`/`startswith`/`endswith`/不分大小寫的 `iX` 家族/`gt`/`gte`/`lt`/`lte`/`isnull`/`isnotnull`,對支援的型別還有 `terms`(`= ANY`)與 `range`(`BETWEEN`)—— 詳見 sql-filter 的每型別對照表)。
-- `target: 'jsonb'` → [@rfjs/jsonb-query](../jsonb-query) 的完整集合(`terms`、`range`、`containsall`、不分大小寫版本、`haskey…`、`elemmatch` 等)。
+- `target: 'column'` → [@orelvo/sql-filter](../sql-filter#column-operator-與型別) 的**純量欄位** operator(`eq`/`neq`/`contains`/`startswith`/`endswith`/不分大小寫的 `iX` 家族/`gt`/`gte`/`lt`/`lte`/`isnull`/`isnotnull`,對支援的型別還有 `terms`(`= ANY`)與 `range`(`BETWEEN`)—— 詳見 sql-filter 的每型別對照表)。
+- `target: 'jsonb'` → [@orelvo/jsonb-query](../jsonb-query) 的完整集合(`terms`、`range`、`containsall`、不分大小寫版本、`haskey…`、`elemmatch` 等)。
 
-跨引擎矩陣見 [@rfjs/filter-builder](../filter-builder#operator-矩陣)。
+跨引擎矩陣見 [@orelvo/filter-builder](../filter-builder#operator-矩陣)。
 
 ## 公開 API
 
@@ -112,6 +112,6 @@ type PgSort = { target: "column"; column: string; direction?: "asc"|"desc"; null
 
 ## 相關套件
 
-- **[@rfjs/sql-filter](../sql-filter)** — 欄位引擎。
-- **[@rfjs/jsonb-query](../jsonb-query)** — JSONB 引擎。
-- **[@rfjs/filter-builder](../filter-builder)** — 可編輯的標準樹,編譯到本套件(`treeToPgFilterGroup` + `pg-filter` 引擎)。
+- **[@orelvo/sql-filter](../sql-filter)** — 欄位引擎。
+- **[@orelvo/jsonb-query](../jsonb-query)** — JSONB 引擎。
+- **[@orelvo/filter-builder](../filter-builder)** — 可編輯的標準樹,編譯到本套件(`treeToPgFilterGroup` + `pg-filter` 引擎)。

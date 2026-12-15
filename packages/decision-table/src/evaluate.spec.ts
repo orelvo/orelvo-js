@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { evaluateTable, DecisionTableError } from './evaluate';
 import type { DecisionTable } from './types';
-import type { BuilderGroup } from '@rfjs/filter-builder';
+import type { BuilderGroup } from '@orelvo/filter-builder';
 
 const cond = (id: string, field: string, operator: string, value: unknown, dataType = 'numeric'): BuilderGroup => ({
   kind: 'group',

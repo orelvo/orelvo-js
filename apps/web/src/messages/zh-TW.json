@@ -10,12 +10,12 @@
     "browseTools": "瀏覽工具",
     "startHere": "從這裡開始",
     "packagesHeading": "套件",
-    "packagesSubtitle": "@rfjs/* 工具組 —— 每個都是一個資料動作。",
+    "packagesSubtitle": "@orelvo/* 工具組 —— 每個都是一個資料動作。",
     "viewAll": "查看全部 →"
   },
   "Features": {
     "showcaseTitle": "套件展示",
-    "showcaseBody": "每個工具都是某個 @rfjs/* 套件的即時示範。",
+    "showcaseBody": "每個工具都是某個 @orelvo/* 套件的即時示範。",
     "toolsTitle": "資料工具",
     "toolsBody": "壓平、轉型、解碼 —— 全在瀏覽器完成。",
     "templatesTitle": "範本",
@@ -23,9 +23,9 @@
   },
   "Pages": {
     "packagesTitle": "套件",
-    "packagesDescription": "@rfjs/* 工具組。",
+    "packagesDescription": "@orelvo/* 工具組。",
     "toolsTitle": "工具",
-    "toolsDescription": "開發者資料工具,每個都由某個 @rfjs/* 套件驅動。",
+    "toolsDescription": "開發者資料工具,每個都由某個 @orelvo/* 套件驅動。",
     "templatesTitle": "範本",
     "templatesDescription": "start-ts-by 專案範本。",
     "templatesBody": "範本藝廊(資料源自 templates/registry.json)會在後續階段推出。"

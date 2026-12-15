@@ -1,17 +1,17 @@
-# @rfjs/jsonb-query
+# @orelvo/jsonb-query
 
 參數化 PostgreSQL JSONB 查詢建構器。將過濾條件樹轉換為安全的參數化 `WHERE` 表達式（node-postgres `$1, $2` 佔位符）。
 
 ## 安裝
 
 ```bash
-npm install @rfjs/jsonb-query
+npm install @orelvo/jsonb-query
 ```
 
 ## 使用方式
 
 ```typescript
-import { buildJsonbQuery } from '@rfjs/jsonb-query';
+import { buildJsonbQuery } from '@orelvo/jsonb-query';
 
 const { where, values } = buildJsonbQuery('data', {
   logic: 'and',
@@ -59,7 +59,7 @@ await client.query(`SELECT * FROM t WHERE org_id = $1 AND ${where}`, [orgId, ...
 查詢層不接受 `$N`——改用 `buildNamedJsonbQuery`：
 
 ```typescript
-import { buildNamedJsonbQuery } from '@rfjs/jsonb-query';
+import { buildNamedJsonbQuery } from '@orelvo/jsonb-query';
 
 const { where, params } = buildNamedJsonbQuery('data', filter);
 // where:  '(("data" #>> :p1) = :p2)'
@@ -78,7 +78,7 @@ qb.andWhere(where, params); // TypeORM QueryBuilder / knex.whereRaw(where, param
 每個來自呼叫端輸入的問題都會丟出帶有穩定 `code` 的 `JsonbQueryError`；丟出其他型別代表內部 bug。
 
 ```typescript
-import { JsonbQueryError } from '@rfjs/jsonb-query';
+import { JsonbQueryError } from '@orelvo/jsonb-query';
 
 try {
   buildJsonbQuery('data', filter);
@@ -153,7 +153,7 @@ CREATE INDEX ON t (((data #>> '{d}') COLLATE "C"));
 沒有排序構造），所以不接受 `dialect` 選項。用 `paramOffset` 接在 `WHERE` 之後組合：
 
 ```typescript
-import { buildJsonbQuery, buildJsonbOrderBy } from '@rfjs/jsonb-query';
+import { buildJsonbQuery, buildJsonbOrderBy } from '@orelvo/jsonb-query';
 
 const { where, values } = buildJsonbQuery('data', filter);
 const ob = buildJsonbOrderBy('data', [
@@ -297,7 +297,7 @@ boolean → `eq`。
 
 ### 群組邏輯（`and` / `or` / `nor` / `not`）
 
-群組的 `logic` 與 `@rfjs/data-filter` 的 `LogicalOperator` 對齊：
+群組的 `logic` 與 `@orelvo/data-filter` 的 `LogicalOperator` 對齊：
 
 | logic | 符合條件 | SQL |
 |-------|---------|-----|
@@ -321,7 +321,7 @@ boolean → `eq`。
 ```
 
 > **SQL 三值邏輯注意事項：**對**純量**條件取反時，若欄位**缺失**會得到 SQL
-> `NULL`，該 row **不會**符合——這與 `@rfjs/data-filter` 在記憶體中對同一個
+> `NULL`，該 row **不會**符合——這與 `@orelvo/data-filter` 在記憶體中對同一個
 > `not` 的求值結果（符合）不同。若「欄位缺失」也應符合，請明確加上 `isnull`
 > 條件組合：`{ logic: 'or', filters: [{ logic: 'not', ... }, { field, dataType, operator: 'isnull' }] }`。
 > 陣列條件不受影響（空陣列 guard 讓兩種方言行為一致）。

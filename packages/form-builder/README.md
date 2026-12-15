@@ -1,15 +1,15 @@
-# @rfjs/form-builder
+# @orelvo/form-builder
 
 Framework-agnostic **config-driven form model**: declare a `FormConfig` (an array of typed field descriptors), and `configToZod` derives the matching Zod v4 validation schema — required/optional semantics, enum constraints, and correct coercion — ready to drop into any form library (`react-hook-form`, plain `safeParse`, etc.).
 
-This package contains no UI. For a ready-made React editor, see [`@rfjs/form-builder-ui`](../form-builder-ui).
+This package contains no UI. For a ready-made React editor, see [`@orelvo/form-builder-ui`](../form-builder-ui).
 
 ---
 
 ## Install
 
 ```bash
-npm i @rfjs/form-builder
+npm i @orelvo/form-builder
 ```
 
 ---
@@ -17,8 +17,8 @@ npm i @rfjs/form-builder
 ## Usage
 
 ```ts
-import { configToZod } from '@rfjs/form-builder';
-import type { FormConfig } from '@rfjs/form-builder';
+import { configToZod } from '@orelvo/form-builder';
+import type { FormConfig } from '@orelvo/form-builder';
 
 const config: FormConfig = {
   version: 1,

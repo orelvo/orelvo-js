@@ -26,7 +26,7 @@
     "datasetsEmpty": "尚無資料集。",
     "datasetsError": "無法連線資料集 API。",
     "appsTitle": "應用",
-    "appsDescription": "以資料集驅動、組合 @rfjs 套件的應用。",
+    "appsDescription": "以資料集驅動、組合 @orelvo 套件的應用。",
     "adminTitle": "管理",
     "adminDescription": "保留區域。後續階段以 demo 登入解鎖。"
   },

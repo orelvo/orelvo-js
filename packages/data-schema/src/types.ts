@@ -29,7 +29,7 @@ export interface DataFieldMeta {
   filterable?: boolean; // authored: whether this field may appear in a filter tree (remote filter consumer since the api-filter round)
   /**
    * How the backend queries this field: a typed SQL column or a JSONB path. Literals align with
-   * `@rfjs/filter-builder`'s `FieldKind` (no cross-dependency — same convention as `ScalarType`).
+   * `@orelvo/filter-builder`'s `FieldKind` (no cross-dependency — same convention as `ScalarType`).
    * Authored only — `inferFieldsFromRows` never produces it; absent = not remotely filterable.
    */
   kind?: 'column' | 'jsonb';

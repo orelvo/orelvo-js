@@ -1,4 +1,4 @@
-import { matchQuery, type FilterMatchQuery } from "@rfjs/data-filter";
+import { matchQuery, type FilterMatchQuery } from "@orelvo/data-filter";
 
 export type FilterTestResult =
   | { ok: true; output: string; count: number }

@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "rfjs workbench",
     short_name: "workbench",
-    description: "Dataset-driven workbench composing the @rfjs packages.",
+    description: "Dataset-driven workbench composing the @orelvo packages.",
     start_url: "/",
     display: "standalone",
     background_color: "#11151c",

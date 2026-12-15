@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { SubmissionPanel } from "./submission-panel";
-import type { SubmissionMeta } from "@rfjs/form-builder-ui";
+import type { SubmissionMeta } from "@orelvo/form-builder-ui";
 
 describe("SubmissionPanel", () => {
   it("renders data and meta; shows valid state", () => {

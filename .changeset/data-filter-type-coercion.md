@@ -1,7 +1,7 @@
 ---
-"@rfjs/data-filter": minor
-"@rfjs/form-builder": patch
-"@rfjs/form-builder-ui": patch
+"@orelvo/data-filter": minor
+"@orelvo/form-builder": patch
+"@orelvo/form-builder-ui": patch
 ---
 
 data-filter: coerce values like the legacy SQL dialect (`#>>` text, then cast by `dataType`) so `eq` and `neq` are complements (#318).

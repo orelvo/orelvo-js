@@ -1,5 +1,5 @@
-import { packageRegistry, toolRegistry } from "@rfjs/web-core";
-import { CopyButton } from "@rfjs/web-ui/components/copy-button";
+import { packageRegistry, toolRegistry } from "@orelvo/web-core";
+import { CopyButton } from "@orelvo/web-ui/components/copy-button";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
