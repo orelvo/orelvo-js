@@ -1,4 +1,5 @@
-import type { FlowDoc, FlowEdge, FlowNodeType } from "./schema";
+import { pathEdges } from "./path-edges";
+import { normalizeFlow, type FlowDoc, type FlowEdge, type FlowNode, type FlowNodeType } from "./schema";
 
 export interface ProjectOptions {
   /** 要保留的「中間節點」型別;start/end 永遠保留,不受此參數影響。 */
@@ -11,7 +12,8 @@ function contractedId(source: string, target: string, label?: string): string {
 }
 
 /** 節點型別過濾投影:移除不在 keep 集合的中間節點,其入邊×出邊自動「縮線」接起。 */
-export function projectFlow(doc: FlowDoc, options: ProjectOptions): FlowDoc {
+export function projectFlow(input: FlowDoc, options: ProjectOptions): FlowDoc {
+  const doc = normalizeFlow(input);
   const keep = new Set<FlowNodeType>(["start", "end", ...options.keep]);
   const nodeById = new Map(doc.nodes.map((n) => [n.id, n]));
   const isKept = (id: string): boolean => {
@@ -19,8 +21,9 @@ export function projectFlow(doc: FlowDoc, options: ProjectOptions): FlowDoc {
     return n !== undefined && keep.has(n.type);
   };
 
+  // 含 node.timeout 的虛擬邊:被移除節點的逾時路徑也要能縮線接到後面的保留節點。
   const outgoing = new Map<string, FlowEdge[]>();
-  for (const e of doc.edges) {
+  for (const e of pathEdges(doc)) {
     const list = outgoing.get(e.source);
     if (list) list.push(e);
     else outgoing.set(e.source, [e]);
@@ -64,9 +67,29 @@ export function projectFlow(doc: FlowDoc, options: ProjectOptions): FlowDoc {
     }
   }
 
+  // 保留節點的 timeout 若指向被移除節點,沿被移除節點往後找第一個保留節點(找不到就拿掉 timeout)。
+  const keptTimeoutTarget = (from: string): string | undefined => {
+    const stack = [from];
+    const visited = new Set<string>();
+    while (stack.length > 0) {
+      const id = stack.pop()!;
+      if (isKept(id)) return id;
+      if (visited.has(id)) continue;
+      visited.add(id);
+      for (const e of [...(outgoing.get(id) ?? [])].reverse()) stack.push(e.target); // reverse:依原始順序先探
+    }
+    return undefined;
+  };
+  const projectNode = (n: FlowNode): FlowNode => {
+    if (!n.timeout || isKept(n.timeout.target)) return { ...n };
+    const { timeout, ...rest } = n;
+    const target = keptTimeoutTarget(timeout.target);
+    return target ? { ...rest, timeout: { ...timeout, target } } : rest;
+  };
+
   return {
     version: 1,
-    nodes: doc.nodes.filter((n) => keep.has(n.type)).map((n) => ({ ...n })),
+    nodes: doc.nodes.filter((n) => keep.has(n.type)).map(projectNode),
     edges,
   };
 }

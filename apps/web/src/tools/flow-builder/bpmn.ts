@@ -1,4 +1,4 @@
-import type { FlowDoc, FlowNode, FlowNodeType } from "@rfjs/flow-core";
+import { normalizeFlow, type FlowDoc, type FlowNode, type FlowNodeType } from "@rfjs/flow-core";
 
 /** XML 屬性/文字轉義(& 必須最先換)。 */
 export function escapeXml(value: string): string {
@@ -73,12 +73,17 @@ function nodeBounds(node: FlowNode): { x: number; y: number; w: number; h: numbe
 }
 
 /** FlowDoc → BPMN 2.0 XML(單向編譯;形狀比照 bpmn-viewer/samples.ts 的合法樣本)。 */
-export function compileToBpmn(doc: FlowDoc): string {
+export function compileToBpmn(input: FlowDoc): string {
+  const doc = normalizeFlow(input);
   const nodeId = makeIdMapper("Node");
   const flowId = makeIdMapper("Flow");
   const nodeById = new Map(doc.nodes.map((n) => [n.id, n]));
   // 孤兒引用防護:source/target 不存在的邊跳過,保證 id 引用永遠完整。
-  const edges = doc.edges.filter((e) => nodeById.has(e.source) && nodeById.has(e.target));
+  // node.timeout 不是 FlowDoc 的邊,但在 BPMN 圖上仍畫成一條 sequenceFlow(預設 name "timeout")。
+  const timeoutEdges = doc.nodes.flatMap((n) =>
+    n.timeout ? [{ id: `${n.id}:timeout`, source: n.id, target: n.timeout.target, label: n.timeout.label ?? "timeout" }] : [],
+  );
+  const edges = [...doc.edges, ...timeoutEdges].filter((e) => nodeById.has(e.source) && nodeById.has(e.target));
 
   const processEls = doc.nodes.map((n) => {
     const el = BPMN_ELEMENT[n.type];

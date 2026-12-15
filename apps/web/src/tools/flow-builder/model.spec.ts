@@ -56,7 +56,7 @@ describe("flow model", () => {
     expect(defaultConfig("start")).toBeUndefined();
   });
 
-  it("toFlowDoc(toReactFlow(doc)) round-trips reserved phase-2 fields (inputs/outputCollection/trigger/condition)", () => {
+  it("toFlowDoc(toReactFlow(doc)) round-trips reserved phase-2 fields (inputs/outputCollection/timeout/trigger/condition)", () => {
     const doc: FlowDoc = {
       version: 1,
       nodes: [
@@ -67,6 +67,7 @@ describe("flow model", () => {
           config: { version: 1, fields: [] },
           inputs: ["a", "b"],
           outputCollection: true,
+          timeout: { target: "f1", label: "late" },
         },
       ],
       edges: [
@@ -82,6 +83,15 @@ describe("flow model", () => {
     const { nodes, edges } = toReactFlow(doc);
     const back = toFlowDoc(nodes, edges);
     expect(back).toEqual(doc);
+  });
+
+  it("toReactFlow moves a deprecated trigger:'timeout' edge onto the node (not drawn as an edge)", () => {
+    const doc = emptyFlow();
+    doc.nodes.push({ id: "n2", type: "end", position: { x: 100, y: 0 } });
+    doc.edges.push({ id: "t", source: "start", target: "n2", trigger: "timeout" });
+    const { nodes, edges } = toReactFlow(doc);
+    expect(edges).toEqual([]);
+    expect(toFlowDoc(nodes, edges).nodes[0]!.timeout).toEqual({ target: "n2" });
   });
 
   it("toReactFlow renders edges with the adaptive display type (not persisted)", () => {

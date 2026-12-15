@@ -1,6 +1,6 @@
 import { MarkerType, type Node as RFNode, type Edge as RFEdge } from "@xyflow/react";
 
-import type { FlowDoc, FlowNodeType } from "@rfjs/flow-core";
+import { normalizeFlow, type FlowDoc, type FlowNode, type FlowNodeType } from "@rfjs/flow-core";
 
 export interface FlowNodeData {
   type: FlowNodeType;
@@ -21,7 +21,8 @@ export function defaultConfig(type: FlowNodeType): unknown {
   }
 }
 
-export function toReactFlow(doc: FlowDoc): { nodes: RFNode[]; edges: RFEdge[] } {
+export function toReactFlow(input: FlowDoc): { nodes: RFNode[]; edges: RFEdge[] } {
+  const doc = normalizeFlow(input); // 舊 trigger:"timeout" 邊 → node.timeout(不畫成邊)
   const nodes: RFNode[] = doc.nodes.map((n) => ({
     id: n.id,
     type: n.type,
@@ -31,6 +32,7 @@ export function toReactFlow(doc: FlowDoc): { nodes: RFNode[]; edges: RFEdge[] } 
       config: n.config,
       ...(n.inputs !== undefined ? { inputs: n.inputs } : {}),
       ...(n.outputCollection !== undefined ? { outputCollection: n.outputCollection } : {}),
+      ...(n.timeout !== undefined ? { timeout: n.timeout } : {}),
     } satisfies FlowNodeData,
   }));
   const edges: RFEdge[] = doc.edges.map((e) => ({
@@ -65,6 +67,7 @@ export function toFlowDoc(nodes: RFNode[], edges: RFEdge[]): FlowDoc {
         config: data.config,
         ...(data.inputs !== undefined ? { inputs: data.inputs as string[] } : {}),
         ...(data.outputCollection !== undefined ? { outputCollection: data.outputCollection as boolean } : {}),
+        ...(data.timeout !== undefined ? { timeout: data.timeout as FlowNode["timeout"] } : {}),
       };
     }),
     edges: edges.map((e) => {

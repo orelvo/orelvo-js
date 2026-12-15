@@ -115,6 +115,56 @@ describe("projectFlow", () => {
     expect(condToEnd[0]?.trigger).toBe("onX");
   });
 
+  it("keeps node.timeout, retargeting it past removed nodes (or dropping it when nothing kept is reachable)", () => {
+    const withTimeout: FlowDoc = {
+      ...doc,
+      nodes: doc.nodes.map((n) =>
+        n.id === "form1" ? { ...n, timeout: { target: "act1", label: "late" } } : n.id === "cond1" ? { ...n, timeout: { target: "cond1" } } : n,
+      ),
+    };
+    const out = projectFlow(withTimeout, { keep: ["form", "condition"] });
+    expect(out.nodes.find((n) => n.id === "form1")?.timeout).toEqual({ target: "end", label: "late" });
+    expect(out.nodes.find((n) => n.id === "cond1")?.timeout).toEqual({ target: "cond1" });
+    const ghost = projectFlow({ ...doc, nodes: doc.nodes.map((n) => (n.id === "form1" ? { ...n, timeout: { target: "ghost" } } : n)) }, { keep: ["form"] });
+    expect(ghost.nodes.find((n) => n.id === "form1")?.timeout).toBeUndefined();
+  });
+
+  describe("a removed node whose timeout leads to a kept node is contracted (like main)", () => {
+    const at = { x: 0, y: 0 };
+    const nodes: FlowDoc["nodes"] = [
+      { id: "s", type: "start", position: at },
+      { id: "f", type: "form", position: at },
+      { id: "c", type: "condition", position: at },
+      { id: "esc", type: "condition", position: at },
+      { id: "e", type: "end", position: at },
+    ];
+    const rest: FlowDoc["edges"] = [
+      { id: "3", source: "c", target: "e" },
+      { id: "4", source: "esc", target: "e" },
+    ];
+    const legacy: FlowDoc = {
+      version: 1,
+      nodes,
+      edges: [
+        { id: "1", source: "s", target: "f" },
+        { id: "2", source: "f", target: "c" },
+        { id: "t", source: "f", target: "esc", trigger: "timeout" },
+        ...rest,
+      ],
+    };
+    const nodeLevel: FlowDoc = {
+      version: 1,
+      nodes: nodes.map((n) => (n.id === "f" ? { ...n, timeout: { target: "esc" } } : n)),
+      edges: [{ id: "1", source: "s", target: "f" }, { id: "2", source: "f", target: "c" }, ...rest],
+    };
+    for (const [name, d] of [["legacy edge", legacy], ["node-level", nodeLevel]] as const) {
+      it(name, () => {
+        const out = projectFlow(d, { keep: ["condition"] });
+        expect(out.edges.map((e) => `${e.source}>${e.target}`)).toEqual(["c>e", "esc>e", "s>esc", "s>c"]);
+      });
+    }
+  });
+
   it("does not mutate the input doc", () => {
     const snapshot = JSON.stringify(doc);
     projectFlow(doc, { keep: [] });

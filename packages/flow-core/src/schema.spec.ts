@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { flowDocSchema, parseFlow, flowToJson, emptyFlow } from "./schema";
+import { flowDocSchema, parseFlow, flowToJson, emptyFlow, normalizeFlow } from "./schema";
 
 describe("flow schema", () => {
   it("emptyFlow has version 1 and a single start node", () => {
@@ -39,5 +39,29 @@ describe("flow schema", () => {
     expect(parsed.nodes[0]!.inputs).toEqual(["a", "b"]);
     expect(parsed.nodes[0]!.outputCollection).toBe(true);
     expect(parsed.edges[0]!.condition).toEqual({ any: true });
+  });
+
+  it("normalizes deprecated trigger:'timeout' edges into node.timeout (first wins, node-level wins)", () => {
+    const parsed = flowDocSchema.parse({
+      version: 1,
+      nodes: [
+        { id: "f", type: "form", position: { x: 0, y: 0 } },
+        { id: "a", type: "action", position: { x: 0, y: 0 }, timeout: { target: "x" } },
+      ],
+      edges: [
+        { id: "n", source: "f", target: "a" },
+        { id: "t1", source: "f", target: "x", label: "late", trigger: "timeout" },
+        { id: "t2", source: "f", target: "y", trigger: "timeout" },
+        { id: "t3", source: "a", target: "y", trigger: "timeout" },
+      ],
+    });
+    expect(parsed.edges.map((e) => e.id)).toEqual(["n"]);
+    expect(parsed.nodes[0]!.timeout).toEqual({ target: "x", label: "late" });
+    expect(parsed.nodes[1]!.timeout).toEqual({ target: "x" });
+  });
+
+  it("normalizeFlow returns the same object when there is nothing to migrate", () => {
+    const doc = emptyFlow();
+    expect(normalizeFlow(doc)).toBe(doc);
   });
 });

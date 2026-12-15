@@ -38,12 +38,12 @@ next `FlowState`.
 import { startFlow, advance, type FlowDoc } from "@rfjs/flow-core";
 
 // leave-request flow: start → form → condition(yes/no) → action → end
-// the form also has a timeout edge → an escalation condition node
+// the form also has a node-level timeout → an escalation condition node
 const doc: FlowDoc = {
   version: 1,
   nodes: [
     { id: "start", type: "start", position: { x: 0, y: 0 } },
-    { id: "form1", type: "form", position: { x: 0, y: 0 } },
+    { id: "form1", type: "form", position: { x: 0, y: 0 }, timeout: { target: "esc" } }, // conditional timeout
     { id: "cond1", type: "condition", position: { x: 0, y: 0 } },
     { id: "approve", type: "action", position: { x: 0, y: 0 } },
     { id: "reject", type: "action", position: { x: 0, y: 0 } },
@@ -53,7 +53,6 @@ const doc: FlowDoc = {
   edges: [
     { id: "e0", source: "start", target: "form1" },
     { id: "e1", source: "form1", target: "cond1", trigger: "onSubmit" },
-    { id: "et", source: "form1", target: "esc", trigger: "timeout" }, // conditional timeout
     { id: "e2", source: "cond1", target: "approve", sourceHandle: "yes" },
     { id: "e3", source: "cond1", target: "reject", sourceHandle: "no" },
     { id: "e4", source: "approve", target: "end" },
@@ -82,9 +81,10 @@ the engine is pure and stateless.
 
 ### Timeout & conditional timeout
 
-The engine has no clock. A consumer-owned scheduler decides when a `form` or
-`action` node's deadline has passed and feeds a `{ type: "timeout" }` event —
-the engine just routes it along that node's `trigger: 'timeout'` edge:
+The engine has no clock. A consumer-owned scheduler decides when a `form`,
+`action` or `condition` node's deadline has passed and feeds a
+`{ type: "timeout" }` event — the engine just routes it to that node's
+`timeout.target`:
 
 ```ts
 const escalated = advance(
@@ -95,11 +95,20 @@ const escalated = advance(
 // → { at: "esc", status: "running", awaiting: "decision", options: ["auto"], context: {} }
 ```
 
-A **conditional timeout** is nothing more than a `trigger:'timeout'` edge that
-lands on a `condition` node instead of a plain escalation node — the engine
-treats it exactly like any other condition, no separate feature needed. A
-node with no `trigger:'timeout'` edge throws `FlowError('no-edge')` on a
-`timeout` event.
+A **conditional timeout** is nothing more than a `timeout.target` that is a
+`condition` node instead of a plain escalation node — the engine treats it
+exactly like any other condition, no separate feature needed. A node with no
+`timeout` setting throws `FlowError('no-edge')` on a `timeout` event.
+
+The timeout is a **node setting, not an edge**: a node's out-edges are only its
+normal paths, so `options`, `decide` and `resolveHandle` can never pick the
+timeout path.
+
+> **Deprecated:** `trigger: "timeout"` edges (the 0.2 shape). They still load:
+> `parseFlow` / `flowDocSchema` (and the runtime entry points, for unparsed
+> docs) run `normalizeFlow`, which moves each one onto its source node as
+> `timeout: { target, label }` and drops the edge. The first such edge per node
+> wins; an existing `node.timeout` wins over any edge. `doc.version` stays `1`.
 
 ### resolveCondition / resolveHandle
 
@@ -169,11 +178,11 @@ arity (`range` wanting two values) is still a runtime throw.
 
 | Variant | Valid at node type | Effect |
 | --- | --- | --- |
-| `{ type: 'submit', data }` | `form` | `data` shallow-merged into `context`; advances on the non-timeout out-edge |
+| `{ type: 'submit', data }` | `form` | `data` shallow-merged into `context`; advances on the node's single out-edge |
 | `{ type: 'decide', handle }` | `condition` | advances on the out-edge whose `sourceHandle === handle` |
-| `{ type: 'complete', result? }` | `action` | `result` shallow-merged into `context`; advances on the non-timeout out-edge |
+| `{ type: 'complete', result? }` | `action` | `result` shallow-merged into `context`; advances on the node's single out-edge |
 | `{ type: 'fail', error? }` | `action` | terminal: `status: 'failed'`, `awaiting: null`; `error` stored at `context.__error` |
-| `{ type: 'timeout' }` | `form` \| `action` | advances on the node's `trigger: 'timeout'` out-edge |
+| `{ type: 'timeout' }` | `form` \| `action` \| `condition` | advances to the node's `timeout.target` |
 
 ### `FlowError`
 
@@ -182,14 +191,16 @@ An `Error` subclass named `FlowError`, with a `kind`:
 | Kind | When |
 | --- | --- |
 | `wrong-event` | the event's type doesn't match the current node's `awaiting` (incl. any event sent to a `done`/`failed` flow) |
-| `no-edge` | the node has no out-edge matching the event (e.g. missing `trigger:'timeout'` edge, or more/less than one non-timeout out-edge) |
+| `no-edge` | the node has no out-edge matching the event (e.g. no `timeout` setting, or more/less than one out-edge on a `form`/`action`) |
 | `unknown-handle` | a `decide` handle doesn't match any out-edge's `sourceHandle` |
-| `no-path` | no `start` node, or `start` has no non-timeout out-edge |
+| `no-path` | no `start` node, or `start` has no out-edge |
 
 ### Other exports
 
-- **`startFlow(doc)`** — locates `start`, advances along its non-timeout
-  out-edge to the first blocking node.
+- **`startFlow(doc)`** — locates `start`, advances along its out-edge to the
+  first blocking node.
+- **`normalizeFlow(doc)`** — migrates deprecated `trigger: "timeout"` edges
+  onto `node.timeout` (returns the same object when there is nothing to do).
 - **`projectFlow(doc, { keep })`** — node-type-filtering projection: drops
   intermediate nodes not in `keep` and "contracts" their in/out edges
   through so the graph stays connected (e.g. project down to just

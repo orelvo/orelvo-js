@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { FlowDoc } from "./schema";
+import { flowDocSchema, type FlowDoc } from "./schema";
+import { resolveHandle } from "./condition";
 import { startFlow, advance, FlowError, type FlowErrorKind } from "./runtime";
 
 /** 保證「有丟 + kind 正確」—— 先 toThrow 確保真的丟(不丟則 fail),再取 kind 斷言。 */
@@ -12,12 +13,12 @@ function expectFlowError(fn: () => unknown, kind: FlowErrorKind): void {
   }
 }
 
-// 請假流:start → form → condition(yes/no)→ action → end;approver form 另有 timeout 邊 → esc(condition)
+// 請假流:start → form → condition(yes/no)→ action → end;approver form 另有 node-level timeout → esc(condition)
 const doc: FlowDoc = {
   version: 1,
   nodes: [
     { id: "start", type: "start", position: { x: 0, y: 0 } },
-    { id: "form1", type: "form", position: { x: 0, y: 0 } },
+    { id: "form1", type: "form", position: { x: 0, y: 0 }, timeout: { target: "esc" } },
     { id: "cond1", type: "condition", position: { x: 0, y: 0 } },
     { id: "act1", type: "action", position: { x: 0, y: 0 } },
     { id: "act2", type: "action", position: { x: 0, y: 0 } },
@@ -27,7 +28,6 @@ const doc: FlowDoc = {
   edges: [
     { id: "e0", source: "start", target: "form1" },
     { id: "e1", source: "form1", target: "cond1", trigger: "onSubmit" },
-    { id: "et", source: "form1", target: "esc", trigger: "timeout" },
     { id: "e2", source: "cond1", target: "act1", sourceHandle: "yes" },
     { id: "e3", source: "cond1", target: "act2", sourceHandle: "no" },
     { id: "e4", source: "act1", target: "end" },
@@ -90,13 +90,13 @@ describe("advance —— action fail", () => {
 });
 
 describe("advance —— timeout(含條件式)", () => {
-  it("form 節點 timeout 走 trigger:timeout 邊,落在 condition(條件式 timeout)", () => {
+  it("form 節點 timeout 落在 node.timeout.target(condition,條件式 timeout)", () => {
     const s = advance(doc, { at: "form1", status: "running", awaiting: "submit", context: {} }, { type: "timeout" });
     expect(s).toMatchObject({ at: "esc", awaiting: "decision" });
     expect(s.options).toEqual(["auto"]);
   });
-  it("節點無 timeout 邊 → FlowError no-edge", () => {
-    // act1 無 timeout 邊
+  it("節點無 timeout 設定 → FlowError no-edge", () => {
+    // act1 無 timeout
     expectFlowError(
       () => advance(doc, { at: "act1", status: "running", awaiting: "action", context: {} }, { type: "timeout" }),
       "no-edge",
@@ -106,6 +106,7 @@ describe("advance —— timeout(含條件式)", () => {
 
 // #265:核准步驟(condition)逾時逃逸(approval-escalation)。
 // start → capprove(condition: yes/no + timeout→esc2)→ act1/act2 → end;esc2 為逃逸 condition。
+// 刻意用已棄用的 trigger:"timeout" 邊寫法:runtime 入口 normalizeFlow 後須與 node.timeout 等價(#317)。
 const escDoc: FlowDoc = {
   version: 1,
   nodes: [
@@ -129,13 +130,13 @@ const escDoc: FlowDoc = {
 };
 
 describe("advance —— condition 節點 timeout(approval-escalation, #265)", () => {
-  it("落在 condition 時 options 排除 trigger:'timeout' 邊(Q2)", () => {
+  it("落在 condition 時 options 不含 timeout 路徑(Q2)", () => {
     const s = startFlow(escDoc);
     expect(s).toMatchObject({ at: "capprove", awaiting: "decision" });
     expect(s.options).toEqual(["yes", "no"]);
     expect(s.options).not.toContain("escalate");
   });
-  it("condition 節點 timeout → 沿 trigger:'timeout' 邊落在逃逸目標", () => {
+  it("condition 節點 timeout → 落在逃逸目標", () => {
     const start = startFlow(escDoc);
     const s = advance(escDoc, start, { type: "timeout" });
     expect(s).toMatchObject({ at: "esc2", awaiting: "decision" });
@@ -151,13 +152,57 @@ describe("advance —— condition 節點 timeout(approval-escalation, #265)", (
     // context 透傳但不共享物件(與 form/action timeout 一致,不 merge 新資料)。
     expect(s.context).toEqual({ days: 3 });
   });
-  it("condition 無 timeout 邊 → FlowError no-edge(#265 向後相容註記:原為 wrong-event)", () => {
-    // 原 doc 的 cond1 無 timeout 邊
+  it("condition 無 timeout 設定 → FlowError no-edge(#265 向後相容註記:原為 wrong-event)", () => {
+    // 原 doc 的 cond1 無 timeout
     expectFlowError(
       () => advance(doc, { at: "cond1", status: "running", awaiting: "decision", context: {} }, { type: "timeout" }),
       "no-edge",
     );
   });
+});
+
+describe("#317 —— timeout 不是可選的出邊", () => {
+  // issue 的 repro:舊寫法(trigger:"timeout" 邊排在前面、且無 condition)。
+  const legacy: FlowDoc = {
+    version: 1,
+    nodes: [
+      { id: "s", type: "start", position: { x: 0, y: 0 } },
+      { id: "chk", type: "condition", position: { x: 0, y: 0 } },
+      { id: "ok", type: "end", position: { x: 0, y: 0 } },
+      { id: "esc", type: "end", position: { x: 0, y: 0 } },
+    ],
+    edges: [
+      { id: "e0", source: "s", target: "chk" },
+      { id: "e1", source: "chk", target: "esc", sourceHandle: "escalate", trigger: "timeout" },
+      {
+        id: "e2",
+        source: "chk",
+        target: "ok",
+        sourceHandle: "approve",
+        condition: { logic: "and", filters: [{ field: "amount", dataType: "numeric", operator: "lt", value: 1000 }] },
+      },
+    ],
+  };
+  const nodeLevel = flowDocSchema.parse(legacy);
+
+  it("parse 把舊 timeout 邊搬到節點上", () => {
+    expect(nodeLevel.edges.map((e) => e.id)).toEqual(["e0", "e2"]);
+    expect(nodeLevel.nodes.find((n) => n.id === "chk")?.timeout).toEqual({ target: "esc" });
+  });
+
+  for (const [name, d] of [["legacy (unparsed)", legacy], ["node-level", nodeLevel]] as const) {
+    it(`${name}: resolveHandle 不會選到 timeout 路徑`, async () => {
+      expect(await resolveHandle(d, "chk", { amount: 10 })).toBe("approve");
+    });
+    it(`${name}: decide 未提供的 escalate → unknown-handle`, () => {
+      const s = startFlow(d);
+      expect(s.options).toEqual(["approve"]);
+      expectFlowError(() => advance(d, s, { type: "decide", handle: "escalate" }), "unknown-handle");
+    });
+    it(`${name}: timeout 事件仍落在 esc`, () => {
+      expect(advance(d, startFlow(d), { type: "timeout" })).toMatchObject({ at: "esc", status: "done" });
+    });
+  }
 });
 
 describe("advance —— 錯誤", () => {

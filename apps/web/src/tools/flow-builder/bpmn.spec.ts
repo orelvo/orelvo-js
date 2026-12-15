@@ -134,6 +134,26 @@ describe("compileToBpmn", () => {
     expect(out).toContain('name="a&lt;b&gt;&amp;&quot;c&quot;"');
   });
 
+  it("draws a node-level timeout as a named sequence flow", () => {
+    const withTimeout: FlowDoc = {
+      version: 1,
+      nodes: [
+        { id: "s", type: "start", position: { x: 0, y: 0 } },
+        { id: "f", type: "form", position: { x: 100, y: 0 }, timeout: { target: "e" } },
+        { id: "e", type: "end", position: { x: 200, y: 0 } },
+      ],
+      edges: [
+        { id: "a", source: "s", target: "f" },
+        { id: "b", source: "f", target: "e" },
+      ],
+    };
+    const out = compileToBpmn(withTimeout);
+    expect(out).toContain('name="timeout" sourceRef="Node_f" targetRef="Node_e"');
+    expect([...out.matchAll(/<bpmndi:BPMNEdge /g)]).toHaveLength(3);
+    const { ids, refs } = collectIdsAndRefs(out);
+    for (const ref of refs) expect(ids.has(ref)).toBe(true);
+  });
+
   it("skips edges whose source/target node does not exist (orphan guard)", () => {
     const broken: FlowDoc = {
       version: 1,

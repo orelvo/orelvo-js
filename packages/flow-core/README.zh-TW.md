@@ -31,12 +31,12 @@ npm install @rfjs/flow-core
 import { startFlow, advance, type FlowDoc } from "@rfjs/flow-core";
 
 // 請假流:start → form → condition(yes/no)→ action → end
-// form 另有一條 timeout 邊 → 一個升級用的 condition 節點
+// form 另有節點層級的 timeout → 一個升級用的 condition 節點
 const doc: FlowDoc = {
   version: 1,
   nodes: [
     { id: "start", type: "start", position: { x: 0, y: 0 } },
-    { id: "form1", type: "form", position: { x: 0, y: 0 } },
+    { id: "form1", type: "form", position: { x: 0, y: 0 }, timeout: { target: "esc" } }, // 條件式逾時
     { id: "cond1", type: "condition", position: { x: 0, y: 0 } },
     { id: "approve", type: "action", position: { x: 0, y: 0 } },
     { id: "reject", type: "action", position: { x: 0, y: 0 } },
@@ -46,7 +46,6 @@ const doc: FlowDoc = {
   edges: [
     { id: "e0", source: "start", target: "form1" },
     { id: "e1", source: "form1", target: "cond1", trigger: "onSubmit" },
-    { id: "et", source: "form1", target: "esc", trigger: "timeout" }, // 條件式逾時
     { id: "e2", source: "cond1", target: "approve", sourceHandle: "yes" },
     { id: "e3", source: "cond1", target: "reject", sourceHandle: "no" },
     { id: "e4", source: "approve", target: "end" },
@@ -74,8 +73,8 @@ state = advance(doc, state, { type: "complete", result: { ticket: "T-1" } });
 
 ### 逾時與條件式逾時
 
-引擎沒有時鐘。由消費端自己的排程器判斷 `form`／`action` 節點的期限已到,並餵入
-`{ type: "timeout" }` 事件——引擎只負責沿該節點的 `trigger: 'timeout'` 邊推進:
+引擎沒有時鐘。由消費端自己的排程器判斷 `form`／`action`／`condition` 節點的期限已到,並餵入
+`{ type: "timeout" }` 事件——引擎只負責落到該節點的 `timeout.target`:
 
 ```ts
 const escalated = advance(
@@ -86,9 +85,17 @@ const escalated = advance(
 // → { at: "esc", status: "running", awaiting: "decision", options: ["auto"], context: {} }
 ```
 
-**條件式逾時**只是一條 `trigger:'timeout'` 邊指向 `condition` 節點,而不是指向
+**條件式逾時**只是 `timeout.target` 指向 `condition` 節點,而不是指向
 單純的升級節點——引擎對它的處理跟其他 condition 節點完全一樣,不需要額外功能。
-節點若沒有 `trigger:'timeout'` 邊,收到 `timeout` 事件會丟 `FlowError('no-edge')`。
+節點若沒有 `timeout` 設定,收到 `timeout` 事件會丟 `FlowError('no-edge')`。
+
+逾時是**節點設定,不是邊**:節點的出邊只放正常路徑,所以 `options`、`decide`、
+`resolveHandle` 都不可能選到逾時路徑。
+
+> **已棄用:** `trigger: "timeout"` 邊(0.2 的寫法)。仍可載入:`parseFlow`／`flowDocSchema`
+> (以及 runtime 入口,給未經 parse 的 doc)會跑 `normalizeFlow`,把每條這種邊搬到來源節點的
+> `timeout: { target, label }` 並移除該邊。同一節點多條時取第一條;節點已有 `timeout` 則以節點為準。
+> `doc.version` 維持 `1`。
 
 ### resolveCondition / resolveHandle
 
@@ -152,11 +159,11 @@ flow-core 也轉出底層的 condition 詞彙:`validateCondition`、`validateMat
 
 | 變體 | 適用節點型別 | 效果 |
 | --- | --- | --- |
-| `{ type: 'submit', data }` | `form` | `data` 淺併進 `context`;沿非 timeout 出邊推進 |
+| `{ type: 'submit', data }` | `form` | `data` 淺併進 `context`;沿節點唯一的出邊推進 |
 | `{ type: 'decide', handle }` | `condition` | 沿 `sourceHandle === handle` 的出邊推進 |
-| `{ type: 'complete', result? }` | `action` | `result` 淺併進 `context`;沿非 timeout 出邊推進 |
+| `{ type: 'complete', result? }` | `action` | `result` 淺併進 `context`;沿節點唯一的出邊推進 |
 | `{ type: 'fail', error? }` | `action` | 終態:`status: 'failed'`、`awaiting: null`;`error` 存入 `context.__error` |
-| `{ type: 'timeout' }` | `form` \| `action` | 沿該節點的 `trigger: 'timeout'` 出邊推進 |
+| `{ type: 'timeout' }` | `form` \| `action` \| `condition` | 落到該節點的 `timeout.target` |
 
 ### `FlowError`
 
@@ -165,13 +172,14 @@ flow-core 也轉出底層的 condition 詞彙:`validateCondition`、`validateMat
 | Kind | 何時發生 |
 | --- | --- |
 | `wrong-event` | 事件型別對不上目前節點的 `awaiting`(含對已 `done`／`failed` 的流程餵事件) |
-| `no-edge` | 節點沒有配得上事件的出邊(如缺 `trigger:'timeout'` 邊,或非 timeout 出邊不是恰好一條) |
+| `no-edge` | 節點沒有配得上事件的出邊(如沒有 `timeout` 設定,或 `form`／`action` 的出邊不是恰好一條) |
 | `unknown-handle` | `decide` 的 handle 對不上任何出邊的 `sourceHandle` |
-| `no-path` | 沒有 `start` 節點,或 `start` 沒有非 timeout 出邊 |
+| `no-path` | 沒有 `start` 節點,或 `start` 沒有出邊 |
 
 ### 其他匯出
 
-- **`startFlow(doc)`** — 定位 `start`,沿其非 timeout 出邊推進到第一個會卡住的節點。
+- **`startFlow(doc)`** — 定位 `start`,沿其出邊推進到第一個會卡住的節點。
+- **`normalizeFlow(doc)`** — 把已棄用的 `trigger: "timeout"` 邊搬到 `node.timeout`(沒東西可搬時回傳同一物件)。
 - **`projectFlow(doc, { keep })`** — 節點型別過濾投影:移除不在 `keep` 集合的中間
   節點,並自動「縮線」把它們的入邊×出邊接起來,保持圖連通(例如只投影出
   `action`／`end` 節點做摘要視圖)。

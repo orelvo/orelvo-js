@@ -1,3 +1,4 @@
+import { pathEdges } from "./path-edges";
 import type { FlowDoc, FlowEdge, FlowNode } from "./schema";
 
 export interface TraversalOptions {
@@ -9,8 +10,9 @@ export interface TraversalOptions {
    */
   filter?: (node: FlowNode) => boolean;
   /**
-   * 走訪語意:決定是否沿某條邊前進(例如排除 trigger:'timeout' 邊)。
-   * 預設走所有邊。
+   * 走訪語意:決定是否沿某條邊前進。節點的 `timeout` 以一條 `trigger: "timeout"`、
+   * id 為 `${nodeId}:timeout` 的虛擬邊出現,故可用 `(e) => e.trigger !== "timeout"` 排除逾時路徑。
+   * 預設走所有邊(含逾時路徑)。
    */
   follow?: (edge: FlowEdge) => boolean;
 }
@@ -33,10 +35,10 @@ export function outgoingEdges(doc: FlowDoc): Map<string, FlowEdge[]> {
   return map;
 }
 
-/** 依 target 分組的入邊索引(反向走訪用);每組維持 doc.edges 的原始陣列順序。 */
-function incomingEdges(doc: FlowDoc): Map<string, FlowEdge[]> {
+/** 依 target 分組的入邊索引(反向走訪用);每組維持陣列原始順序。 */
+function incomingEdges(edges: FlowEdge[]): Map<string, FlowEdge[]> {
   const map = new Map<string, FlowEdge[]>();
-  for (const e of doc.edges) {
+  for (const e of edges) {
     const list = map.get(e.target);
     if (list) list.push(e);
     else map.set(e.target, [e]);
@@ -62,7 +64,8 @@ function traverse(
   if (!startNode) return [];
 
   const { includeSelf = false, filter, follow } = options;
-  const adjacency = direction === "forward" ? outgoingEdges(doc) : incomingEdges(doc);
+  const edges = pathEdges(doc);
+  const adjacency = direction === "forward" ? outgoingEdges({ ...doc, edges }) : incomingEdges(edges);
   const nextIdOf = (e: FlowEdge): string => (direction === "forward" ? e.target : e.source);
 
   const result: FlowNode[] = [];

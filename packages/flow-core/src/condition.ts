@@ -5,7 +5,7 @@ import {
   type FilterMatchQuery,
   type ObjectData,
 } from "@rfjs/data-filter";
-import type { FlowDoc, FlowEdge } from "./schema";
+import { normalizeFlow, type FlowDoc, type FlowEdge } from "./schema";
 
 /**
  * data-filter 的「這個 condition 引擎跑得動嗎」詞彙表 —— 由 flow-core **自己那份**
@@ -72,7 +72,7 @@ export async function resolveHandle(
   nodeId: string,
   context: Record<string, unknown>,
 ): Promise<string | null> {
-  for (const edge of doc.edges.filter((e) => e.source === nodeId)) {
+  for (const edge of normalizeFlow(doc).edges.filter((e) => e.source === nodeId)) {
     if (typeof edge.sourceHandle !== "string") continue;
     if (await resolveCondition(edge, context)) return edge.sourceHandle;
   }

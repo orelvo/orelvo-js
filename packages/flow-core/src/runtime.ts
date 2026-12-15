@@ -1,4 +1,4 @@
-import type { FlowDoc, FlowEdge, FlowNode } from "./schema";
+import { normalizeFlow, type FlowDoc, type FlowEdge, type FlowNode } from "./schema";
 
 export type FlowAwaiting = "submit" | "decision" | "action" | null;
 export type FlowStatus = "running" | "done" | "failed";
@@ -52,43 +52,37 @@ function land(doc: FlowDoc, nodeId: string, context: Record<string, unknown>): F
   if (node.type === "end") return { at: nodeId, status: "done", awaiting: null, context };
   const state: FlowState = { at: nodeId, status: "running", awaiting: awaitingFor(node.type), context };
   if (node.type === "condition") {
-    // timeout 出邊是自動逃逸路徑(escalation),不是人可選的決策選項,故排除。
     state.options = outEdges(doc, nodeId)
-      .filter((e) => e.trigger !== "timeout")
       .map((e) => e.sourceHandle)
       .filter((h): h is string => typeof h === "string");
   }
   return state;
 }
 
-/** 唯一「正常」(非 timeout)出邊的目標。 */
+/** 唯一出邊的目標(timeout 不是邊,見 `FlowNode.timeout`)。 */
 function normalTarget(doc: FlowDoc, id: string): string {
-  const edges = outEdges(doc, id).filter((e) => e.trigger !== "timeout");
+  const edges = outEdges(doc, id);
   if (edges.length !== 1) {
-    throw new FlowError("no-edge", `expected exactly one non-timeout out-edge from ${id}, got ${edges.length}`);
+    throw new FlowError("no-edge", `expected exactly one out-edge from ${id}, got ${edges.length}`);
   }
   return edges[0].target;
 }
 
-function timeoutTarget(doc: FlowDoc, id: string): string {
-  const edge = outEdges(doc, id).find((e) => e.trigger === "timeout");
-  if (!edge) throw new FlowError("no-edge", `no timeout out-edge from ${id}`);
-  return edge.target;
-}
-
 /** 進入流程:定位 start,沿其正常出邊推進到第一個 block 節點。
  * 依 spec §5:start 無出邊 → no-path(不是 no-edge —— no-edge 保留給一般節點缺出邊)。 */
-export function startFlow(doc: FlowDoc): FlowState {
+export function startFlow(input: FlowDoc): FlowState {
+  const doc = normalizeFlow(input);
   const start = doc.nodes.find((n) => n.type === "start");
   if (!start) throw new FlowError("no-path", "no start node");
-  if (outEdges(doc, start.id).filter((e) => e.trigger !== "timeout").length === 0) {
+  if (outEdges(doc, start.id).length === 0) {
     throw new FlowError("no-path", "start node has no out-edge");
   }
   return land(doc, normalTarget(doc, start.id), {});
 }
 
 /** 走一步:事件須配得上目前節點,否則丟 FlowError。 */
-export function advance(doc: FlowDoc, state: FlowState, event: FlowEvent): FlowState {
+export function advance(input: FlowDoc, state: FlowState, event: FlowEvent): FlowState {
+  const doc = normalizeFlow(input); // 未經 parse 的舊 doc 也不會把 timeout 邊當成正常路徑
   if (state.status !== "running") throw new FlowError("wrong-event", `flow is ${state.status}`);
   const node = requireNode(doc, state.at);
   const ctx = state.context;
@@ -111,9 +105,10 @@ export function advance(doc: FlowDoc, state: FlowState, event: FlowEvent): FlowS
       return land(doc, edge.target, { ...ctx });
     }
     case "timeout":
-      // condition 節點也支援 timeout(approval-escalation:核准步驟逾時 → 沿 trigger:'timeout' 邊逃逸)。
+      // condition 節點也支援 timeout(approval-escalation:核准步驟逾時 → 落到 node.timeout.target)。
       if (node.type !== "form" && node.type !== "action" && node.type !== "condition")
         throw new FlowError("wrong-event", `timeout at ${node.type}`);
-      return land(doc, timeoutTarget(doc, node.id), { ...ctx });
+      if (!node.timeout) throw new FlowError("no-edge", `no timeout setting on ${node.id}`);
+      return land(doc, node.timeout.target, { ...ctx });
   }
 }

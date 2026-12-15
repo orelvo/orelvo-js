@@ -4,7 +4,7 @@ import { ancestorNodes, nodeById, outgoingEdges, reachableNodes } from "./graph"
 
 const ids = (nodes: FlowNode[]): string[] => nodes.map((n) => n.id);
 
-// 請假流(含 back edge 與 timeout 邊,以及一條 dangling 邊):
+// 請假流(含 back edge 與 form1 的 node-level timeout,以及一條 dangling 邊):
 // start → form1 → review(yes → act1;reject → form1[back edge])
 //                 form1 --timeout--> esc(auto → end)
 // act1 → final(condition) → end;act1 → ghost(不存在的節點,dangling)
@@ -12,7 +12,7 @@ const doc: FlowDoc = {
   version: 1,
   nodes: [
     { id: "start", type: "start", position: { x: 0, y: 0 } },
-    { id: "form1", type: "form", position: { x: 0, y: 0 } },
+    { id: "form1", type: "form", position: { x: 0, y: 0 }, timeout: { target: "esc" } },
     { id: "review", type: "condition", position: { x: 0, y: 0 } },
     { id: "act1", type: "action", position: { x: 0, y: 0 } },
     { id: "final", type: "condition", position: { x: 0, y: 0 } },
@@ -22,7 +22,6 @@ const doc: FlowDoc = {
   edges: [
     { id: "e0", source: "start", target: "form1" },
     { id: "e1", source: "form1", target: "review", trigger: "onSubmit" },
-    { id: "et", source: "form1", target: "esc", trigger: "timeout" },
     { id: "e2", source: "review", target: "act1", sourceHandle: "yes" },
     { id: "e3", source: "review", target: "form1", sourceHandle: "reject" }, // back edge → 環
     { id: "e4", source: "act1", target: "final" },
@@ -47,7 +46,7 @@ describe("nodeById", () => {
 describe("outgoingEdges", () => {
   it("依 source 分組並維持陣列順序", () => {
     const map = outgoingEdges(doc);
-    expect(map.get("form1")?.map((e) => e.target)).toEqual(["review", "esc"]);
+    expect(map.get("form1")?.map((e) => e.target)).toEqual(["review"]); // timeout 不是出邊
     expect(map.get("review")?.map((e) => e.sourceHandle)).toEqual(["yes", "reject"]);
     expect(map.get("end")).toBeUndefined(); // 無出邊
   });
@@ -71,7 +70,7 @@ describe("reachableNodes —— 前向", () => {
     // act1 被 filter 濾掉,但 final 只透過 act1 才可達 —— 仍出現,證明是收集而非剪枝。
     expect(ids(reachableNodes(doc, "form1", { filter: isCondition }))).toEqual(["review", "esc", "final"]);
   });
-  it("follow 排除 trigger:'timeout' 邊 —— esc 不被計入", () => {
+  it("follow 排除 trigger:'timeout'(node.timeout 的虛擬邊)—— esc 不被計入", () => {
     expect(ids(reachableNodes(doc, "form1", { follow: notTimeout }))).toEqual(["review", "act1", "final", "end"]);
   });
   it("back edge 造成的環被 visited 切斷,每個節點僅一次、不無限迴圈", () => {
