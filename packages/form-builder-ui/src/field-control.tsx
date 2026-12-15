@@ -24,6 +24,17 @@ import { SignaturePad } from '@rfjs/web-ui/components/signature-pad';
 import { useDataSource } from './use-data-source';
 import { useSignatureCapture } from './use-signature-capture';
 
+/**
+ * Fields rendered as `<input type="number">`. A cleared one stores `null`, never `""`:
+ * data-filter cannot cast `""` to numeric, so `""` under a numeric conditional throws.
+ */
+export function isNumberInput(field: Pick<FieldConfig, 'component' | 'dataType'>): boolean {
+  return field.component === 'Number' || (field.component === 'Input' && field.dataType === 'numeric');
+}
+
+/** `<input type="number">` change → raw string, or `null` when cleared. */
+const numberValue = (raw: string): string | null => (raw === '' ? null : raw);
+
 export interface FieldControlProps {
   field: FieldConfig;
   value: unknown;
@@ -408,8 +419,8 @@ export function FieldControl({ field, value, onChange, fetcher, locale = 'en', u
           id={field.key}
           type="number"
           placeholder={field.placeholder}
-          value={(value as string | number | undefined) ?? ''}
-          onChange={(e) => onChange(e.target.value)}
+          value={(value as string | number | null | undefined) ?? ''}
+          onChange={(e) => onChange(numberValue(e.target.value))}
           disabled={disabled}
           readOnly={readOnly}
         />
@@ -537,8 +548,8 @@ export function FieldControl({ field, value, onChange, fetcher, locale = 'en', u
           id={field.key}
           type={field.dataType === 'numeric' ? 'number' : 'text'}
           placeholder={field.placeholder}
-          value={(value as string | number | undefined) ?? ''}
-          onChange={(e) => onChange(e.target.value)}
+          value={(value as string | number | null | undefined) ?? ''}
+          onChange={(e) => onChange(isNumberInput(field) ? numberValue(e.target.value) : e.target.value)}
           disabled={disabled}
           readOnly={readOnly}
         />

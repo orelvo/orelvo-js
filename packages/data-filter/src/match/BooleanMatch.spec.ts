@@ -203,9 +203,9 @@ describe('arrayQuery', () => {
 
             it('valid path', () => {
                 const query = new BooleanMatch(
-                    'a1.number',
+                    'a1.boolean',
                     'eq',
-                    ['a'],
+                    [true],
                     testData1,
                 );
                 expect(query.validPath).toEqual(true);

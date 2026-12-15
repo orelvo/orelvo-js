@@ -16,15 +16,17 @@ export class NumericMatch {
         value: ValueType,
         private data: ObjectData,
     ) {
+        // isnull/isnotnull never cast (SQL tests `#>> path is null`), so they must not throw on uncastable text.
+        const nullCheck = operator === 'isnull' || operator === 'isnotnull';
         const target = resolvePath(this.data, this.field);
         if (_.isUndefined(target)) {
             this.validPath = false;
         }
         const targetVals = (Array.isArray(value) ? value : [value]).map((i) =>
-            typeTransfer(i, 'number'),
+            (nullCheck ? i : typeTransfer(i, 'number')),
         ) as number[];
         this.values = targetVals;
-        const targets = ([] as unknown[]).concat(target as never).map((i) => typeTransfer(i, 'number'));
+        const targets = ([] as unknown[]).concat(target as never).map((i) => (nullCheck ? i : typeTransfer(i, 'number')));
         this.targets = targets;
         if (_.isNull(target) || _.isUndefined(target)) {
             this.targets = [];

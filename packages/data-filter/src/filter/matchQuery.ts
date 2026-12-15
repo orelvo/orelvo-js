@@ -152,6 +152,40 @@ export function createMatchQuery(
   }
 }
 
+// Coercion mirrors the legacy SQL dialect: `#>>` extracts the field as text,
+// then `::numeric` / `::boolean` casts it. A value PG would refuse to cast
+// throws instead of silently matching or missing (#318).
+const NUMERIC_TEXT = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
+const BOOLEAN_TEXT: Record<string, boolean> = {
+  true: true, t: true, yes: true, y: true, on: true, '1': true,
+  false: false, f: false, no: false, n: false, off: false, '0': false,
+};
+
+// Text form of a non-null JSON value, as `#>>` returns it.
+const asText = (value: unknown): string =>
+  typeof value === 'string' ? value : JSON.stringify(value);
+
+const toNumber = (value: unknown): number => {
+  // shortcut: null/undefined keep the old Number() result (0/NaN); NULL semantics are a separate question.
+  if (value == null || typeof value === 'number') return Number(value);
+  const text = asText(value).trim();
+  if (!NUMERIC_TEXT.test(text)) {
+    throw new Error(`[data-filter] cannot cast ${JSON.stringify(value)} to numeric`);
+  }
+  return Number(text);
+};
+
+const toBoolean = (value: unknown): boolean => {
+  if (typeof value === 'boolean') return value;
+  // shortcut: null/undefined keep the old result (false); NULL semantics are a separate question.
+  if (value == null) return false;
+  const text = asText(value).trim().toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(BOOLEAN_TEXT, text)) {
+    throw new Error(`[data-filter] cannot cast ${JSON.stringify(value)} to boolean`);
+  }
+  return BOOLEAN_TEXT[text];
+};
+
 export const typeTransfer = (
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   value: any,
@@ -163,19 +197,12 @@ export const typeTransfer = (
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     any: () => value,
     date: () => new Date(value as string | number),
+    // Text form, like `#>>`: 1 and "1" compare equal. null/undefined pass through.
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    string: () => value,
-    number: () => Number(value),
-    integer: () => Number(value),
-    boolean: () => {
-      if (typeof value === 'boolean') return value;
-      const normalized = String(value).trim().toLowerCase();
-      // Everything that is not an explicit falsy token is truthy. Fixes the old
-      // Boolean('false')/Boolean('0') === true footgun.
-      return !['false', '0', 'no', 'off', '', 'null', 'undefined'].includes(
-        normalized,
-      );
-    },
+    string: () => (value == null ? value : String(value)),
+    number: () => toNumber(value),
+    integer: () => toNumber(value),
+    boolean: () => toBoolean(value),
     regex: () => new RegExp(value as string),
   };
   if (!_.has(transfer, type)) type = 'any';

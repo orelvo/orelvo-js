@@ -24,7 +24,7 @@ import { useDataSource } from './use-data-source';
 import { useContainerBreakpoint } from './use-container-breakpoint';
 import { Label } from '@rfjs/web-ui/components/label';
 import { Button } from '@rfjs/web-ui/components/button';
-import { FieldControl } from './field-control';
+import { FieldControl, isNumberInput } from './field-control';
 import { ResultView, type ResultViewState } from './result-view';
 import { Loader2 } from 'lucide-react';
 
@@ -94,6 +94,22 @@ export function buildActionMeta(opts: {
     action,
     ...(config.meta !== undefined ? { custom: config.meta } : {}),
   };
+}
+
+/**
+ * Old saved data may hold `""` for a cleared number input; the input now stores `null`.
+ * Normalize on load so a numeric conditional never sees `""` (data-filter throws on it).
+ */
+export function numberEmptiesToNull(
+  config: FormConfig,
+  values: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+  if (!values) return values;
+  const out = { ...values };
+  for (const f of collectFieldItems(config)) {
+    if (isNumberInput(f) && out[f.key] === '') out[f.key] = null;
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -181,11 +197,15 @@ export interface ConfigFormProps {
   onAction?: (name: string, payload: { data: Record<string, unknown>; meta: ActionMeta; response?: unknown }) => void;
 }
 
-export function ConfigForm({ config, defaultValues, onSubmit, submitLabel = 'Submit', locale = 'en', fetcher, uploadHandler, signatureTransport, onPayloadChange, metaProvider, onAction }: ConfigFormProps) {
+export function ConfigForm({ config, defaultValues: rawDefaultValues, onSubmit, submitLabel = 'Submit', locale = 'en', fetcher, uploadHandler, signatureTransport, onPayloadChange, metaProvider, onAction }: ConfigFormProps) {
   // Container ref for ResizeObserver-driven responsive collapse.
   const rootRef = React.useRef<HTMLFormElement>(null);
   const stackBelow = config.responsive?.stackBelow ?? 640;
   const narrow = useContainerBreakpoint(rootRef, stackBelow);
+  const defaultValues = React.useMemo(
+    () => numberEmptiesToNull(config, rawDefaultValues),
+    [config, rawDefaultValues],
+  );
 
   // Keep the latest config reachable inside the stable resolver without re-creating it.
   const configRef = React.useRef(config);
@@ -333,7 +353,7 @@ export function ConfigForm({ config, defaultValues, onSubmit, submitLabel = 'Sub
     ghost: 'ghost',
     destructive: 'destructive',
   };
-  // 文字類元件 clear 後給 ""，其餘 undefined（受控 input 需要字串空值）。
+  // 文字類元件 clear 後給 ""，數字輸入給 null（data-filter 無法把 "" 轉成 numeric），其餘 undefined。
   const TEXT_COMPONENTS = new Set(['Input', 'Textarea', 'Email']);
 
   async function runAction(item: ButtonItem) {
@@ -345,8 +365,10 @@ export function ConfigForm({ config, defaultValues, onSubmit, submitLabel = 'Sub
     if (action.type === 'clear') {
       const byKey = new Map(collectFieldItems(config).map((f) => [f.key, f]));
       for (const key of action.fields) {
-        const comp = byKey.get(key)?.component ?? 'Input';
-        setValue(key, TEXT_COMPONENTS.has(comp) ? '' : undefined, { shouldDirty: true });
+        const field = byKey.get(key);
+        const comp = field?.component ?? 'Input';
+        const empty = field && isNumberInput(field) ? null : TEXT_COMPONENTS.has(comp) ? '' : undefined;
+        setValue(key, empty, { shouldDirty: true });
       }
       return;
     }

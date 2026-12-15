@@ -89,6 +89,27 @@ resolvePath(data, 'user.missing', { fallbackOnEmpty: false }); // null instead o
 
 **邏輯運算子**：`and`, `or`, `nor`, `not`
 
+### 型別轉換
+
+值的轉換方式跟 legacy SQL dialect 相同(`#>>` 先把欄位取成文字,再依 `dataType` 轉型),
+所以記憶體引擎的結果和 SQL 引擎一致:
+
+| dataType | 規則 | 範例 |
+|----------|------|------|
+| `string` | 比對文字形式 | `{ n: 1 }` `eq "1"` → true,`neq "1"` → false |
+| `numeric` | 照 `::numeric` 轉型;PG 轉不了的文字會**拋錯** | `amount: ""` 或 `"abc"` 配 `lt 100` → `Error: [data-filter] cannot cast "" to numeric` |
+| `boolean` | 接受 `::boolean` 接受的值:真正的布林,以及 `true/false/t/f/yes/no/y/n/on/off/1/0`(去空白、不分大小寫);其他值**拋錯** | `ok: "否"` 配 `eq true` → 拋錯 |
+| `date` | 用 `new Date(...)` 解析;解析不了的日期不會符合任何條件(行為不變) | |
+
+- 單值欄位上,`neq` 永遠是 `eq` 的相反。欄位值是陣列時(例如 `dataType: 'string'` 配
+  `tags: ["a", "b"]`)兩者刻意不互為相反:`eq` 是每個元素都等於該值,`neq` 是該值不存在。
+  所以 `["a", "b"]` 對 `"a"` 兩者都是 false。
+- `numeric` 只接受十進位文字(`" 42 "`、`"-.5"`、`"1e2"`)。`"NaN"` 和 `"Infinity"` 會被拒絕,
+  雖然 PG 接受。數值欄位裡的 `Date` 物件也會拋錯;以前會被當成 epoch 毫秒比對。
+- `isnull` / `isnotnull` 不轉型,所以不會拋錯。
+- 欄位不存在或為 `null` 時行為不變:`eq` 為 false,`neq` 為 true。
+- 不做四捨五入:`0.1 + 0.2` `eq 0.3` 為 false,跟 SQL 一樣。
+
 ### 條件詞彙——求值前先驗證
 
 條件的**形狀**完全合法,卻寫了引擎不認得的 `dataType` 或 `operator`,是兩回事。後者引擎

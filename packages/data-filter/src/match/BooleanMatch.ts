@@ -17,15 +17,17 @@ export class BooleanMatch {
         private data: ObjectData,
     ) {
         // 使用共用的路徑解析函數
+        // isnull/isnotnull never cast (SQL tests `#>> path is null`), so they must not throw on uncastable text.
+        const nullCheck = operator === 'isnull' || operator === 'isnotnull';
         const target = resolvePath(this.data, this.field);
         if (_.isUndefined(target)) {
             this.validPath = false;
         }
         const targets = ([] as unknown[])
             .concat(target as never)
-            .map((i) => typeTransfer(i, 'boolean'));
+            .map((i) => (nullCheck ? i : typeTransfer(i, 'boolean')));
         const transVals = (Array.isArray(value) ? value : [value]).map((i) =>
-            typeTransfer(i, 'boolean'),
+            (nullCheck ? i : typeTransfer(i, 'boolean')),
         );
         this.values = transVals;
         this.targets = targets;

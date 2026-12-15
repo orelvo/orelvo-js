@@ -3,8 +3,8 @@ import { z } from 'zod';
 import type { FieldConfig, FormConfig } from './types';
 import { collectFieldItems } from './normalize';
 
-/** Converts empty string inputs to undefined so optional fields are omitted rather than coerced. */
-const emptyToUndefined = (v: unknown) => (v === '' ? undefined : v);
+/** Converts empty inputs ('' or a cleared Number's null) to undefined so they are omitted, never coerced to 0. */
+const emptyToUndefined = (v: unknown) => (v === '' || v === null ? undefined : v);
 
 /** Components that produce an array of values rather than a single value. */
 const MULTI_VALUE = new Set(['CheckboxGroup', 'TagList']);
@@ -117,12 +117,12 @@ function fieldSchema(field: FieldConfig): z.ZodTypeAny {
     // enum already rejects invalid values including ''
     if (field.options?.length) return base;
     if (isStringLike) return (base as z.ZodString).min(1, field.validation?.message);
-    // '' -> undefined -> number rejects (required empty fails)
+    // '' / null -> undefined -> number rejects (required empty fails)
     if (isNumericLike) return z.preprocess(emptyToUndefined, base);
     // boolean / object / array
     return base;
   }
-  // optional: '' -> undefined so the key is OMITTED, never 0 / ''
+  // optional: '' / null -> undefined so the key is OMITTED, never 0 / ''
   return z.preprocess(emptyToUndefined, base.optional());
 }
 

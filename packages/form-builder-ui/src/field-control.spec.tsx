@@ -66,6 +66,33 @@ describe('FieldControl', () => {
     expect(onChange).toHaveBeenCalledWith('42');
   });
 
+  it('Number — clearing the input stores null, not ""', () => {
+    const field: FieldConfig = { key: 'qty', label: 'Qty', component: 'Number', dataType: 'numeric' };
+    const onChange = vi.fn();
+    render(<FieldControl field={field} value="42" onChange={onChange} />);
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '' } });
+    expect(onChange).toHaveBeenCalledWith(null);
+  });
+
+  it('Input + numeric — clearing stores null; Input + string still stores ""', () => {
+    const onChange = vi.fn();
+    const { unmount } = render(
+      <FieldControl field={{ key: 'n', label: 'N', component: 'Input', dataType: 'numeric' }} value="5" onChange={onChange} />,
+    );
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '' } });
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    unmount();
+    render(<FieldControl field={{ key: 's', label: 'S', component: 'Input', dataType: 'string' }} value="x" onChange={onChange} />);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '' } });
+    expect(onChange).toHaveBeenLastCalledWith('');
+  });
+
+  it('Number — renders null as an empty input', () => {
+    const field: FieldConfig = { key: 'qty', label: 'Qty', component: 'Number', dataType: 'numeric' };
+    render(<FieldControl field={field} value={null} onChange={() => {}} />);
+    expect((screen.getByRole('spinbutton') as HTMLInputElement).value).toBe('');
+  });
+
   it('Email — renders an input with type="email"', () => {
     const field: FieldConfig = { key: 'email', label: 'Email', component: 'Email', dataType: 'string' };
     const { container } = render(<FieldControl field={field} value="" onChange={() => {}} />);
