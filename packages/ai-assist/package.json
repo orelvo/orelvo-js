@@ -1,6 +1,7 @@
 {
   "name": "@orelvo/ai-assist",
   "version": "0.1.0",
+  "private": true,
   "description": "BYOK edit-time AI capability layer (OpenAI-compatible): settings, client (complete + SSE stream), auth strategies, storage adapter, server proxy handler, interaction log — isomorphic, framework-free",
   "main": "dist/index.js",
   "module": "dist/index.mjs",

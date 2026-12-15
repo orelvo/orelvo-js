@@ -1,6 +1,7 @@
 {
   "name": "@orelvo/pg-toolkit",
   "version": "0.0.10",
+  "private": true,
   "description": "Shared PostgreSQL utilities and management scripts for Drizzle, Prisma, Kysely, and TypeORM",
   "main": "dist/index.js",
   "module": "dist/index.mjs",

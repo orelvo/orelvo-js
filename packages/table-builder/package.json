@@ -1,6 +1,7 @@
 {
   "name": "@orelvo/table-builder",
   "version": "0.1.0",
+  "private": true,
   "description": "Config-driven read-only data table engine over @orelvo/data-schema: TableConfig, derive from resource metadata, sorting/formatting/pagination pure functions",
   "main": "dist/index.js",
   "module": "dist/index.mjs",

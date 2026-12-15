@@ -1,6 +1,7 @@
 {
   "name": "@orelvo/jwt",
   "version": "0.2.1",
+  "private": true,
   "description": "JWT helper — sign, verify, decode JSON web tokens",
   "main": "dist/index.js",
   "module": "dist/index.mjs",

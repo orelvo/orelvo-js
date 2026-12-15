@@ -1,6 +1,7 @@
 {
   "name": "@orelvo/object-utils",
   "version": "0.2.1",
+  "private": true,
   "description": "Object utilities — flatten, keysToNested, toJSONString, toFlatString",
   "main": "dist/index.js",
   "module": "dist/index.mjs",

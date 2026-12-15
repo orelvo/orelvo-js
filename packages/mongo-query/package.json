@@ -1,6 +1,7 @@
 {
   "name": "@orelvo/mongo-query",
   "version": "0.1.1",
+  "private": true,
   "description": "MongoDB query builder — generate MongoDB queries from filter metadata",
   "main": "dist/index.js",
   "module": "dist/index.mjs",

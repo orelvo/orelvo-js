@@ -1,6 +1,7 @@
 {
   "name": "@orelvo/form-builder",
   "version": "0.1.1",
+  "private": true,
   "description": "Framework-agnostic config-driven form model: config types, zod schema, and configToZod data-schema derivation",
   "main": "dist/index.js",
   "module": "dist/index.mjs",

@@ -1,6 +1,7 @@
 {
   "name": "@orelvo/tpl-toolkit",
   "version": "0.0.4",
+  "private": true,
   "description": "Shared configuration factories and build helpers for rfjs project templates",
   "main": "dist/index.js",
   "module": "dist/index.mjs",

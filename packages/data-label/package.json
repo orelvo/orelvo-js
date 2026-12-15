@@ -1,6 +1,7 @@
 {
   "name": "@orelvo/data-label",
   "version": "0.1.1",
+  "private": true,
   "description": "Compose display label strings from data paths, value maps, and templates",
   "main": "dist/index.js",
   "module": "dist/index.mjs",

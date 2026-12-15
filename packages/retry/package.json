@@ -1,6 +1,7 @@
 {
   "name": "@orelvo/retry",
   "version": "0.1.1",
+  "private": true,
   "description": "Retry helper — retry async/sync operations with configurable delay and max attempts",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
