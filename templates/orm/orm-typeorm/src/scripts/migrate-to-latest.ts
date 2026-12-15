@@ -2,8 +2,7 @@ import { createDb } from '@/db';
 import { SCHEMA } from '@/consts';
 import { MigrateToLatestParams } from '@/type';
 import { getConnectionStringInfo } from '@/utils';
-import { checkAndCreateDB } from './check-and-create-db';
-import { checkAndCreateSchema } from './check-and-create-schema';
+import { checkAndCreateDB, checkAndCreateSchema } from '@rfjs/pg-toolkit/admin';
 
 export async function migrateToLatest(params: MigrateToLatestParams): Promise<void> {
   const { connectionString, schema = SCHEMA, migrationsSchema } = params;

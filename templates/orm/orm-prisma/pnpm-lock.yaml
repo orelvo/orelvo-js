@@ -14,6 +14,9 @@ importers:
       '@prisma/client':
         specifier: ^7.2.0
         version: 7.4.1(prisma@7.4.1(@types/react@18.3.28)(magicast@0.3.5)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(typescript@5.9.3)
+      '@rfjs/pg-toolkit':
+        specifier: ^0.0.10
+        version: 0.0.10(@types/pg@8.16.0)(pg@8.19.0)
       dotenv:
         specifier: ^17.2.3
         version: 17.3.1
@@ -42,9 +45,6 @@ importers:
       '@types/pg':
         specifier: ^8.16.0
         version: 8.16.0
-      '@types/pg-connection-string':
-        specifier: ^2.0.0
-        version: 2.0.0
       '@types/supertest':
         specifier: ^6.0.2
         version: 6.0.3
@@ -78,9 +78,6 @@ importers:
       only-allow:
         specifier: ^1.2.2
         version: 1.2.2
-      pg-connection-string:
-        specifier: ^2.9.1
-        version: 2.11.0
       prettier:
         specifier: ^3.5.1
         version: 3.8.1
@@ -890,6 +887,18 @@ packages:
   '@quansync/fs@1.0.0':
     resolution: {integrity: sha512-4TJ3DFtlf1L5LDMaM6CanJ/0lckGNtJcMjQ1NAV6zDmA0tEHKZtxNKin8EgPaVX1YzljbxckyT2tJrpQKAtngQ==}
 
+  '@rfjs/pg-toolkit@0.0.10':
+    resolution: {integrity: sha512-d+blON0+lxXghcPuUruO8ePs0M0q6VZLZwhNMQ8GO2/79Te7/eHDSWv3k3FE9/k5hwsa7b5e6b53G9yNm2OTwA==}
+    engines: {node: '>=18', pnpm: '>=10.24.0 <11.0.0'}
+    peerDependencies:
+      '@types/pg': ^8.16.0
+      pg: ^8.16.3
+    peerDependenciesMeta:
+      '@types/pg':
+        optional: true
+      pg:
+        optional: true
+
   '@rfjs/tpl-toolkit@0.0.4':
     resolution: {integrity: sha512-BfAiAllOGGNhOm+Uge3HTj1yjNtffxAiGMzqPJUxMAjQOGhXPvIgI5+uXGB7FAsFNfhUuJ3l4x8qx4Mocgok7w==}
     engines: {node: '>=18'}
@@ -1267,10 +1276,6 @@ packages:
 
   '@types/node@25.3.1':
     resolution: {integrity: sha512-hj9YIJimBCipHVfHKRMnvmHg+wfhKc0o4mTtXh9pKBjC8TLJzz0nzGmLi5UJsYAUgSvXFHgb0V2oY10DUFtImw==}
-
-  '@types/pg-connection-string@2.0.0':
-    resolution: {integrity: sha512-J1ZxH9dN0zSwnJpAlbvRlEtwYD/SYmyLMVF4DF0qfTHv0sH0HEg9WK/B24doWGjgcT8InomL0znJwcYHy3lNUw==}
-    deprecated: This is a stub types definition for pg-connection-string (https://github.com/iceddev/pg-connection-string). pg-connection-string provides its own type definitions, so you don't need @types/pg-connection-string installed!
 
   '@types/pg@8.16.0':
     resolution: {integrity: sha512-RmhMd/wD+CF8Dfo+cVIy3RR5cl8CyfXQ0tGgW6XBL8L4LM/UTEbNXYRbLwU6w+CgrKBNbrQWt4FUtTfaU5jSYQ==}
@@ -4902,6 +4907,14 @@ snapshots:
     dependencies:
       quansync: 1.0.0
 
+  '@rfjs/pg-toolkit@0.0.10(@types/pg@8.16.0)(pg@8.19.0)':
+    dependencies:
+      pg-connection-string: 2.11.0
+      tslib: 2.8.1
+    optionalDependencies:
+      '@types/pg': 8.16.0
+      pg: 8.19.0
+
   '@rfjs/tpl-toolkit@0.0.4(tsdown@0.17.0-beta.6(typescript@5.9.3))(vitest@3.2.4)':
     dependencies:
       tslib: 2.8.1
@@ -5164,10 +5177,6 @@ snapshots:
   '@types/node@25.3.1':
     dependencies:
       undici-types: 7.18.2
-
-  '@types/pg-connection-string@2.0.0':
-    dependencies:
-      pg-connection-string: 2.11.0
 
   '@types/pg@8.16.0':
     dependencies:

@@ -1,6 +1,5 @@
 import { spawn } from 'child_process';
-import { checkAndCreateDB } from './check-and-create-db';
-import { checkAndCreateSchema } from './check-and-create-schema';
+import { checkAndCreateDB, checkAndCreateSchema } from '@rfjs/pg-toolkit/admin';
 import { getConnectionStringInfo } from '@/utils';
 
 export type PrismaMigrateToLatestParams = {

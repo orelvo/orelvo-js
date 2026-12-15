@@ -1,7 +1,6 @@
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { createDbByClient } from '@/db';
-import { checkAndCreateDB } from './check-and-create-db';
-import { checkAndCreateSchema } from './check-and-create-schema';
+import { checkAndCreateDB, checkAndCreateSchema } from '@rfjs/pg-toolkit/admin';
 import { SCHEMA } from '@/consts';
 import { getConnectionStringInfo } from '@/utils';
 import { MigrateToLatestParams } from '@/type';

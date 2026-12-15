@@ -2,13 +2,13 @@ import { Client } from 'pg';
 import { SCHEMA } from '@/consts';
 import { createDb } from '@/db';
 import { getConnectionStringInfo } from '@/utils';
-import { checkAndCreateDB } from './check-and-create-db';
-import { checkAndCreateSchema } from './check-and-create-schema';
 import {
+  checkAndCreateDB,
+  checkAndCreateSchema,
   checkSeedExecuted,
   ensureSeedHistoryTable,
   recordSeedExecution,
-} from './seed-history';
+} from '@rfjs/pg-toolkit/admin';
 import { seedRecords } from '@/seeds';
 
 export async function seedToLatest(

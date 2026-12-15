@@ -18,9 +18,9 @@
     "vitest:run": "vitest --passWithNoTests --run"
   },
   "dependencies": {
+    "@rfjs/pg-toolkit": "workspace:*",
     "drizzle-orm": "^0.45.1",
     "pg": "^8.16.3",
-    "pg-connection-string": "^2.7.0",
     "tslib": "^2.8.1"
   },
   "devDependencies": {

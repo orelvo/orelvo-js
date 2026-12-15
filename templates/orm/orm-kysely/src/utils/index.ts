@@ -1,2 +1,1 @@
-export * from './get-options-schemas';
-export * from './get-connection-string-info';
+export { getConnectionStringInfo, getOptionsSchemas } from '@rfjs/pg-toolkit';
