@@ -1,4 +1,4 @@
-import { configs } from '@/configs';
+import { configs, isDevEnv } from '@/configs';
 import { FastifyInstance } from 'fastify';
 
 /**
@@ -8,12 +8,8 @@ export async function registerBasicPlugins(app: FastifyInstance): Promise<void> 
   // 註冊 CORS 插件
   await app.register(import('@fastify/cors'), {
     origin: (origin, callback) => {
-      // 在開發環境或測試環境允許所有來源
-      if (
-        configs.env === 'development' ||
-        configs.env === 'local' ||
-        configs.env === 'test'
-      ) {
+      // Allow every origin only for an explicit dev NODE_ENV or CORS_ALLOW_ALL=true
+      if (configs.corsAllowAll || isDevEnv()) {
         callback(null, true);
         return;
       }

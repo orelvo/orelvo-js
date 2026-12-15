@@ -19,6 +19,19 @@ npm run test
 npm run lint
 ```
 
+## Environment and CORS
+
+`NODE_ENV` defaults to `production` when unset, so a deploy that forgets it fails closed.
+The `dev` script sets `NODE_ENV=local`; set it yourself for any other local run
+(e.g. `NODE_ENV=development node dist/main.js`). Vitest sets `NODE_ENV=test` on its own.
+
+| Variable | Effect |
+| --- | --- |
+| `ALLOWED_ORIGINS` | Comma-separated origins that CORS (with credentials) accepts outside dev |
+| `CORS_ALLOW_ALL` | `true` accepts every origin even outside dev. Opt-in; never set it in production |
+
+Every origin is also accepted when `NODE_ENV` is explicitly `local`, `development` or `test`.
+
 ## Release
 
 ```bash

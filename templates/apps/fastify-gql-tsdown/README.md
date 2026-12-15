@@ -24,7 +24,7 @@ A modern TypeScript application template built with [tsdown](https://tsdown.dev/
 GraphQL is served by [mercurius](https://mercurius.dev/) on top of Fastify:
 
 - `POST /graphql` (or `GET /graphql?query=...`): the GraphQL endpoint
-- `GET /graphiql`: the GraphiQL IDE, enabled when `NODE_ENV` is not `production`
+- `GET /graphiql`: the GraphiQL IDE, enabled only when `NODE_ENV` is explicitly `local`, `development` or `test` (never when unset)
 
 The schema and resolvers live in `src/delivery/graphql/index.ts`, and the plugin is registered by `src/infrastructures/fastify/registers/register-graphql.ts`.
 
@@ -107,6 +107,19 @@ pnpm vitest:ui
 # Run built application
 pnpm start
 ```
+
+## Environment and CORS
+
+`NODE_ENV` defaults to `production` when unset, so a deploy that forgets it fails closed.
+The `dev` script sets `NODE_ENV=local`; set it yourself for any other local run
+(e.g. `NODE_ENV=development node dist/main.js`). Vitest sets `NODE_ENV=test` on its own.
+
+| Variable | Effect |
+| --- | --- |
+| `ALLOWED_ORIGINS` | Comma-separated origins that CORS (with credentials) accepts outside dev |
+| `CORS_ALLOW_ALL` | `true` accepts every origin even outside dev. Opt-in; never set it in production |
+
+Every origin is also accepted when `NODE_ENV` is explicitly `local`, `development` or `test`.
 
 ## 📖 Documentation
 

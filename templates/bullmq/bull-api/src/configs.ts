@@ -4,7 +4,7 @@ import pkg from '../package.json';
 // 載入環境變數
 const flowEnv = dotenvFlow.config({
   node_env: process.env.NODE_ENV,
-  default_node_env: 'development',
+  default_node_env: 'production',
 }).parsed;
 
 process.env = {
@@ -15,6 +15,7 @@ process.env = {
 // 應用程式配置介面
 export interface AppConfig {
   env: string;
+  corsAllowAll: boolean;
   name: string;
   version: string;
   description: string;
@@ -25,7 +26,9 @@ export interface AppConfig {
 
 // 類型安全的配置物件
 const configs: AppConfig = {
-  env: process.env.NODE_ENV || 'development',
+  // Fail closed: an unset NODE_ENV means production, never a dev convenience mode
+  env: process.env.NODE_ENV || 'production',
+  corsAllowAll: process.env.CORS_ALLOW_ALL === 'true',
   name: pkg.name || 'starter-ts-fastify',
   version: pkg.version || '0.0.0',
   description: pkg.description || 'A Fastify TypeScript server',
@@ -33,5 +36,9 @@ const configs: AppConfig = {
   port: parseInt(process.env.PORT || '3000', 10),
   tz: process.env.TZ,
 };
+
+/** True only for an explicitly set local/development/test NODE_ENV. */
+export const isDevEnv = (env: string = configs.env): boolean =>
+  env === 'local' || env === 'development' || env === 'test';
 
 export { configs };

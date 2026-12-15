@@ -1,5 +1,5 @@
 import { IResolvers, MercuriusOptions } from 'mercurius';
-import { configs } from '@/configs';
+import { configs, isDevEnv } from '@/configs';
 
 const schema = /* GraphQL */ `
   type Query {
@@ -18,6 +18,5 @@ const resolvers: IResolvers = {
 export const graphqlOptions: MercuriusOptions = {
   schema,
   resolvers,
-  // GraphiQL IDE at /graphiql, off in production
-  graphiql: configs.env !== 'production',
+  graphiql: isDevEnv(),
 };

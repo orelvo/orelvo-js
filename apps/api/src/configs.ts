@@ -3,7 +3,7 @@ import dotenvFlow from 'dotenv-flow';
 // 載入環境變數
 const flowEnv = dotenvFlow.config({
   node_env: process.env.NODE_ENV,
-  default_node_env: 'development',
+  default_node_env: 'production',
 }).parsed;
 
 process.env = {
@@ -14,6 +14,7 @@ process.env = {
 // 應用程式配置介面
 export interface AppConfig {
   env: string;
+  corsAllowAll: boolean;
   name: string;
   version: string;
   description: string;
@@ -25,7 +26,9 @@ export interface AppConfig {
 
 // 類型安全的配置物件
 const configs: AppConfig = {
-  env: process.env.NODE_ENV || 'development',
+  // Fail closed: an unset NODE_ENV means production, never a dev convenience mode
+  env: process.env.NODE_ENV || 'production',
+  corsAllowAll: process.env.CORS_ALLOW_ALL === 'true',
   name: process.env.APP_NAME || 'starter-ts-fastify',
   version: process.env.APP_VERSION || '0.0.0',
   description: process.env.APP_DESCRIPTION || 'A Fastify TypeScript server',
@@ -36,5 +39,9 @@ const configs: AppConfig = {
     process.env.DATABASE_URL ||
     'postgresql://user:password@localhost:5432/workbench?options=-csearch_path=workbench',
 };
+
+/** True only for an explicitly set local/development/test NODE_ENV. */
+export const isDevEnv = (env: string = configs.env): boolean =>
+  env === 'local' || env === 'development' || env === 'test';
 
 export { configs };
