@@ -1,4 +1,5 @@
 import { FastifyRequest, FastifyReply, FastifyPluginAsync } from 'fastify';
+import { MercuriusOptions } from 'mercurius';
 
 export type HttpRouteModuleType = 'http';
 export interface HttpRouteModule {
@@ -15,4 +16,5 @@ export interface FastifyAppOptions {
   httpRouteModules?: HttpRouteModule[];
   middlewares?: Middleware[];
   isApiDocEnabled?: boolean;
+  graphql?: MercuriusOptions;
 }

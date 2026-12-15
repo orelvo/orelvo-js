@@ -85,6 +85,8 @@
     "dotenv-flow": "^4.1.0",
     "fastify": "^5.6.2",
     "fastify-plugin": "^5.1.0",
+    "graphql": "^16.15.0",
+    "mercurius": "^16.14.3",
     "pino-pretty": "^13.1.2"
   },
   "commitlint": {

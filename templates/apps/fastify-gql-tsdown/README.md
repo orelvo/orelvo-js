@@ -1,4 +1,4 @@
-# app-tsdown
+# fastify-gql-tsdown
 
 [![License](https://img.shields.io/badge/license-ISC-blue.svg)](LICENSE)
 [![Node Version](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](https://nodejs.org)
@@ -18,6 +18,22 @@ A modern TypeScript application template built with [tsdown](https://tsdown.dev/
 - 📚 **VitePress Documentation** - Built-in documentation site
 - 🪝 **Git Hooks** - Husky + lint-staged for automated checks
 - 📦 **Environment Management** - dotenv-flow for multi-environment configuration
+
+## 🕸️ GraphQL
+
+GraphQL is served by [mercurius](https://mercurius.dev/) on top of Fastify:
+
+- `POST /graphql` (or `GET /graphql?query=...`): the GraphQL endpoint
+- `GET /graphiql`: the GraphiQL IDE, enabled when `NODE_ENV` is not `production`
+
+The schema and resolvers live in `src/delivery/graphql/index.ts`, and the plugin is registered by `src/infrastructures/fastify/registers/register-graphql.ts`.
+
+```bash
+curl -s -H 'content-type: application/json' \
+  -d '{"query":"{ hello(name: \"rfjs\") version }"}' \
+  http://localhost:3000/graphql
+# {"data":{"hello":"Hello, rfjs!","version":"0.0.0"}}
+```
 
 ## 🚀 Quick Start
 

@@ -47,6 +47,22 @@ High-performance Fastify REST API template with automatic OpenAPI documentation.
 - **Features**: Swagger UI, validation, plugins
 - **Build Tool**: esbuild
 
+#### ⚡ [fastify-tsdown](./apps/fastify-tsdown)
+
+The same Fastify REST API template, built with tsdown.
+
+- **Framework**: Fastify 5.6+
+- **Features**: Swagger UI, validation, plugins
+- **Build Tool**: tsdown
+
+#### 🕸️ [fastify-gql-tsdown](./apps/fastify-gql-tsdown)
+
+Fastify GraphQL API template built with tsdown: the `fastify-tsdown` REST scaffold plus a GraphQL endpoint.
+
+- **Framework**: Fastify 5.6+ + mercurius
+- **Features**: `/graphql` endpoint with a sample schema and resolvers, GraphiQL at `/graphiql` (outside production), Swagger UI for the REST routes
+- **Build Tool**: tsdown
+
 #### 🎯 [koa-esbuild](./apps/koa-esbuild)
 
 Lightweight Koa web application with decorator-based routing and IoC.
@@ -175,20 +191,22 @@ For complete documentation, see:
 
 ## 🛠️ Template Selection Guide
 
-| Template            | Best For                 | Build Tool | Framework |
-| ------------------- | ------------------------ | ---------- | --------- |
-| **app-esbuild**     | General apps, CLI tools  | esbuild    | -         |
-| **app-tsdown**      | Optimized applications   | tsdown     | -         |
-| **fastify-esbuild** | REST APIs, microservices | esbuild    | Fastify   |
-| **koa-esbuild**     | Web apps, APIs           | esbuild    | Koa       |
-| **lib-esbuild**     | npm packages             | esbuild    | -         |
-| **lib-rollup**      | npm packages             | Rollup     | -         |
-| **lib-tsdown**      | Minimal libraries        | tsdown     | -         |
-| **lib-rolldown**    | High-perf libraries      | Rolldown   | -         |
-| **bin-tsdown**      | CLI tools                | tsdown     | -         |
-| **docs-docsify**    | Quick docs               | -          | Docsify   |
-| **docs-vitepress**  | Technical docs           | Vite       | VitePress |
-| **turbo**           | Monorepos                | Turborepo  | Next.js   |
+| Template               | Best For                 | Build Tool | Framework |
+| ---------------------- | ------------------------ | ---------- | --------- |
+| **app-esbuild**        | General apps, CLI tools  | esbuild    | -         |
+| **app-tsdown**         | Optimized applications   | tsdown     | -         |
+| **fastify-esbuild**    | REST APIs, microservices | esbuild    | Fastify   |
+| **fastify-tsdown**     | REST APIs, microservices | tsdown     | Fastify   |
+| **fastify-gql-tsdown** | GraphQL APIs             | tsdown     | Fastify   |
+| **koa-esbuild**        | Web apps, APIs           | esbuild    | Koa       |
+| **lib-esbuild**        | npm packages             | esbuild    | -         |
+| **lib-rollup**         | npm packages             | Rollup     | -         |
+| **lib-tsdown**         | Minimal libraries        | tsdown     | -         |
+| **lib-rolldown**       | High-perf libraries      | Rolldown   | -         |
+| **bin-tsdown**         | CLI tools                | tsdown     | -         |
+| **docs-docsify**       | Quick docs               | -          | Docsify   |
+| **docs-vitepress**     | Technical docs           | Vite       | VitePress |
+| **turbo**              | Monorepos                | Turborepo  | Next.js   |
 
 ## 🔧 Common Features
 
@@ -214,6 +232,8 @@ templates/
 │   ├── app-esbuild/
 │   ├── app-tsdown/
 │   ├── fastify-esbuild/
+│   ├── fastify-tsdown/
+│   ├── fastify-gql-tsdown/
 │   └── koa-esbuild/
 ├── bins/                     # CLI templates
 │   └── bin-tsdown/

@@ -18,6 +18,16 @@
             "title": "Fastify (esbuild)"
         },
         {
+            "id": "apps/fastify-tsdown",
+            "path": "templates/apps/fastify-tsdown",
+            "title": "Fastify (tsdown)"
+        },
+        {
+            "id": "apps/fastify-gql-tsdown",
+            "path": "templates/apps/fastify-gql-tsdown",
+            "title": "Fastify GraphQL (tsdown)"
+        },
+        {
             "id": "apps/koa-esbuild",
             "path": "templates/apps/koa-esbuild",
             "title": "Koa (esbuild)"

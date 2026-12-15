@@ -1,5 +1,6 @@
 import { FastifyServerManager, HttpRouteModule } from '@/infrastructures';
 import * as _indexHttpRouteModules from '@/delivery/http';
+import { graphqlOptions } from '@/delivery/graphql';
 
 const main = async () => {
   const httpRouteModules = Object.values(
@@ -8,6 +9,7 @@ const main = async () => {
 
   const serverManager = new FastifyServerManager({
     httpRouteModules,
+    graphql: graphqlOptions,
   });
 
   try {

@@ -1,6 +1,11 @@
 import Fastify, { FastifyInstance, FastifyServerOptions } from 'fastify';
 import { configs } from '@/configs';
-import { registerBasicPlugins, registerMiddlewares, registerApiDocs } from './registers';
+import {
+  registerBasicPlugins,
+  registerMiddlewares,
+  registerApiDocs,
+  registerGraphql,
+} from './registers';
 import { FastifyAppOptions, registerHttpRouteModules } from '.';
 import { pinoTransport } from '@/helpers/pino';
 
@@ -12,7 +17,12 @@ import { pinoTransport } from '@/helpers/pino';
 export async function initializeFastifyApp(
   options: FastifyAppOptions = {},
 ): Promise<FastifyInstance> {
-  const { httpRouteModules = [], middlewares = [], isApiDocEnabled = true } = options;
+  const {
+    httpRouteModules = [],
+    middlewares = [],
+    isApiDocEnabled = true,
+    graphql,
+  } = options;
 
   // Fastify 伺服器選項
   const fastifyOptions: FastifyServerOptions = {
@@ -38,6 +48,11 @@ export async function initializeFastifyApp(
 
   // 註冊 HTTP 路由模組
   await registerHttpRouteModules(app, httpRouteModules);
+
+  // 註冊 GraphQL（如果提供）
+  if (graphql) {
+    await registerGraphql(app, graphql);
+  }
 
   return app;
 }
