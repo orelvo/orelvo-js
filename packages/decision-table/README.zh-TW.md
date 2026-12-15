@@ -17,4 +17,12 @@ const result = await evaluateTable(table, { amount: 200000 });
 - **async**(data-expr / JSONata 本質)。
 - 條件用了 data-filter 無法在記憶體評估的運算子時,該列**絕不靜默視為不命中** ——
   會跳過並記入 `result.ruleErrors`(`{ strict: true }` 時直接 throw)。
+- `when` **無效**的規則是規則錯誤(`kind: "invalid"`),絕不當作「不命中」,也絕不當作
+  「全部命中」:引擎評估時 throw(例如 `array` 條件缺 `elementType`、條件值是 `"="`
+  表達式)、群組為空、或條件缺 `field` / `operator`。兩種 hit policy 都會在該列**中止**
+  評估 —— 不往後找、不套用 `defaultOutputs`;`matched` 為 `[]`,`outputs` 為 `null`
+  (`first`)/ `[]`(`collect`)—— 因為壞掉的規則本來可能命中而改變結果。`first` 下
+  排在它之前的命中照常生效。`{ strict: true }` 時直接 throw。
+- `decisionTableSchema` / `parseTable` 在解析時即拒絕空的或不完整的 `when`。沒有
+  「永遠命中」的規則:兜底請用 **`defaultOutputs`** 表達。
 - 表巢狀(表呼叫表)刻意不做:決策鏈交給編排層(例如 flow 串兩個 decision-table 節點)。

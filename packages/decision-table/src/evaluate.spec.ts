@@ -120,6 +120,62 @@ describe('evaluateTable — uncoverable rules', () => {
   });
 });
 
+describe('evaluateTable — invalid rules (#315, #316)', () => {
+  const group = (children: BuilderGroup['children']): BuilderGroup => ({ kind: 'group', id: 'g-x', logic: 'and', children });
+  const arrayNoElementType = group([
+    { kind: 'condition', id: 'c-x', field: 'tags', dataType: 'array', operator: 'contains', value: 'urgent' },
+  ]);
+  const exprValue = group([
+    { kind: 'condition', id: 'c-x', field: 'amount', dataType: 'numeric', operator: 'gt', value: '=budget' },
+  ]);
+  const emptyWhen = group([]);
+  const noField = group([{ kind: 'condition', id: 'c-x', field: '', dataType: 'numeric', operator: 'gt', value: 100000 }]);
+  const noOp = group([{ kind: 'condition', id: 'c-x', field: 'amount', dataType: 'numeric', operator: '', value: 1 }]);
+  const ctx = { tags: ['urgent'], amount: 10, budget: 5 };
+
+  const tableWith = (when: BuilderGroup, hitPolicy: DecisionTable['hitPolicy'] = 'first'): DecisionTable => ({
+    ...TABLE,
+    hitPolicy,
+    rules: [
+      { id: 'bad', when, outputs: { approver: 'CEO' } },
+      { id: 'catch-all', when: cond('all', 'amount', 'gte', 0), outputs: { approver: 'Later' } },
+    ],
+  });
+
+  for (const [name, when] of Object.entries({ arrayNoElementType, exprValue, emptyWhen, noField, noOp })) {
+    it(`${name}: first → stops at the rule, no fall-through, no default`, async () => {
+      const r = await evaluateTable(tableWith(when), ctx);
+      expect(r.ruleErrors).toHaveLength(1);
+      expect(r.ruleErrors[0]).toMatchObject({ ruleId: 'bad', kind: 'invalid' });
+      expect(r.matched).toEqual([]);
+      expect(r.outputs).toBeNull();
+      expect(r.usedDefault).toBe(false);
+    });
+
+    it(`${name}: strict → throws DecisionTableError`, async () => {
+      await expect(evaluateTable(tableWith(when), ctx, { strict: true })).rejects.toBeInstanceOf(DecisionTableError);
+    });
+  }
+
+  it('collect → stops too: no partial collection, no default', async () => {
+    const t: DecisionTable = { ...tableWith(emptyWhen, 'collect') };
+    t.rules = [t.rules[1]!, t.rules[0]!]; // a valid matching rule before the invalid one
+    const r = await evaluateTable(t, ctx);
+    expect(r.ruleErrors).toEqual([expect.objectContaining({ ruleId: 'bad', kind: 'invalid' })]);
+    expect(r.matched).toEqual([]);
+    expect(r.outputs).toEqual([]);
+    expect(r.usedDefault).toBe(false);
+  });
+
+  it('first: an earlier match still wins before the invalid rule is reached', async () => {
+    const t = tableWith(emptyWhen);
+    t.rules = [t.rules[1]!, t.rules[0]!];
+    const r = await evaluateTable(t, ctx);
+    expect(r.matched).toEqual(['catch-all']);
+    expect(r.ruleErrors).toEqual([]);
+  });
+});
+
 describe('evaluateTable — defaultOutputs expressions', () => {
   it('resolves "=" expressions inside defaultOutputs against the context', async () => {
     const t: DecisionTable = {

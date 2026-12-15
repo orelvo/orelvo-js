@@ -1,12 +1,12 @@
 import { runLiveMatch } from '@rfjs/filter-builder';
 import { evaluate as evaluateExpr, isExpression, stripExpressionPrefix } from '@rfjs/data-expr';
 
-import { decisionTableSchema } from './schema';
+import { decisionTableEnvelopeSchema, formatWhenErrors, whenErrors } from './schema';
 import type { DecisionRule, DecisionTable, HitPolicy } from './types';
 
 export interface RuleError {
   ruleId: string;
-  kind: 'uncoverable' | 'expression';
+  kind: 'uncoverable' | 'expression' | 'invalid';
   message: string;
 }
 
@@ -18,7 +18,7 @@ export class DecisionTableError extends Error {
 }
 
 export interface EvaluateOptions {
-  /** true 時任一 uncoverable / expression 錯誤立即 throw DecisionTableError。 */
+  /** true 時任一 uncoverable / expression / invalid 錯誤立即 throw DecisionTableError。 */
   strict?: boolean;
 }
 
@@ -31,7 +31,9 @@ export interface EvaluateResult {
   usedDefault: boolean;
   /** 不得靜默:呼叫端/UI 必須呈現。
    * first 策略下評估短路於首次命中,故 ruleErrors 僅反映該時點前檢視的規則;
-   * 空陣列不保證整張表無誤。 */
+   * 空陣列不保證整張表無誤。
+   * 含 kind "invalid" 時評估已中止:matched 為空、outputs 為 null(first)/[](collect)、
+   * 不套用 defaultOutputs —— 壞掉的規則可能命中,不能當作「無命中」。 */
   ruleErrors: RuleError[];
 }
 
@@ -40,7 +42,8 @@ export async function evaluateTable(
   context: unknown,
   opts?: EvaluateOptions,
 ): Promise<EvaluateResult> {
-  const parsed = decisionTableSchema.parse(table); // 邊界驗證,invalid 即 throw
+  // 邊界驗證(僅外殼,invalid 即 throw);各規則 when 的內容在下方逐列回報為 ruleErrors。
+  const parsed = decisionTableEnvelopeSchema.parse(table);
   const ruleErrors: RuleError[] = [];
 
   const fail = (err: RuleError): void => {
@@ -50,8 +53,21 @@ export async function evaluateTable(
 
   // 逐列命中判斷(有序)。
   const matchedRules: DecisionRule[] = [];
+  let halted = false;
   for (const rule of parsed.rules) {
-    const res = runLiveMatch([context], rule.when);
+    // 空/不完整的 when 會被編譯成空群組 ≡ 全部命中,先擋下(#316)。
+    const structural = whenErrors(rule.when);
+    const res = structural.length > 0 ? null : runLiveMatch([context], rule.when);
+    if (!res || res.invalid) {
+      // 壞掉的規則可能命中:任何 hit policy 下都中止,不 fall through 到後續規則或 default(#315)。
+      fail({
+        ruleId: rule.id,
+        kind: 'invalid',
+        message: res ? (res.error ?? 'condition could not be evaluated') : formatWhenErrors(structural),
+      });
+      halted = true;
+      break;
+    }
     if (res.uncoverable) {
       fail({
         ruleId: rule.id,
@@ -91,7 +107,10 @@ export async function evaluateTable(
   let outputs: EvaluateResult['outputs'];
   let usedDefault = false;
 
-  if (matchedRules.length > 0) {
+  if (halted) {
+    matchedRules.length = 0;
+    outputs = parsed.hitPolicy === 'first' ? null : [];
+  } else if (matchedRules.length > 0) {
     if (parsed.hitPolicy === 'first') {
       const first = matchedRules[0]!;
       outputs = await resolveOutputs(first.id, first.outputs);

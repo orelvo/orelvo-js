@@ -23,6 +23,8 @@ describe('edit-ops', () => {
     expect(a.when.children).toEqual([]);
     expect(a.id).not.toBe(b.id);
     expect(a.outputs).toEqual({});
+    // An empty rule is a draft: it must be filled in before the table parses.
+    expect(() => decisionTableSchema.parse({ ...emptyTable(), rules: [a] })).toThrow();
   });
 
   it('moveRule reorders immutably and no-ops when out of range', () => {

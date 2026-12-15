@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { decisionTableSchema, parseTable, tableToJson } from './schema';
 import type { DecisionTable } from './types';
 
-const WHEN = { kind: 'group', id: 'g1', logic: 'and', children: [] } as const;
+const WHEN = {
+  kind: 'group', id: 'g1', logic: 'and',
+  children: [{ kind: 'condition', id: 'c1', field: 'amount', dataType: 'numeric', operator: 'gt', value: 1 }],
+} as const;
 
 const VALID: DecisionTable = {
   version: 1,
@@ -40,6 +43,19 @@ describe('decisionTableSchema', () => {
       ],
     };
     expect(() => decisionTableSchema.parse(bad)).toThrow();
+  });
+
+  it('rejects an empty or incomplete when (#316) — "always" belongs in defaultOutputs', () => {
+    const withWhen = (when: unknown) => ({ ...VALID, rules: [{ id: 'r1', when, outputs: {} }] });
+    const empty = { kind: 'group', id: 'g', logic: 'and', children: [] };
+    const noField = { ...WHEN, children: [{ ...WHEN.children[0], field: '' }] };
+    const noOp = { ...WHEN, children: [{ ...WHEN.children[0], operator: '' }] };
+    const nestedEmpty = { ...WHEN, children: [...WHEN.children, { ...empty, id: 'g-inner' }] };
+    for (const when of [empty, noField, noOp, nestedEmpty]) {
+      const res = decisionTableSchema.safeParse(withWhen(when));
+      expect(res.success).toBe(false);
+      expect(res.error?.issues[0]?.path).toEqual(['rules', 0, 'when']);
+    }
   });
 
   it('parseTable throws on invalid JSON text', () => {

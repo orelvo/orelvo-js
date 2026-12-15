@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { BuilderGroup } from '@rfjs/filter-builder';
+import { validateTree, type BuilderGroup, type ValidateError } from '@rfjs/filter-builder';
 
 import type { DecisionTable } from './types';
 
@@ -17,6 +17,25 @@ export function isGroupShell(v: unknown): v is BuilderGroup {
     LOGIC_OPS.has(g.logic) &&
     Array.isArray(g.children)
   );
+}
+
+// Structural codes only: no field schema is required here, so unknownField and the
+// checks that depend on it are not reported.
+const STRUCTURAL_CODES = new Set(['notAGroup', 'invalidLogic', 'emptyGroup', 'invalidNode']);
+
+/**
+ * Problems that make a rule's `when` unusable as a decision gate: an empty group
+ * (which would match every context) or a condition with no field/operator (which
+ * the compiler drops, leaving an empty group). Empty array = structurally sound.
+ * "Always" must be expressed with `defaultOutputs`, not an empty `when`.
+ */
+export function whenErrors(when: unknown): ValidateError[] {
+  const res = validateTree(when, [], { minChildren: 1 });
+  return res.ok ? [] : res.errors.filter((e) => STRUCTURAL_CODES.has(e.code));
+}
+
+export function formatWhenErrors(errors: ValidateError[]): string {
+  return `invalid condition tree: ${errors.map((e) => (e.nodeId ? `${e.code} (${e.nodeId})` : e.code)).join(', ')}`;
 }
 
 const builderGroupSchema = z.custom<BuilderGroup>(isGroupShell, 'invalid builder group');
@@ -40,7 +59,8 @@ const inputsSchema = z.custom<DecisionTable['inputs']>(
   'inputs must be undefined or an array'
 ).optional();
 
-export const decisionTableSchema: z.ZodType<DecisionTable> = z
+/** Envelope only (does not inspect `when` contents) — evaluateTable reports those per rule. */
+export const decisionTableEnvelopeSchema: z.ZodType<DecisionTable> = z
   .object({
     version: z.literal(1),
     name: z.string().optional(),
@@ -54,6 +74,16 @@ export const decisionTableSchema: z.ZodType<DecisionTable> = z
     message: 'duplicated rule id',
     path: ['rules'],
   }) as z.ZodType<DecisionTable>;
+
+/** Full parse-time validation: envelope + every rule's `when` must be non-empty and complete. */
+export const decisionTableSchema: z.ZodType<DecisionTable> = decisionTableEnvelopeSchema.superRefine((t, ctx) => {
+  t.rules.forEach((rule, i) => {
+    const errors = whenErrors(rule.when);
+    if (errors.length > 0) {
+      ctx.addIssue({ code: 'custom', message: formatWhenErrors(errors), path: ['rules', i, 'when'] });
+    }
+  });
+});
 
 export function parseTable(json: string): DecisionTable {
   return decisionTableSchema.parse(JSON.parse(json));
