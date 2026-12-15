@@ -382,3 +382,5 @@ Group `logic` is aligned with `@rfjs/data-filter`'s `LogicalOperator`:
   an offset), but **stored** `"…Z"` strings fail to parse and lax mode silently
   treats them as non-matching. Store offset formats (`+00:00`) — or use the
   legacy dialect, whose `::timestamptz` cast accepts every common format.
+  PostgreSQL 17+ `.datetime()` does parse the trailing `Z`, so on PG 17 stored
+  `"…Z"` strings match under jsonpath too.

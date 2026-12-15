@@ -339,3 +339,5 @@ boolean → `eq`。
   `"…Z"` 字串會解析失敗，且 lax 模式會默默視為不符合。請以偏移量格式
   （`+00:00`）儲存——或改用 legacy 方言，其 `::timestamptz` 轉型接受所有
   常見格式。
+  PostgreSQL 17+ 的 `.datetime()` 已能解析 `Z` 後綴，因此在 PG 17 上儲存端的
+  `"…Z"` 字串在 jsonpath 下也會符合。

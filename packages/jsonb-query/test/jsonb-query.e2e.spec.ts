@@ -12,7 +12,8 @@
  *
  * Version gates: legacy dialect runs on every version; jsonpath needs PG 12+
  * (PostgreSQL 11.16 — the production target — runs the legacy suite only);
- * jsonpath date comparisons (.datetime()) need PG 13+.
+ * jsonpath date comparisons (.datetime()) need PG 13+; PG 17+ .datetime()
+ * also parses a trailing 'Z', which PG 13-16 reject.
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { Client } from 'pg';
@@ -68,7 +69,7 @@ const SEED: Array<[number, unknown]> = [
   [6, { name: 'axb' }],
   // Date-only format (vs the full ISO timestamps above).
   [7, { joined: '2021-03-20' }],
-  // PG-friendly offset format (jsonpath .datetime() rejects the 'Z' suffix).
+  // PG-friendly offset format (jsonpath .datetime() rejects the 'Z' suffix before PG 17).
   [8, { joined: '2020-01-15T08:30:00+00:00' }],
 ];
 
@@ -182,15 +183,15 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
           await expectIds(one({ field: 'age', dataType: 'numeric', operator: 'isnotnull' }), [1, 2]);
         });
 
-        it('date eq — stored "Z" suffix is invisible to jsonpath .datetime()', async () => {
+        it('date eq — stored "Z" suffix is invisible to jsonpath .datetime() before PG 17', async () => {
           // ids 1 and 8 store the same instant: id 1 as '...Z' (JS
           // toISOString style), id 8 as '...+00:00'. The query value's 'Z' is
-          // normalized by the builder, but stored 'Z' strings fail
+          // normalized by the builder, but on PG 13-16 stored 'Z' strings fail
           // .datetime() parsing and lax mode swallows the error -> jsonpath
-          // only sees id 8. Use the legacy dialect for 'Z'-suffixed data.
+          // only sees id 8. PG 17+ parses 'Z', so both dialects agree.
           await expectPerDialect(
             one({ field: 'joined', dataType: 'date', operator: 'eq', value: '2020-01-15T08:30:00Z' }),
-            { legacy: [1, 8], jsonpath: [8] },
+            { legacy: [1, 8], jsonpath: version >= 170000 ? [1, 8] : [8] },
           );
         });
 
@@ -198,11 +199,11 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
           // id 2 stores '...Z'; id 7 stores a date-only string.
           // legacy ::timestamptz casts both -> [2, 7].
           // jsonpath: jsonb_path_exists_tz lets the date-only value (7)
-          // compare against the timestamptz query value, but id 2's stored
-          // 'Z' suffix still fails .datetime() parsing -> [7] only.
+          // compare against the timestamptz query value, but before PG 17
+          // id 2's stored 'Z' suffix fails .datetime() parsing -> [7] only.
           await expectPerDialect(
             one({ field: 'joined', dataType: 'date', operator: 'gt', value: '2020-06-01T00:00:00Z' }),
-            { legacy: [2, 7], jsonpath: [7] },
+            { legacy: [2, 7], jsonpath: version >= 170000 ? [2, 7] : [7] },
           );
         });
 
