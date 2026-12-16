@@ -23,9 +23,8 @@
       ]
     },
     "typecheck": {
-      "cache": false,
       "dependsOn": [
-        "^typecheck"
+        "^build"
       ]
     },
     "lint": {
@@ -42,7 +41,7 @@
     },
     "check-types": {
       "dependsOn": [
-        "^check-types"
+        "^build"
       ]
     },
     "dev": {

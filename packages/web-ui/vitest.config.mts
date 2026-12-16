@@ -8,6 +8,8 @@ export default defineConfig({
   resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
   test: {
     environment: 'jsdom',
+    // jsdom render tests exceed the 5s default when the whole repo runs in parallel
+    testTimeout: 15_000,
     include: ['src/**/*.spec.(ts|tsx)'],
     setupFiles: ['./vitest.setup.ts'],
     globals: true,

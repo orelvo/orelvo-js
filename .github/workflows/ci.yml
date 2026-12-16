@@ -43,8 +43,8 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           TURBO_SCM_BASE: origin/${{ github.base_ref }}
-        run: pnpm exec turbo run build typecheck test --affected
+        run: pnpm exec turbo run build typecheck check-types test --affected
 
       - name: Build, typecheck, test (everything)
         if: github.event_name != 'pull_request'
-        run: pnpm exec turbo run build typecheck test
+        run: pnpm exec turbo run build typecheck check-types test
