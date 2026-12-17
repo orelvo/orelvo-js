@@ -1,4 +1,3 @@
-import _ from 'lodash';
 import { typeTransfer } from '../filter/matchQuery';
 import type { TextFilterOperator, ValueType, ObjectData } from '../types';
 import { resolvePath } from '../path/resolve';
@@ -18,14 +17,14 @@ export class TextMatch {
     ) {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         const target = resolvePath(this.data, this.field);
-        if (_.isUndefined(target)) {
+        if (target === undefined) {
             this.validPath = false;
         }
         const targetVals: string[] = (Array.isArray(value) ? value : [value]).map((i) => typeTransfer(i, 'string') as string);
         this.values = targetVals;
         const targets: string[] = (Array.isArray(target) ? target : [target]).map((i) => typeTransfer(i, 'string') as string);
         this.targets = targets;
-        if (_.isNull(target) || _.isUndefined(target)) {
+        if (target === null || target === undefined) {
             this.targets = [];
         }
         assertOperator('string', this.operator, STRING_OPERATORS);

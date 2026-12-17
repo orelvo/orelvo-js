@@ -1,4 +1,3 @@
-import _ from 'lodash';
 import { BooleanMatch } from '../match/BooleanMatch';
 import { NumericMatch } from '../match/NumericMatch';
 import { TextMatch } from '../match/TextMatch';
@@ -84,7 +83,7 @@ export function logicMatchQuery(logic: LogicalOperator, data: boolean[]) {
 }
 
 function isFilterMatchQuery(filter: FilterMatchQuery | MatchQueryMetadata) {
-  return _.has(filter, 'logic');
+  return filter != null && Object.hasOwn(filter, 'logic');
 }
 
 export function createMatchQuery(
@@ -205,6 +204,6 @@ export const typeTransfer = (
     boolean: () => toBoolean(value),
     regex: () => new RegExp(value as string),
   };
-  if (!_.has(transfer, type)) type = 'any';
+  if (!Object.hasOwn(transfer, type)) type = 'any';
   return transfer[type]();
 };

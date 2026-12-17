@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import { cloneDeep } from '../cloneDeep';
 import { compile, isExpression, stripExpressionPrefix } from '@orelvo/data-expr';
 import type { CompiledExpr, ExprOptions } from '@orelvo/data-expr';
 import { matchQueryAsync } from './compileMatchQuery';
@@ -43,7 +43,7 @@ export async function matchAndMapAsync<T>(
       const convertFilter = aliasData<FilterMatchQuery>(filter, source);
       if (!(await matchQueryAsync(source, convertFilter, options))) continue;
 
-      const clonedItem = _.cloneDeep(item);
+      const clonedItem = cloneDeep(item);
       const mapped: AnyObjectData = { ...exData, [dataKey]: clonedItem };
       const convertMapping = aliasData<MappingValue[]>(mappings ?? [], mapped);
       for (let i = 0; i < convertMapping.length; i += 1) {
@@ -51,7 +51,7 @@ export async function matchAndMapAsync<T>(
         const { key, value } = convertMapping[i];
         mapped[dataKey][key] = expr ? await expr.evaluate(mapped) : value;
       }
-      matched.set(item, _.get(mapped, dataKey) as T);
+      matched.set(item, mapped[dataKey] as T);
     }
   }
   return Array.from(matched.values());

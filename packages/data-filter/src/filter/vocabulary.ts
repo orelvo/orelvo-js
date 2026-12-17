@@ -188,7 +188,7 @@ function isMember(value: unknown, vocabulary: readonly string[]): boolean {
 }
 
 /**
- * Mirrors `matchQuery`'s own group/leaf discrimination (`_.has(filter, 'logic')`)
+ * Mirrors `matchQuery`'s own group/leaf discrimination (an own `logic` key)
  * so the validator walks exactly the nodes the evaluator walks.
  */
 function isGroupNode(node: Record<string, unknown>): boolean {

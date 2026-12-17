@@ -1,6 +1,5 @@
-import _ from 'lodash';
+import { cloneDeep } from '../cloneDeep';
 import { aliasValue, buildAliasLookup } from './aliasValue';
-import { flatten } from '@orelvo/object-utils';
 
 export type ObjectData = { [key: string]: any };
 
@@ -9,15 +8,20 @@ export function aliasData<T>(
   source: ObjectData,
 ): T {
   // Work on a copy so the caller's input object is never mutated.
-  const result = _.cloneDeep(aliasDataParam);
-  const flattenAlias = flatten(result);
-  // `source` is constant across the loop, so build its lookup table once.
-  const lookup = buildAliasLookup(source);
-  for (const [key, value] of Object.entries(flattenAlias)) {
-    if (!_.isString(value)) continue;
-    const getAliasValue = aliasValue(value, source, lookup);
-    if (_.isUndefined(getAliasValue)) continue;
-    _.set(result, key, getAliasValue);
-  }
+  const result = cloneDeep(aliasDataParam);
+  // `source` is constant across the walk, so build its lookup table once.
+  substitute(result, source, buildAliasLookup(source));
   return result as T;
+}
+
+/** Replace alias strings in place. Nested arrays are left alone. */
+function substitute(node: ObjectData, source: ObjectData, lookup: ObjectData): void {
+  for (const [key, value] of Object.entries(node)) {
+    if (typeof value === 'string') {
+      const resolved = aliasValue(value, source, lookup);
+      if (resolved !== undefined) node[key] = resolved;
+    } else if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+      substitute(value as ObjectData, source, lookup);
+    }
+  }
 }

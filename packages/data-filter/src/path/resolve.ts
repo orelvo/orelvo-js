@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import { getPath } from './access';
 import type { PathResolveOptions } from '../types';
 
 export function hasWildcardSyntax(path: string): boolean {
@@ -13,7 +13,7 @@ export function hasWildcardSyntax(path: string): boolean {
 
 /**
  * Throw on path forms the removed jsonpath engine used to handle: wildcard
- * syntax, `$`-prefixed roots (which `_.get` would silently resolve to
+ * syntax, `$`-prefixed roots (which a plain lookup would silently resolve to
  * undefined), and `[(...)]` script expressions.
  */
 export function assertSupportedPath(path: string): void {
@@ -25,9 +25,9 @@ export function assertSupportedPath(path: string): void {
 }
 
 /**
- * Resolve a plain dot/bracket path with lodash `_.get`. A literal key that
+ * Resolve a plain dot/bracket path (same grammar as lodash `_.get`). A literal key that
  * contains a dot or comma still resolves when it exists directly on the object
- * (lodash checks the direct key first). With `fallbackOnEmpty: false`, a
+ * (the direct key is checked first). With `fallbackOnEmpty: false`, a
  * missing path yields `null` instead of `undefined`.
  */
 export function resolvePath(
@@ -37,6 +37,6 @@ export function resolvePath(
 ): unknown {
   const { fallbackOnEmpty = true } = options;
   assertSupportedPath(path);
-  const value: unknown = _.get(data, path);
+  const value: unknown = getPath(data, path);
   return fallbackOnEmpty ? value : value ?? null;
 }

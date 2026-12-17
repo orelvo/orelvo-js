@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import { getPath } from '../path/access';
 import { aliasRegex } from './aliasRegex';
 import { flatten } from '@orelvo/object-utils';
 
@@ -21,7 +21,7 @@ export const aliasValue = (
   for (const regex of matchAll) {
     const key = regex[1] || regex[2];
     const flattenValue = aliasData[key];
-    const _value = _.get(data, key);
+    const _value = getPath(data, key);
     if (flattenValue !== undefined || _value !== undefined) {
       aliasValue = _value ?? flattenValue;
       break;

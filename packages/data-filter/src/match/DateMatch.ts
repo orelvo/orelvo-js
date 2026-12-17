@@ -1,4 +1,3 @@
-import _ from 'lodash';
 import { typeTransfer } from '../filter/matchQuery';
 import type { DateFilterOperator, ValueType, ObjectData } from '../types';
 import { resolvePath } from '../path/resolve';
@@ -18,7 +17,7 @@ export class DateMatch {
     private data: ObjectData,
   ) {
     const target = resolvePath(this.data, this.field);
-    if (_.isUndefined(target)) {
+    if (target === undefined) {
       this.validPath = false;
     }
 
@@ -31,7 +30,7 @@ export class DateMatch {
       .map((i) => this.toTimestamp(i as string | number | boolean | Date));
     this.targets = targets;
 
-    if (_.isNull(target) || _.isUndefined(target)) {
+    if (target === null || target === undefined) {
       this.targets = [];
     }
 

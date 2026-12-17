@@ -61,7 +61,7 @@ const results = matchAndMap<T>(
 
 #### `resolvePath(data, path, options)`
 
-純路徑解析(lodash `_.get`)。wildcard/jsonpath 形式(`users[*].name`、`$..x`、
+純路徑解析(`a.b[0].c`)。wildcard/jsonpath 形式(`users[*].name`、`$..x`、
 `[?(...)]`、slice、union、`$.` 根)**不支援、會丟錯**——改用 `dataType: 'array'`／
 `elemmatch`,或 `=` 運算式。
 

@@ -1,0 +1,26 @@
+// The same path grammar as lodash `_.get`: dots, `[0]`, `["quoted key"]`.
+const PATH_PART = /[^.[\]]+|\[(?:(-?\d+(?:\.\d+)?)|(["'])((?:(?!\2)[^\\]|\\.)*?)\2)\]|(?=(?:\.|\[\])(?:\.|\[\]|$))/g;
+// Without a dot or a closed bracket the path is one key, however odd it looks.
+const IS_NESTED = /\.|\[(?:[^[\]]*|(["'])(?:(?!\1)[^\\]|\\.)*?\1)\]/;
+
+function parsePath(path: string): string[] {
+  if (!IS_NESTED.test(path)) return [path];
+  const keys = path.startsWith('.') ? [''] : [];
+  for (const [part, index, quote, quoted] of path.matchAll(PATH_PART)) {
+    keys.push(quote ? quoted.replace(/\\(\\)?/g, '$1') : (index ?? part));
+  }
+  return keys;
+}
+
+/** Read a dot/bracket path. A key that literally equals the whole path wins. */
+export function getPath(data: unknown, path: string): unknown {
+  if (data === null || data === undefined) return undefined;
+  const keys = path in (Object(data) as object) ? [path] : parsePath(path);
+  if (keys.length === 0) return undefined;
+  let current: unknown = data;
+  for (const key of keys) {
+    if (current === null || current === undefined) return undefined;
+    current = (current as Record<string, unknown>)[key];
+  }
+  return current;
+}

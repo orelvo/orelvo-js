@@ -1,4 +1,3 @@
-import _ from 'lodash';
 import { typeTransfer } from '../filter/matchQuery';
 import type { NumericFilterOperator, ValueType, ObjectData } from '../types';
 import { resolvePath } from '../path/resolve';
@@ -19,7 +18,7 @@ export class NumericMatch {
         // isnull/isnotnull never cast (SQL tests `#>> path is null`), so they must not throw on uncastable text.
         const nullCheck = operator === 'isnull' || operator === 'isnotnull';
         const target = resolvePath(this.data, this.field);
-        if (_.isUndefined(target)) {
+        if (target === undefined) {
             this.validPath = false;
         }
         const targetVals = (Array.isArray(value) ? value : [value]).map((i) =>
@@ -28,7 +27,7 @@ export class NumericMatch {
         this.values = targetVals;
         const targets = ([] as unknown[]).concat(target as never).map((i) => (nullCheck ? i : typeTransfer(i, 'number')));
         this.targets = targets;
-        if (_.isNull(target) || _.isUndefined(target)) {
+        if (target === null || target === undefined) {
             this.targets = [];
         }
         assertOperator('numeric', this.operator, NUMERIC_OPERATORS);

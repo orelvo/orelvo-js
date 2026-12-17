@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import { cloneDeep } from '../cloneDeep';
 import { matchQuery } from './matchQuery';
 import { FilterMatchQuery } from '../types';
 import { aliasData } from '../alias/aliasData';
@@ -36,7 +36,7 @@ export function matchAndMap<T>(
       const convertFilter = aliasData<FilterMatchQuery>(filter, source);
       if (!matchQuery(source, convertFilter)) continue;
 
-      const clonedItem = _.cloneDeep(item);
+      const clonedItem = cloneDeep(item);
       const mapped: AnyObjectData = { ...exData, [dataKey]: clonedItem };
       const convertMapping = aliasData<MappingValue[]>(mappings ?? [], mapped);
       const matchData = genItemMappingData(dataKey, mapped, convertMapping);
@@ -71,7 +71,7 @@ function genItemMappingData(
     const { type, key, value } = mapping;
     runMapping[type](dataKey, key, data, value);
   }
-  return _.get(data, dataKey);
+  return data[dataKey];
 }
 
 function genMappingDataByValue(

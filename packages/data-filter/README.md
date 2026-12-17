@@ -61,7 +61,7 @@ const results = matchAndMap<T>(
 
 #### `resolvePath(data, path, options)`
 
-Resolve a plain dot/bracket path (lodash `_.get`). Wildcard/jsonpath forms
+Resolve a plain dot/bracket path (`a.b[0].c`). Wildcard/jsonpath forms
 (`users[*].name`, `$..x`, `[?(...)]`, slices, unions, `$.` roots) are **not
 supported and throw** — use `dataType: 'array'` / `elemmatch`, or an `=`
 expression instead.

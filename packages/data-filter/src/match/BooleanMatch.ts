@@ -1,4 +1,3 @@
-import _ from 'lodash';
 import { typeTransfer } from '../filter/matchQuery';
 import type { BooleanFilterOperator, ValueType, ObjectData } from '../types';
 import { resolvePath } from '../path/resolve';
@@ -20,7 +19,7 @@ export class BooleanMatch {
         // isnull/isnotnull never cast (SQL tests `#>> path is null`), so they must not throw on uncastable text.
         const nullCheck = operator === 'isnull' || operator === 'isnotnull';
         const target = resolvePath(this.data, this.field);
-        if (_.isUndefined(target)) {
+        if (target === undefined) {
             this.validPath = false;
         }
         const targets = ([] as unknown[])
@@ -31,7 +30,7 @@ export class BooleanMatch {
         );
         this.values = transVals;
         this.targets = targets;
-        if (_.isNull(target) || _.isUndefined(target)) {
+        if (target === null || target === undefined) {
             this.targets = [];
         }
         assertOperator('boolean', this.operator, BOOLEAN_OPERATORS);
