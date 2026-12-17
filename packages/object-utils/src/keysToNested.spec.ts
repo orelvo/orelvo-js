@@ -130,4 +130,22 @@ describe('Test lib object nested', () => {
     });
     expect(result).toEqual(expectResult);
   });
+
+  it('refuses __proto__ at any depth and leaves Object.prototype alone', () => {
+    expect(() => keysToNested(['__proto__', 'polluted'], 1)).toThrow('__proto__');
+    expect(() => keysToNested(['a', '__proto__', 'polluted'], 1)).toThrow('__proto__');
+    expect(() => keysToNested(['a', '__proto__'], { polluted: 1 })).toThrow('__proto__');
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it('treats constructor and prototype as ordinary keys', () => {
+    const result = keysToNested(['constructor', 'prototype', 'polluted'], 1);
+    expect(Object.hasOwn(result, 'constructor')).toBe(true);
+    expect(result.constructor.prototype.polluted).toBe(1);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it('throws a clear error on an empty key list', () => {
+    expect(() => keysToNested([], 1)).toThrow('at least one key');
+  });
 });

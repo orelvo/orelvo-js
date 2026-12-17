@@ -35,6 +35,8 @@ const result = keysToNested(['a', 'b'], 10);
 // { a: { b: 10 } }
 ```
 
+Throws when `keys` is empty or contains `__proto__`.
+
 ### `toJSONString(obj, pretty)`
 
 Convert an object to a JSON string. Optionally format with indentation.
