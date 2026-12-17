@@ -2,11 +2,12 @@ import { getPath } from './access';
 import type { PathResolveOptions } from '../types';
 
 export function hasWildcardSyntax(path: string): boolean {
+  // Excluding `[` keeps these linear on a long run of brackets.
   return (
     path.includes('*') ||
-    /\[[^\]]*,/.test(path) ||
+    /\[[^[\]]*,/.test(path) ||
     path.includes('..') ||
-    /\[[^\]]*:/.test(path) ||
+    /\[[^[\]]*:/.test(path) ||
     /\[\?/.test(path)
   );
 }
