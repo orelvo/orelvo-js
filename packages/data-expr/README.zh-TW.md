@@ -47,13 +47,15 @@ stripExpressionPrefix('=$sum(items.amount)'); // '$sum(items.amount)'
 ```typescript
 compile(expr, {
   timeoutMs: 1000,   // 每次 evaluate() 的 wall-clock 預算(預設 1000)
-  maxDepth: 100,     // 求值深度預算(預設 100)
+  maxDepth: 100,     // 求值深度預算(預設 100),運算式本身的巢狀層數也算在內
   strict: false,     // true → undefined 結果改為 reject
   onUndefined: (expression) => console.warn('undefined result:', expression),
+  regexEngine: RE2,  // 選填:運算式裡的每個正規式都改用這個引擎
 });
 ```
 
-編譯後的運算式可**循序**重用(編譯一次、逐列求值);同一實例不支援並行 `evaluate()`。
+`timeoutMs` 與 `maxDepth` 必須是正數(`Infinity` 代表關閉),其他值會丟 `RangeError`。編譯後的運算式
+可重用,每次 `evaluate()` 有自己的預算,所以可以並行呼叫。
 
 ## 錯誤
 
@@ -71,10 +73,10 @@ compile(expr, {
 
 - **無 RCE:** JSONata 不執行 JavaScript;本套件也**不向運算式暴露額外 binding**(只有你傳入的資料
   物件)—— 別把機密放進去。
-- **DoS 護欄預設開啟:** 運算式視為可能不可信;`timeoutMs` / `maxDepth` 會中止失控求值。只在
-  運算式為開發者/設定控制時才放寬。
-- **ReDoS 注意:** `$match` / `$replace` 搭配*動態*(來自資料或使用者的)regex pattern 是 ReDoS
-  面;timeout 會兜底,但請優先使用靜態 pattern。
+- **護欄有極限:** `timeoutMs` 只在求值步驟*之間*檢查。它能停下迴圈與遞迴,但**無法中斷單一次
+  正規式比對或單一個內建函式**(例如對數萬筆物件做 `$distinct`)。一條惡意運算式仍可能卡住程式更久。
+- **運算式來自不信任的人時:** 傳入線性時間的 `regexEngine`(例如 RE2),並把求值放到可以強制
+  結束的 worker thread 或獨立行程。
 
 ## JSONata 易踩點
 
