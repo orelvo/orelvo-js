@@ -234,8 +234,8 @@ qb.addOrderBy(orderBy).setParameters(params);
 
 > **`?` 佔位符衝突：**這些運算子會在 SQL 裡輸出字面的 `?` / `?|` / `?&`。
 > node-postgres 用 `$N` 佔位符，所以沒問題。把 `?` 當綁定佔位符的查詢層
-> （如 Knex `whereRaw`）會誤判 —— 請改用 `buildNamedJsonbQuery`（`:pN` 輸出），
-> 或使用 `$N` 的驅動。
+> （如 Knex `whereRaw`）會誤判，具名輸出也一樣。用 Knex 時請跳脫：
+> `knex.whereRaw(where.replaceAll('?', '\\?'), params)`，搭配 `buildNamedJsonbQuery`。
 
 ### 不分大小寫文字
 

@@ -4,7 +4,8 @@ export type ColumnQueryErrorCode =
   | 'INVALID_VALUE'
   | 'NON_SCALAR_VALUE'
   | 'INVALID_SORT'
-  | 'INVALID_PARAM_OFFSET';
+  | 'INVALID_PARAM_OFFSET'
+  | 'INVALID_GROUP';
 
 export class ColumnQueryError extends Error {
   constructor(

@@ -48,4 +48,29 @@ describe('buildColumnQuery', () => {
       ColumnQueryError,
     );
   });
+
+  it.each([
+    { logic: 'OR', filters: [{ column: 'name', operator: 'eq', value: 'a' }] },
+    { filters: [] },
+    { logic: 'and' },
+    { logic: 'and', filters: [null] },
+    null,
+  ])('rejects a malformed group: %j', (group) => {
+    try {
+      buildColumnQuery(config, group as never);
+      expect.unreachable('expected a ColumnQueryError');
+    } catch (err) {
+      expect((err as ColumnQueryError).code).toBe('INVALID_GROUP');
+    }
+  });
+
+  it.each(['constructor', 'toString', '__proto__'])('does not treat %s as a column', (column) => {
+    const bad = { logic: 'and' as const, filters: [{ column, operator: 'eq' as const, value: 1 }] };
+    expect(() => buildColumnQuery(config, bad)).toThrow(/Unknown column/);
+  });
+
+  it('never puts a string paramOffset into the SQL', () => {
+    const paramOffset = '0; drop table t' as unknown as number;
+    expect(() => buildColumnQuery(config, { logic: 'and', filters: [] }, { paramOffset })).toThrow(ColumnQueryError);
+  });
 });

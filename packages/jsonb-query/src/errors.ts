@@ -14,7 +14,10 @@ export type JsonbQueryErrorCode =
   | 'EMPTY_FILTER_GROUP'    // elemmatch requires a group with >= 1 condition
   | 'INVALID_PREFIX'        // named-parameter prefix is not a valid identifier
   | 'PARAM_MISMATCH'        // toNamedParams: placeholders do not match the values array
-  | 'INVALID_SORT';         // sort spec has an invalid dataType / direction / nulls
+  | 'INVALID_SORT'          // sort spec has an invalid dataType / direction / nulls
+  | 'INVALID_GROUP'         // unknown group logic, or filters is not an array
+  | 'INVALID_FIELD'         // field is not a string
+  | 'INVALID_PARAM_OFFSET'; // paramOffset is not a non-negative integer
 
 export class JsonbQueryError extends Error {
   readonly code: JsonbQueryErrorCode;

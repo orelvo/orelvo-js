@@ -11,6 +11,7 @@ import {
   assertScalarValue,
   assertArrayValue,
   assertCondition,
+  assertGroup,
   isFilterGroup,
   renderNullCheck,
   renderJsonbContains,
@@ -220,6 +221,7 @@ const JSONPATH_EMPTY_IDENTITY: Record<JsonbFilterGroup['logic'], string> = {
 };
 
 function groupPredicate(group: JsonbFilterGroup, sink: VarSink): string {
+  assertGroup(group);
   const parts = group.filters
     .map((node) => {
       if (isFilterGroup(node)) {

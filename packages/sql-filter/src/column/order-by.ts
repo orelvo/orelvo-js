@@ -1,5 +1,5 @@
 import { ColumnQueryError } from '../errors';
-import type { ColumnConfig } from './config';
+import { findColumn, type ColumnConfig } from './config';
 import { quoteIdent } from './ident';
 
 export type ColumnSortSpec = {
@@ -13,10 +13,7 @@ export function buildColumnOrderBy(
   sorts: ColumnSortSpec[],
 ): { orderBy: string; values: unknown[] } {
   const parts = sorts.map((spec) => {
-    const def = config[spec.column];
-    if (!def) {
-      throw new ColumnQueryError(`Unknown column: ${JSON.stringify(spec.column)}`, 'UNKNOWN_COLUMN');
-    }
+    const def = findColumn(config, spec.column);
     const direction = spec.direction ?? 'asc';
     if (direction !== 'asc' && direction !== 'desc') {
       throw new ColumnQueryError(`Invalid sort direction: ${JSON.stringify(direction)}`, 'INVALID_SORT');

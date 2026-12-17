@@ -65,7 +65,6 @@ describe('renderColumnCondition', () => {
     expect(render('timestamp', 'gte', at)).toEqual({ sql: '"name" >= $1', values: [at] });
     expect(render('boolean', 'eq', false)).toEqual({ sql: '"name" = $1', values: [false] });
     expect(render('numeric', 'eq', 0)).toEqual({ sql: '"name" = $1', values: [0] });
-    expect(render('text', 'eq', null)).toEqual({ sql: '"name" = $1', values: [null] });
     expect(render('numeric', 'eq', 10n)).toEqual({ sql: '"name" = $1', values: [10n] });
   });
 
@@ -130,5 +129,18 @@ describe('renderColumnCondition', () => {
     expect(() => render('numeric', 'range', [1])).toThrow(ColumnQueryError);    // not 2 elements
     expect(() => render('boolean', 'terms', [true])).toThrow(ColumnQueryError); // not allowed on boolean
     expect(() => render('text', 'range', ['a', 'b'])).toThrow(ColumnQueryError);// text has no range (D2)
+  });
+
+  it('rejects null on every operator that takes a value', () => {
+    for (const op of ['eq', 'neq', 'gt', 'contains', 'ieq', 'terms'] as const) {
+      expect(() => render('text', op, null), op).toThrow(/isnull/);
+    }
+    expect(() => render('numeric', 'range', [null, 5])).toThrow(ColumnQueryError);
+    expect(() => render('text', 'terms', ['a', null])).toThrow(ColumnQueryError);
+  });
+
+  it('rejects an invalid Date, and any Date on a text operator', () => {
+    expect(() => render('timestamp', 'eq', new Date('nope'))).toThrow(ColumnQueryError);
+    expect(() => render('text', 'contains', new Date(0))).toThrow(ColumnQueryError);
   });
 });

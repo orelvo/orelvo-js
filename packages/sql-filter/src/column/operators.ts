@@ -53,7 +53,7 @@ const ARITY: Record<ColumnOperator, ColumnOperatorArity> = {
 // (array, plain object, function, symbol) would be String()-coerced into a bogus term — e.g.
 // contains + ['a','b'] → LIKE '%a,b%' — which runs, matches nothing, and signals nothing (#288).
 function isScalarValue(value: unknown): boolean {
-  if (value === null || value instanceof Date) return true;
+  if (value instanceof Date) return !Number.isNaN(value.getTime());
   const t = typeof value;
   return t === 'string' || t === 'number' || t === 'boolean' || t === 'bigint';
 }
@@ -100,6 +100,18 @@ const COMPARATORS: Partial<Record<ColumnOperator, string>> = {
   lte: '<=',
 };
 
+// These match on text; a Date would turn into a locale-dependent string.
+const TEXT_OPERATORS: ReadonlySet<ColumnOperator> = new Set([
+  'contains',
+  'startswith',
+  'endswith',
+  'icontains',
+  'istartswith',
+  'iendswith',
+  'ieq',
+  'ineq',
+]);
+
 // Escape LIKE metacharacters so the bound term matches verbatim (paired with ESCAPE '\').
 function escapeLike(v: string): string {
   return v.replace(/[\\%_]/g, (ch) => `\\${ch}`);
@@ -133,12 +145,25 @@ export function renderColumnCondition(
   if (value === undefined) {
     throw new ColumnQueryError(`Operator "${operator}" requires a value`, 'INVALID_VALUE');
   }
+  // `= NULL` is never true and LIKE would search for the text "null".
+  if (value === null) {
+    throw new ColumnQueryError(
+      `Operator "${operator}" does not take null; use "isnull" or "isnotnull"`,
+      'INVALID_VALUE',
+    );
+  }
   if (ARITY[operator] === 'one' && !isScalarValue(value)) {
     throw new ColumnQueryError(
       `Operator "${operator}" requires a single scalar value, received ${describeValue(value)}; ` +
         `only "terms" and "range" take a non-scalar value`,
       'NON_SCALAR_VALUE',
     );
+  }
+  if (value instanceof Date && TEXT_OPERATORS.has(operator)) {
+    throw new ColumnQueryError(`Operator "${operator}" requires text, received a Date`, 'INVALID_VALUE');
+  }
+  if (Array.isArray(value) && !value.every(isScalarValue)) {
+    throw new ColumnQueryError(`Operator "${operator}" requires scalar values`, 'INVALID_VALUE');
   }
   if (operator === 'contains') {
     return `${quotedColumn} like '%' || ${params.add(escapeLike(asText(value)))} || '%' escape '\\'`;

@@ -12,6 +12,7 @@ import {
   type JsonbQueryDialect,
   type RenderContext,
   assertCondition,
+  assertGroup,
   isFilterGroup,
   legacyDialect,
   legacyIsoTextDialect,
@@ -54,6 +55,7 @@ function buildGroup(
   dialect: JsonbQueryDialect,
   ctx: RenderContext,
 ): string {
+  assertGroup(group);
   const parts = group.filters
     .map((node) =>
       isFilterGroup(node)
@@ -91,10 +93,10 @@ export function buildJsonbQuery(
 ): JsonbQueryResult {
   const quoted = quoteJsonbColumn(column);
   const dialectName = options.dialect ?? 'legacy';
-  let dialect: JsonbQueryDialect = DIALECTS[dialectName];
-  if (!dialect) {
+  if (!Object.hasOwn(DIALECTS, dialectName)) {
     throw new JsonbQueryError(`Unknown JSONB dialect: "${dialectName}"`, 'INVALID_DIALECT');
   }
+  let dialect: JsonbQueryDialect = DIALECTS[dialectName];
   if (options.dateMode === 'isoText') {
     if (dialectName !== 'legacy') {
       throw new JsonbQueryError(`dateMode "isoText" is not supported by the "${dialectName}" dialect`, 'INVALID_DIALECT');
