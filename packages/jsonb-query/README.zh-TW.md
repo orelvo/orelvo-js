@@ -97,14 +97,12 @@ try {
 | 運算子 | 有幫助的索引 |
 | --- | --- |
 | 物件 `contains`/`containsall`（`@>`）、`haskey`/`hasanykey`/`hasallkeys`（`?`/`?\|`/`?&`） | 預設 `GIN (col jsonb_ops)` |
-| `jsonpath` 方言述詞（`@?` / `@@`） | `GIN (col jsonb_path_ops)` |
+| `jsonpath` 方言述詞（`jsonb_path_exists(...)`） | 無：GIN 只服務 `@?` / `@@` 運算子，不服務函式呼叫，所以會全表掃描 |
 | 熱路徑上的 `legacy` 純量比較 | b-tree **expression** 索引，例如 `CREATE INDEX ON t ((data #>> '{status}'))` |
 | `dateMode: 'isoText'` 下的 `legacy` `date` 比較 / 排序 | `CREATE INDEX ON t (((data #>> '{d}') COLLATE "C"))`（見 [日期以 ISO 文字比較](#日期以-iso-文字比較)） |
 
 `contains` / `icontains` / `startswith` / `istartswith` / `endswith` /
 `iendswith` **不**走索引（全表掃描）；大量子字串搜尋請改用 `pg_trgm` GIN 索引。
-jsonpath 的 `elemmatch` SQL-fallback 片段（物件或 `containsall` leaf）不會被
-`jsonb_path_ops` GIN 索引服務。
 
 ## 日期以 ISO 文字比較
 

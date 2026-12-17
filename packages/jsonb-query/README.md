@@ -107,14 +107,13 @@ try {
 | Operators | Index that helps |
 | --- | --- |
 | object `contains`/`containsall` (`@>`), `haskey`/`hasanykey`/`hasallkeys` (`?`/`?|`/`?&`) | default `GIN (col jsonb_ops)` |
-| `jsonpath` dialect predicates (`@?` / `@@`) | `GIN (col jsonb_path_ops)` |
+| `jsonpath` dialect predicates (`jsonb_path_exists(...)`) | none: GIN serves the `@?` / `@@` operators, not function calls, so these scan |
 | `legacy` scalar comparisons on a hot path | b-tree **expression** index, e.g. `CREATE INDEX ON t ((data #>> '{status}'))` |
 | `legacy` `date` comparisons / sorts with `dateMode: 'isoText'` | `CREATE INDEX ON t (((data #>> '{d}') COLLATE "C"))` (see [Date as ISO text](#date-as-iso-text)) |
 
 `contains` / `icontains` / `startswith` / `istartswith` / `endswith` /
 `iendswith` are **not** index-served (they scan); for heavy substring search use
-a `pg_trgm` GIN index. The jsonpath `elemmatch` SQL-fallback fragment (object or
-`containsall` leaf) is not served by a `jsonb_path_ops` GIN index.
+a `pg_trgm` GIN index.
 
 ## Date as ISO text
 
@@ -311,8 +310,7 @@ to the element; nested `and`/`or` groups and nested `elemmatch` are supported.
 Object-valued and scalar-array conditions are supported inside `elemmatch`. In
 the `jsonpath` dialect, an `elemmatch` whose body contains an object condition or
 a scalar-array `containsall` (neither expressible as a SQL/JSON path predicate)
-falls back to a SQL `EXISTS` sub-select for that fragment — same results, but
-that fragment is not served by a `jsonb_path_ops` GIN index.
+falls back to a SQL `EXISTS` sub-select for that fragment, with the same results.
 
 ```typescript
 {
