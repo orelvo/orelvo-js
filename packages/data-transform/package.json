@@ -48,7 +48,7 @@
     "directory": "packages/data-transform"
   },
   "bugs": "https://github.com/orelvo/orelvo-js/issues",
-  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/data-transform#readme",
+  "homepage": "https://js.orelvo.com/packages/data-transform",
   "files": [
     "dist",
     "README.md",

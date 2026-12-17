@@ -13,7 +13,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "Pages" });
-  return { title: `${t("packagesTitle")} — rfjs` };
+  return { title: `${t("packagesTitle")} — orelvo-js` };
 }
 
 export default async function PackagesPage({

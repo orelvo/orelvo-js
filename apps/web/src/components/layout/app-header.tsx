@@ -31,7 +31,7 @@ export async function AppHeader() {
       <div className="flex items-center gap-2">
         <MobileNav />
         <Link href="/" className="font-mono text-base font-semibold tracking-tight">
-          rfjs
+          orelvo-js
         </Link>
       </div>
       <div className="flex items-center gap-1">

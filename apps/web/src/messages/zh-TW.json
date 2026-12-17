@@ -1,7 +1,7 @@
 {
   "Common": { "openMenu": "開啟選單", "closeMenu": "關閉選單", "github": "GitHub 儲存庫" },
   "Home": {
-    "title": "rfjs",
+    "title": "orelvo-js",
     "eyebrowLeft": "左",
     "becomes": "化為",
     "eyebrowRight": "右",
@@ -17,18 +17,13 @@
     "showcaseTitle": "套件展示",
     "showcaseBody": "每個工具都是某個 @orelvo/* 套件的即時示範。",
     "toolsTitle": "資料工具",
-    "toolsBody": "壓平、轉型、解碼 —— 全在瀏覽器完成。",
-    "templatesTitle": "範本",
-    "templatesBody": "用 start-ts-by 建立 TypeScript 專案。"
+    "toolsBody": "壓平、轉型、解碼 —— 全在瀏覽器完成。"
   },
   "Pages": {
     "packagesTitle": "套件",
     "packagesDescription": "@orelvo/* 工具組。",
     "toolsTitle": "工具",
-    "toolsDescription": "開發者資料工具,每個都由某個 @orelvo/* 套件驅動。",
-    "templatesTitle": "範本",
-    "templatesDescription": "start-ts-by 專案範本。",
-    "templatesBody": "範本藝廊(資料源自 templates/registry.json)會在後續階段推出。"
+    "toolsDescription": "開發者資料工具,每個都由某個 @orelvo/* 套件驅動。"
   },
   "LocaleSwitcher": { "label": "語言", "en": "English", "zh-TW": "繁體中文" },
   "Status": { "ready": "可用", "preview": "預覽", "planned": "規劃中" },
@@ -43,8 +38,7 @@
     "viewOnGithub": "GitHub"
   },
   "Tools": {
-    "data-filter-builder": { "title": "資料過濾建構器", "description": "在範例 JSON 上視覺化建構記憶體內過濾條件，並即時查看命中的資料列。" },
-    "object-transformer": { "title": "物件轉換器", "description": "互動式物件轉換 playground。" }
+    "data-filter-builder": { "title": "資料過濾建構器", "description": "在範例 JSON 上視覺化建構記憶體內過濾條件，並即時查看命中的資料列。" }
   },
   "ToolUI": {
     "input": "輸入",
@@ -104,7 +98,7 @@
     "elemmatch": "元素符合"
   },
   "Packages": {
-    "data-filter": { "description": "用 JSONPath 條件篩選記憶體內資料。" },
+    "data-filter": { "description": "用巢狀的路徑條件篩選記憶體內資料。" },
     "data-transform": { "description": "資料型別轉換工具(字串/數字/布林/日期)。" },
     "data-label": { "description": "從資料路徑、值對應與樣板組合顯示用標籤字串。" },
     "jsonb-query": { "description": "從篩選 metadata 建構 PostgreSQL JSONB 查詢。" },
@@ -121,7 +115,6 @@
     "pg-toolkit": { "description": "PostgreSQL 管理工具(seed 歷史、建立 DB/schema)。" },
     "retry": { "description": "可設定延遲的重試工具。" },
     "bpmn-ui": { "description": "在 React 中從 XML 渲染唯讀的 BPMN 2.0 流程圖。" },
-    "tpl-toolkit": { "description": "rfjs 專案範本的共用設定工廠。" },
     "data-schema": { "description": "資料來源 metadata 契約 —— 欄位、分頁、排序,供 table/form/filter 等消費者共用。" },
     "table-builder": { "description": "從資料來源 metadata 衍生設定驅動的資料表:欄位、格式化、排序與分頁。" }
   },

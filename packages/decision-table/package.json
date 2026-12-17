@@ -44,7 +44,7 @@
     "directory": "packages/decision-table"
   },
   "bugs": "https://github.com/orelvo/orelvo-js/issues",
-  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/decision-table#readme",
+  "homepage": "https://js.orelvo.com/packages/decision-table",
   "files": [
     "dist",
     "README.md"

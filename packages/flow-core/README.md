@@ -212,9 +212,7 @@ An `Error` subclass named `FlowError`, with a `kind`:
 
 This is deliberately the **minimal** engine: sequencing, branching, and
 timeout *routing*. The following are intentionally deferred until a concrete
-downstream scenario pulls them in (see the [design
-spec](../../docs/superpowers/specs/2026-07-09-rfjs-flow-core-runtime-design.md)
-§7 for the reasoning):
+downstream scenario pulls them in:
 
 - Parallel / multi-approver join (AND/OR/M-of-N) — needs a multi-token state
   model, not just a single `at` cursor.

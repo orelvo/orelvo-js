@@ -48,7 +48,7 @@
     "directory": "packages/data-label"
   },
   "bugs": "https://github.com/orelvo/orelvo-js/issues",
-  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/data-label#readme",
+  "homepage": "https://js.orelvo.com/packages/data-label",
   "files": [
     "dist",
     "README.md",

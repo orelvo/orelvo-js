@@ -5,7 +5,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* "The Seam" — six named tokens (see docs/superpowers/specs/2026-06-11-web-design-plan.md) */
+/* "The Seam" — six named tokens */
 :root {
   --radius: 0.25rem;
 

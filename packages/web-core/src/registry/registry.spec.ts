@@ -68,13 +68,12 @@ describe('tool surfaces', () => {
     }
   });
 
-  it('workbench surface holds exactly the dataset-driven apps', () => {
+  it('lists no workbench tools: that app stayed in rfjs, so the links would be dead', () => {
     const ids = toolRegistry
       .filter((t) => t.surface === 'workbench')
       .map((t) => t.id)
       .sort();
-    // data-filter-builder shipped as a web tool (the per-engine scenario pilot).
-    expect(ids).toEqual(['object-transformer']);
+    expect(ids).toEqual([]);
   });
 });
 

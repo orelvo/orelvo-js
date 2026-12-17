@@ -1,4 +1,4 @@
-# web — rfjs web playground
+# web — orelvo-js showcase
 
 Package showcase, interactive playgrounds, and developer data tools for the
 `@orelvo/*` ecosystem. Not a blog or docs site (that's royfw.dev).
@@ -40,22 +40,10 @@ tools index, and sitemap are all driven by these registries.
 |-------|-------|
 | `/` | Home — polished intro page |
 | `/packages`, `/packages/[slug]` | Package showcase — index lists all `@orelvo/*` packages; detail shows install command, npm/GitHub links, and related tools |
-| `/tools`, `/tools/[slug]` | Tools index lists web-native quick tools (internal) **and** workbench apps as cross-site links. All six quick tools are live: type-converter, object-flatten, data-filter-tester, mongo-query-generator, jsonb-query-generator (jwt-decoder ships with Phase 6) |
-| `/playground` | Redirects to `/tools` (the playground concept moved to the workbench app) |
-| `/templates` | Templates gallery (placeholder) |
+| `/tools`, `/tools/[slug]` | Tools index and the interactive tools |
+| `/playground` | Redirects to `/tools` |
 
 All navigation is driven by the `@orelvo/web-core` registries via `lib/nav.ts`.
-
-## Cross-site links
-
-Tools that are workbench apps link across to the workbench (separate Next.js app).
-The base URL is controlled by:
-
-```
-NEXT_PUBLIC_WORKBENCH_URL=http://localhost:3001   # default in dev
-```
-
-Set this in `.env.local` (or your deploy environment) to point at the deployed workbench.
 
 ## Internationalization
 

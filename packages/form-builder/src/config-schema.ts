@@ -26,7 +26,7 @@ const conditionSchema: ZodType<MatchQueryMetadata> = z
 // Recursive group schema: z.lazy defers the self-reference so the outer `conditionalSchema`
 // binding is resolved at evaluation time, not at declaration time. The explicit
 // `ZodType<ConditionalRule>` annotation is what lets the recursion type-check (and what
-// tsdown's dts output needs to name the type) — see @orelvo/tpl-toolkit's README gotcha.
+// tsdown's dts output needs to name the type).
 const conditionalSchema: ZodType<ConditionalRule> = z.object({
   logic: z.enum(['and', 'or', 'nor', 'not']),
   filters: z.array(z.union([conditionSchema, z.lazy(() => conditionalSchema)])),

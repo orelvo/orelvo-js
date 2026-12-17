@@ -123,5 +123,3 @@ silent-failure path: `contains` with `['a','b']` used to render `LIKE '%a,b%'`
 
 - **[@orelvo/pg-filter](../pg-filter)** — composes this (columns) with `jsonb-query` (JSONB) into one tree.
 - **[@orelvo/filter-builder](../filter-builder)** — canonical tree + cross-engine operator matrix.
-
-Design notes: `docs/superpowers/specs/2026-06-15-sql-filter-design.md`.

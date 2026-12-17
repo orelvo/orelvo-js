@@ -1,7 +1,7 @@
 {
   "name": "@orelvo/web-ui",
   "version": "0.1.0",
-  "description": "Design tokens, Tailwind preset, and shared UI components for the rfjs web app",
+  "description": "Design tokens, Tailwind preset, and shared UI components for the orelvo-js web app",
   "type": "module",
   "private": true,
   "exports": {

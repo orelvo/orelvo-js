@@ -48,7 +48,7 @@
     "directory": "packages/es-client"
   },
   "bugs": "https://github.com/orelvo/orelvo-js/issues",
-  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/es-client#readme",
+  "homepage": "https://js.orelvo.com/packages/es-client",
   "files": [
     "dist",
     "README.md",

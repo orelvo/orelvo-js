@@ -52,7 +52,7 @@
     "directory": "packages/jsonb-query"
   },
   "bugs": "https://github.com/orelvo/orelvo-js/issues",
-  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/jsonb-query#readme",
+  "homepage": "https://js.orelvo.com/packages/jsonb-query",
   "files": [
     "dist",
     "README.md",

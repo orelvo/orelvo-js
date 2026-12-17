@@ -46,7 +46,7 @@
     "directory": "packages/pg-filter"
   },
   "bugs": "https://github.com/orelvo/orelvo-js/issues",
-  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/pg-filter#readme",
+  "homepage": "https://js.orelvo.com/packages/pg-filter",
   "files": [
     "dist",
     "README.md"

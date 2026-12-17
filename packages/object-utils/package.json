@@ -47,7 +47,7 @@
     "directory": "packages/object-utils"
   },
   "bugs": "https://github.com/orelvo/orelvo-js/issues",
-  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/object-utils#readme",
+  "homepage": "https://js.orelvo.com/packages/object-utils",
   "files": [
     "dist",
     "README.md",

@@ -43,7 +43,7 @@
     "directory": "packages/table-builder"
   },
   "bugs": "https://github.com/orelvo/orelvo-js/issues",
-  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/table-builder#readme",
+  "homepage": "https://js.orelvo.com/packages/table-builder",
   "files": [
     "dist",
     "README.md"

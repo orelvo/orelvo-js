@@ -32,13 +32,18 @@ export default async function PackageDetailPage({
       <PageHeader title={pkg.name} description={t(`${packageSlug(pkg.name)}.description`)} />
 
       <section className="mt-2 flex flex-col gap-2">
-        <h2 className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
-          {tDetail("install")}
-        </h2>
-        <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-slab p-3">
-          <code className="font-mono text-sm">{installCmd}</code>
-          <CopyButton text={installCmd} label={tDetail("install")} />
-        </div>
+        {/* `npm` is set in the registry once the package is published */}
+        {pkg.npm ? (
+          <>
+            <h2 className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
+              {tDetail("install")}
+            </h2>
+            <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-slab p-3">
+              <code className="font-mono text-sm">{installCmd}</code>
+              <CopyButton text={installCmd} label={tDetail("install")} />
+            </div>
+          </>
+        ) : null}
         <div className="flex gap-3 text-xs">
           {pkg.npm ? (
             <a href={pkg.npm} target="_blank" rel="noreferrer" className="text-intake hover:underline">

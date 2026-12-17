@@ -46,7 +46,7 @@
     "directory": "packages/filter-builder"
   },
   "bugs": "https://github.com/orelvo/orelvo-js/issues",
-  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/filter-builder#readme",
+  "homepage": "https://js.orelvo.com/packages/filter-builder",
   "files": [
     "dist",
     "README.md"

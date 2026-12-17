@@ -45,7 +45,7 @@ describe("sidebarToolGroups", () => {
   });
 
   it("excludes workbench-surface tools", () => {
-    const ids = sidebarToolGroups().flatMap((g) => g.tools.map((t) => t.id));
-    expect(ids).not.toContain("object-transformer");
+    const surfaces = sidebarToolGroups().flatMap((g) => g.tools.map((t) => t.surface));
+    expect(surfaces).not.toContain("workbench");
   });
 });

@@ -45,7 +45,7 @@
     "directory": "packages/sql-filter"
   },
   "bugs": "https://github.com/orelvo/orelvo-js/issues",
-  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/sql-filter#readme",
+  "homepage": "https://js.orelvo.com/packages/sql-filter",
   "files": [
     "dist",
     "README.md"

@@ -2,7 +2,7 @@
   "name": "@orelvo/data-filter",
   "version": "0.3.0",
   "private": true,
-  "description": "Data filtering with JSONPath support — match query, wildcard path resolution, and logic operators",
+  "description": "In-memory data filtering and mapping — nested logic groups, typed operators, and computed expressions",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
@@ -35,7 +35,6 @@
   },
   "keywords": [
     "filter",
-    "jsonpath",
     "query",
     "in-memory",
     "data"
@@ -48,7 +47,7 @@
     "directory": "packages/data-filter"
   },
   "bugs": "https://github.com/orelvo/orelvo-js/issues",
-  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/data-filter#readme",
+  "homepage": "https://js.orelvo.com/packages/data-filter",
   "files": [
     "dist",
     "README.md",

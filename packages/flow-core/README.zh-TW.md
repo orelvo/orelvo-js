@@ -189,8 +189,7 @@ flow-core 也轉出底層的 condition 詞彙:`validateCondition`、`validateMat
 ## 非目標(目前)
 
 這是刻意做到最小的引擎:順序推進、分支、逾時**路由**。以下項目刻意 defer,等
-真實下游場景拉動再做(理由詳見[設計 spec](../../docs/superpowers/specs/2026-07-09-rfjs-flow-core-runtime-design.md)
-§7):
+真實下游場景拉動再做:
 
 - 並行／多簽核人會簽(AND/OR/M-of-N)——需要多活躍 token 的狀態模型,不只是單一
   `at` 游標。

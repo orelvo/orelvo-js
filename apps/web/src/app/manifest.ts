@@ -4,8 +4,8 @@ export const dynamic = "force-static";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "rfjs — TypeScript utility toolkit",
-    short_name: "rfjs",
+    name: "orelvo-js — TypeScript utility toolkit",
+    short_name: "orelvo-js",
     description:
       "Utilities and developer data tools for JSON, objects, filters, and query workflows.",
     start_url: "/",

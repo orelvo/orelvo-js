@@ -1,4 +1,4 @@
-# Filter/query operator matrix (`@rfjs/*` filter stack)
+# Filter/query operator matrix (`@orelvo/*` filter stack)
 
 Reference for the operator vocabulary across the filter/query package stack: which
 identifier each engine uses for each concept, what each engine supports, and where
@@ -9,9 +9,9 @@ section of [`CLAUDE.md`](../CLAUDE.md).
 
 ## How operators are wired
 
-The canonical tree (`@rfjs/filter-builder`) stores `operator` as a **free `string`**
+The canonical tree (`@orelvo/filter-builder`) stores `operator` as a **free `string`**
 (`filter-builder/src/types.ts`), *not* an enforced enum — validity is decided per engine
-at runtime. `@rfjs/filter-builder-ui`'s `OPERATOR_KEYS` (`filter-builder-ui/src/operators.ts`)
+at runtime. `@orelvo/filter-builder-ui`'s `OPERATOR_KEYS` (`filter-builder-ui/src/operators.ts`)
 is the de-facto canonical label list (used only to build localized labels, not for
 validation); the actual per-field operator set the editor offers comes from each engine's
 `operators(dataType, elementType, fieldKind)` adapter in `filter-builder/src/engines/*`.

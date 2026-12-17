@@ -2,26 +2,23 @@ import type { PackageDefinition } from './schemas';
 
 const GITHUB = 'https://github.com/orelvo/orelvo-js';
 
-const npmUrl = (name: string) => `https://www.npmjs.com/package/${name}`;
-
+// Set `npm` on an entry only after its first publish; the site shows the install command from it.
 export const packageRegistry: PackageDefinition[] = [
   {
     name: '@orelvo/data-filter',
     status: 'ready',
     href: '/packages/data-filter',
-    npm: npmUrl('@orelvo/data-filter'),
     github: GITHUB,
-    tags: ['filter', 'jsonpath'],
+    tags: ['filter', 'in-memory'],
     relatedTools: ['data-filter-tester', 'data-filter-builder'],
   },
   {
     name: '@orelvo/data-transform',
     status: 'ready',
     href: '/packages/data-transform',
-    npm: npmUrl('@orelvo/data-transform'),
     github: GITHUB,
     tags: ['transform', 'types'],
-    relatedTools: ['type-converter', 'object-transformer'],
+    relatedTools: ['type-converter'],
   },
   {
     name: '@orelvo/data-label',
@@ -95,7 +92,6 @@ export const packageRegistry: PackageDefinition[] = [
     name: '@orelvo/jwt',
     status: 'ready',
     href: '/packages/jwt',
-    npm: npmUrl('@orelvo/jwt'),
     github: GITHUB,
     tags: ['jwt', 'auth'],
     relatedTools: ['jwt-decoder'],
@@ -104,7 +100,6 @@ export const packageRegistry: PackageDefinition[] = [
     name: '@orelvo/mongo-query',
     status: 'ready',
     href: '/packages/mongo-query',
-    npm: npmUrl('@orelvo/mongo-query'),
     github: GITHUB,
     tags: ['mongodb', 'query'],
     relatedTools: ['mongo-query-generator'],
@@ -113,10 +108,9 @@ export const packageRegistry: PackageDefinition[] = [
     name: '@orelvo/object-utils',
     status: 'ready',
     href: '/packages/object-utils',
-    npm: npmUrl('@orelvo/object-utils'),
     github: GITHUB,
     tags: ['object', 'flatten'],
-    relatedTools: ['object-flatten', 'object-transformer'],
+    relatedTools: ['object-flatten'],
   },
   {
     name: '@orelvo/form-builder',
@@ -138,7 +132,6 @@ export const packageRegistry: PackageDefinition[] = [
     name: '@orelvo/pg-toolkit',
     status: 'ready',
     href: '/packages/pg-toolkit',
-    npm: npmUrl('@orelvo/pg-toolkit'),
     github: GITHUB,
     tags: ['postgres', 'admin'],
   },
@@ -146,17 +139,8 @@ export const packageRegistry: PackageDefinition[] = [
     name: '@orelvo/retry',
     status: 'ready',
     href: '/packages/retry',
-    npm: npmUrl('@orelvo/retry'),
     github: GITHUB,
     tags: ['retry', 'async'],
-  },
-  {
-    name: '@orelvo/tpl-toolkit',
-    status: 'ready',
-    href: '/packages/tpl-toolkit',
-    npm: npmUrl('@orelvo/tpl-toolkit'),
-    github: GITHUB,
-    tags: ['config', 'templates'],
   },
   {
     name: '@orelvo/data-schema',

@@ -48,7 +48,7 @@
     "directory": "packages/jwt"
   },
   "bugs": "https://github.com/orelvo/orelvo-js/issues",
-  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/jwt#readme",
+  "homepage": "https://js.orelvo.com/packages/jwt",
   "files": [
     "dist",
     "README.md",

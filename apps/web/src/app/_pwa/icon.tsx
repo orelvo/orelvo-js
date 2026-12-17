@@ -16,11 +16,11 @@ export function renderWordmarkIcon(size: number) {
           color: "#e2e8f1",
           fontFamily: "monospace",
           fontWeight: 700,
-          fontSize: Math.round(size * 0.34),
+          fontSize: Math.round(size * 0.24),
           letterSpacing: "-0.02em",
         }}
       >
-        rfjs
+        orelvo
       </div>
     ),
     { width: size, height: size },

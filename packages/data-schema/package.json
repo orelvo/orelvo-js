@@ -44,7 +44,7 @@
     "directory": "packages/data-schema"
   },
   "bugs": "https://github.com/orelvo/orelvo-js/issues",
-  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/data-schema#readme",
+  "homepage": "https://js.orelvo.com/packages/data-schema",
   "files": [
     "dist",
     "README.md"

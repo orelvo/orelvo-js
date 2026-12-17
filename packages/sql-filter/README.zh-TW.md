@@ -95,5 +95,3 @@ column 層是**純量**介面,但不僅限於單值相等:除了 `eq`/`neq`/比�
 
 - **[@orelvo/pg-filter](../pg-filter)** — 把本套件(欄位)與 `jsonb-query`(JSONB)組成同一棵樹。
 - **[@orelvo/filter-builder](../filter-builder)** — 標準樹 + 跨引擎 operator 矩陣。
-
-設計筆記:`docs/superpowers/specs/2026-06-15-sql-filter-design.md`。

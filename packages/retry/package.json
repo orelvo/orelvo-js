@@ -47,7 +47,7 @@
     "directory": "packages/retry"
   },
   "bugs": "https://github.com/orelvo/orelvo-js/issues",
-  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/retry#readme",
+  "homepage": "https://js.orelvo.com/packages/retry",
   "files": [
     "dist",
     "README.md",

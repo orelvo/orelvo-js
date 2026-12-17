@@ -23,7 +23,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "rfjs — RoyFW's TypeScript utility toolkit",
+  title: "orelvo-js — TypeScript utility toolkit",
   description:
     "Utilities, playgrounds, and developer data tools for JSON, objects, filters, and query workflows.",
   icons: { apple: "/icon-192.png" },

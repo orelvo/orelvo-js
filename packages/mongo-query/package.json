@@ -47,7 +47,7 @@
     "directory": "packages/mongo-query"
   },
   "bugs": "https://github.com/orelvo/orelvo-js/issues",
-  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/mongo-query#readme",
+  "homepage": "https://js.orelvo.com/packages/mongo-query",
   "files": [
     "dist",
     "README.md",

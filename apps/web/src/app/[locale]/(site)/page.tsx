@@ -1,6 +1,5 @@
 import { packageRegistry } from "@orelvo/web-core";
 import { Button } from "@orelvo/web-ui/components/button";
-import { CopyButton } from "@orelvo/web-ui/components/copy-button";
 import { Seam } from "@orelvo/web-ui/components/seam";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -23,7 +22,6 @@ export default async function HomePage({
   const features = [
     { title: tf("showcaseTitle"), body: tf("showcaseBody"), href: "/packages" },
     { title: tf("toolsTitle"), body: tf("toolsBody"), href: "/tools" },
-    { title: tf("templatesTitle"), body: tf("templatesBody"), href: "/templates" },
   ];
   return (
     <div className="flex flex-col gap-12">
@@ -48,11 +46,6 @@ export default async function HomePage({
                 <Link href="/tools">{t("browseTools")}</Link>
               </Button>
             </div>
-            <CopyButton
-              text="pnpm add @orelvo/object-utils"
-              label="pnpm add @orelvo/object-utils"
-              className="h-9 font-mono"
-            />
           </div>
         </div>
         <HeroSpecimen />
@@ -64,7 +57,7 @@ export default async function HomePage({
 
       <section className="flex flex-col gap-4">
         <h2 className="font-sans text-lg font-semibold tracking-tight">{t("startHere")}</h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {features.map((f, i) => (
             <Link
               key={f.title}

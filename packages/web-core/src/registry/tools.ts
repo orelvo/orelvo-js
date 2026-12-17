@@ -23,7 +23,7 @@ export const toolRegistry: ToolDefinition[] = [
     surface: 'web',
     status: 'ready',
     relatedPackages: ['@orelvo/data-filter'],
-    tags: ['jsonpath', 'filter'],
+    tags: ['filter', 'in-memory'],
   },
   {
     id: 'jwt-decoder',
@@ -136,14 +136,6 @@ export const toolRegistry: ToolDefinition[] = [
     status: 'preview',
     relatedPackages: ['@orelvo/decision-table', '@orelvo/filter-builder'],
     tags: ['decision', 'rules', 'routing', 'dmn'],
-  },
-  {
-    id: 'object-transformer',
-    category: 'transform',
-    surface: 'workbench',
-    status: 'planned',
-    relatedPackages: ['@orelvo/object-utils', '@orelvo/data-transform'],
-    tags: ['object', 'playground'],
   },
   {
     id: 'table-builder',

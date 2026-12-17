@@ -1,7 +1,7 @@
 {
   "Common": { "openMenu": "Open menu", "closeMenu": "Close menu", "github": "GitHub repository" },
   "Home": {
-    "title": "rfjs",
+    "title": "orelvo-js",
     "eyebrowLeft": "left",
     "becomes": "becomes",
     "eyebrowRight": "right",
@@ -17,18 +17,13 @@
     "showcaseTitle": "Package Showcase",
     "showcaseBody": "Every tool is a live demo of an @orelvo/* package.",
     "toolsTitle": "Data Tools",
-    "toolsBody": "Flatten, convert, decode — all in your browser.",
-    "templatesTitle": "Templates",
-    "templatesBody": "Scaffold TypeScript projects with start-ts-by."
+    "toolsBody": "Flatten, convert, decode — all in your browser."
   },
   "Pages": {
     "packagesTitle": "Packages",
     "packagesDescription": "The @orelvo/* utility toolkit.",
     "toolsTitle": "Tools",
-    "toolsDescription": "Developer data tools, each powered by an @orelvo/* package.",
-    "templatesTitle": "Templates",
-    "templatesDescription": "start-ts-by project templates.",
-    "templatesBody": "Template gallery (sourced from templates/registry.json) arrives in a later phase."
+    "toolsDescription": "Developer data tools, each powered by an @orelvo/* package."
   },
   "LocaleSwitcher": { "label": "Language", "en": "English", "zh-TW": "繁體中文" },
   "Status": { "ready": "Ready", "preview": "Preview", "planned": "Planned" },
@@ -43,8 +38,7 @@
     "viewOnGithub": "GitHub"
   },
   "Tools": {
-    "data-filter-builder": { "title": "Data Filter Builder", "description": "Visually build an in-memory filter over sample JSON and see matching rows live." },
-    "object-transformer": { "title": "Object Transformer", "description": "Interactive object transformation playground." }
+    "data-filter-builder": { "title": "Data Filter Builder", "description": "Visually build an in-memory filter over sample JSON and see matching rows live." }
   },
   "ToolUI": {
     "input": "Input",
@@ -104,7 +98,7 @@
     "elemmatch": "element matches"
   },
   "Packages": {
-    "data-filter": { "description": "Filter in-memory data with JSONPath-addressed conditions." },
+    "data-filter": { "description": "Filter in-memory data with nested, path-addressed conditions." },
     "data-transform": { "description": "Data type transformation utilities (string/number/boolean/date)." },
     "data-label": { "description": "Compose display label strings from data paths, value maps, and templates." },
     "jsonb-query": { "description": "PostgreSQL JSONB query builder from filter metadata." },
@@ -121,7 +115,6 @@
     "pg-toolkit": { "description": "PostgreSQL admin utilities (seed history, DB/schema creation)." },
     "retry": { "description": "Retry helper with configurable delay." },
     "bpmn-ui": { "description": "Render read-only BPMN 2.0 process diagrams from XML in React." },
-    "tpl-toolkit": { "description": "Shared config factories for rfjs project templates." },
     "data-schema": { "description": "Data resource metadata contract — fields, pagination, and sort, shared across table/form/filter consumers." },
     "table-builder": { "description": "Derive a config-driven data table from resource metadata: columns, formatting, sorting, and pagination." }
   },
