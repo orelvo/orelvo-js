@@ -9,12 +9,17 @@
  * @param keys key of string[]
  * @param value nested value
  * @returns nested object
+ * @throws when `keys` is empty or contains `__proto__`
  */
 export function keysToNested(keys: string[], value: any, target: any = {}, depth = 0): any {
+  if (keys.length === 0) throw new Error('[object-utils] keysToNested needs at least one key');
   const isLastDepth = depth == keys.length - 1;
   const key = keys[depth];
+  if (key === '__proto__') throw new Error("[object-utils] keysToNested refuses the key '__proto__'");
   if (!isLastDepth) {
-    const result = keysToNested(keys, value, target[key], ++depth);
+    // Own properties only: walking an inherited one ('constructor') would write to a shared object.
+    const child = Object.hasOwn(target, key) ? target[key] : undefined;
+    const result = keysToNested(keys, value, child, ++depth);
     target[key] = result;
   } else {
     target[key] = value;

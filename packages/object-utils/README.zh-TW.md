@@ -35,6 +35,8 @@ const result = keysToNested(['a', 'b'], 10);
 // { a: { b: 10 } }
 ```
 
+`keys` 是空的或含有 `__proto__` 時會丟出錯誤。
+
 ### `toJSONString(obj, pretty)`
 
 將物件轉換為 JSON 字串，可選擇格式化輸出。
