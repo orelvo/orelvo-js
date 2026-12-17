@@ -47,14 +47,16 @@ stripExpressionPrefix('=$sum(items.amount)'); // '$sum(items.amount)'
 ```typescript
 compile(expr, {
   timeoutMs: 1000,   // wall-clock budget per evaluate() call (default 1000)
-  maxDepth: 100,     // evaluation-depth budget (default 100)
+  maxDepth: 100,     // evaluation-depth budget (default 100), counts the expression's own nesting
   strict: false,     // true → an undefined result rejects instead of resolving undefined
   onUndefined: (expression) => console.warn('undefined result:', expression),
+  regexEngine: RE2,  // optional RegExp replacement used for every regex in the expression
 });
 ```
 
-A compiled expression is reusable **sequentially** (compile once, evaluate row by row); it is not
-safe for concurrent `evaluate()` calls on the same instance.
+`timeoutMs` and `maxDepth` must be positive numbers (`Infinity` turns one off); anything else throws
+a `RangeError`. A compiled expression is reusable, and each `evaluate()` call has its own budget, so
+calls may overlap.
 
 ## Errors
 
@@ -72,10 +74,11 @@ Every failure is a `DataExprError` with a `kind` discriminant:
 
 - **No RCE:** JSONata does not execute JavaScript. This package also exposes **no custom
   bindings** to the expression beyond the data object you pass — do not put secrets in it.
-- **DoS guards on by default:** expressions are treated as potentially untrusted; `timeoutMs` /
-  `maxDepth` abort runaway evaluations. Raise or relax them only for author-controlled expressions.
-- **ReDoS caution:** `$match` / `$replace` with a *dynamic* (data- or user-derived) regex pattern
-  is a ReDoS surface; the timeout bounds it, but prefer static patterns.
+- **The guards have a limit:** `timeoutMs` is checked *between* evaluation steps. It stops loops and
+  recursion, but it **cannot interrupt a single regex match or a single built-in call** (for example
+  `$distinct` over tens of thousands of objects). One hostile expression can still block the process for longer.
+- **Expressions from people you do not trust:** pass a linear-time `regexEngine` (such as RE2), and run
+  the evaluation in a worker thread or a separate process that you can terminate.
 
 ## JSONata gotchas
 
