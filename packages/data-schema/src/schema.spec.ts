@@ -56,3 +56,19 @@ describe('filter contract (kind + FilterRequestMeta)', () => {
     expect(() => requestMetaSchema.parse({ ...base, filter: { style: 'pg', param: '' } })).toThrow();
   });
 });
+
+describe('request parameter names', () => {
+  const pagination = { strategy: 'page', pageParam: 'page', pageSizeParam: 'size' };
+  const parse = (extra: object) => requestMetaSchema.safeParse({ endpoint: '/x', pagination, ...extra });
+
+  it('accepts distinct names', () => {
+    expect(parse({ sort: { style: 'split', fieldParam: 'by', dirParam: 'dir' }, filter: { style: 'pg', param: 'q' } }).success).toBe(true);
+  });
+
+  it('rejects empty, reserved and duplicate names', () => {
+    expect(parse({ pagination: { ...pagination, pageParam: '' } }).success).toBe(false);
+    expect(parse({ pagination: { ...pagination, pageParam: '__proto__' } }).success).toBe(false);
+    expect(parse({ pagination: { ...pagination, pageSizeParam: 'page' } }).success).toBe(false);
+    expect(parse({ filter: { style: 'pg', param: 'page' } }).error?.issues[0]?.path).toEqual(['filter', 'param']);
+  });
+});

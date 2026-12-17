@@ -29,4 +29,21 @@ describe('getByPath', () => {
     expect(getByPath({ a: 0 }, 'a')).toBe(0);
     expect(getByPath({ a: false }, 'a')).toBe(false);
   });
+
+  it('does not expose what every object inherits', () => {
+    for (const path of ['constructor', 'constructor.name', 'toString', '__proto__', 'list.map']) {
+      expect(getByPath({ list: [1] }, path)).toBeUndefined();
+    }
+    expect(getByPath(JSON.parse('{"constructor":"Acme"}'), 'constructor')).toBe('Acme');
+    expect(getByPath({ list: [1, 2] }, 'list.length')).toBe(2);
+  });
+
+  it('still reads class getters', () => {
+    class Row {
+      get total() {
+        return 3;
+      }
+    }
+    expect(getByPath({ row: new Row() }, 'row.total')).toBe(3);
+  });
 });

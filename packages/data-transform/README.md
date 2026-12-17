@@ -23,6 +23,9 @@ typeTransfer('2024-01-01', 'date'); // Date object
 typeTransfer('hello', 'string');    // 'hello'
 ```
 
+`null` and `undefined` stay as they are. A value that cannot be converted throws: `''` and `'abc'` are not
+numbers, `'1.5'` is not an integer, and `true` is not a date.
+
 Supported types: `'string' | 'number' | 'integer' | 'boolean' | 'date' | 'any'`
 
 ### `jsonbTransfer(value, type)`
@@ -50,7 +53,8 @@ import { toBoolean } from '@orelvo/data-transform';
 toBoolean('true');    // true
 toBoolean('false');   // false
 toBoolean(true);      // true
-toBoolean('');        // false
+toBoolean('No');      // false
+toBoolean('maybe');   // throws
 ```
 
 ### `toDateString(value)`

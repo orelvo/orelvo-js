@@ -59,4 +59,21 @@ describe('typeTransfer', () => {
       expect(typeTransfer('x', 'unknown' as any)).toBe('x');
     });
   });
+
+  it.each(['string', 'number', 'integer', 'boolean', 'date', 'any'] as const)('keeps null and undefined for %s', (type) => {
+    expect(typeTransfer(null, type)).toBeNull();
+    expect(typeTransfer(undefined, type)).toBeUndefined();
+  });
+
+  it.each([
+    ['', 'number'], ['abc', 'number'], ['0x10', 'number'], [true, 'number'], [NaN, 'number'], ['1e999', 'number'],
+    ['1.5', 'integer'], ['maybe', 'boolean'], ['nope', 'date'], [true, 'date'],
+  ] as const)('throws on %j as %s', (value, type) => {
+    expect(() => typeTransfer(value, type)).toThrow();
+  });
+
+  it('converts the exact value', () => {
+    expect(typeTransfer(' -1.5e2 ', 'number')).toBe(-150);
+    expect((typeTransfer('2024-01-15T00:00:00Z', 'date') as Date).toISOString()).toBe('2024-01-15T00:00:00.000Z');
+  });
 });

@@ -56,4 +56,29 @@ describe('composeLabel', () => {
       ),
     ).toBe('RAW:3');
   });
+
+  it('does not mix up paths that normalize to the same key', () => {
+    const fields = [{ path: 'a.b' }, { path: 'ab' }];
+    const data = { a: { b: 'nested' }, ab: 'flat' };
+    expect(composeLabel({ fields }, data)).toBe('nested flat');
+    expect(composeLabel({ fields, template: '${a.b}|${ab}' }, data)).toBe('nested|flat');
+  });
+
+  it('does not let an aliasKey replace another field in the plain join', () => {
+    const fields = [{ path: 'x' }, { path: 'y', aliasKey: 'x' }];
+    expect(composeLabel({ fields }, { x: 1, y: 2 })).toBe('1 2');
+  });
+
+  it('renders inherited names as unknown tokens', () => {
+    expect(composeLabel({ fields: [{ path: 'constructor' }], template: '[${_0}${toString}${__proto__}]' }, {})).toBe('[]');
+  });
+
+  it('survives a value that cannot become a string', () => {
+    expect(composeLabel({ fields: [{ path: 'v' }], template: '[${v}]' }, { v: Object.create(null) })).toBe('[]');
+  });
+
+  it('stays linear on a template full of unclosed tokens', () => {
+    const template = '${'.repeat(200_000);
+    expect(composeLabel({ fields: [], template }, {})).toBe(template);
+  });
 });

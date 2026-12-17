@@ -24,6 +24,8 @@ const result = flatten({
 // { a: 1, 'b.c': 10, 'b.d': 9 }
 ```
 
+An object without own keys (`{}`, `Date`, `Map`, `Set`) is kept as a value. A circular reference throws.
+
 ### `keysToNested(keys, value, target, depth)`
 
 Convert an array of strings into a nested object structure.

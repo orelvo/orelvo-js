@@ -41,13 +41,17 @@ The default engine only substitutes `${path}` (no code execution). For advanced 
 pass your own `render`:
 
 ```typescript
-import _ from 'lodash';
-import { composeLabel, normalizeKey } from '@orelvo/data-label';
+import { composeLabel } from '@orelvo/data-label';
 
+// `{{name}}` instead of `${name}`
 composeLabel(spec, source, {
-  render: (template, values) => _.template(normalizeKey(template))(values),
+  render: (template, values) =>
+    template.replace(/\{\{(\w+)\}\}/g, (_match, key) => String(values[key] ?? '')),
 });
 ```
+
+Do not plug in an engine that compiles templates to JavaScript (such as `_.template`) unless every
+template comes from your own code: it runs whatever the template contains.
 
 ## API
 

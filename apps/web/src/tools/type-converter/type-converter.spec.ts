@@ -23,6 +23,10 @@ describe("convertType", () => {
   it("flags an invalid date", () => {
     expect(convertType("nope", "date")).toEqual({ ok: false, error: "invalidDate" });
   });
+  it("flags a fraction as integer and an unknown word as boolean", () => {
+    expect(convertType("1.5", "integer")).toEqual({ ok: false, error: "notInteger" });
+    expect(convertType("maybe", "boolean")).toEqual({ ok: false, error: "notBoolean" });
+  });
   it("passes a string through", () => {
     expect(convertType("hi", "string")).toEqual({ ok: true, output: "hi", runtimeType: "string" });
   });

@@ -18,11 +18,18 @@ describe('toBoolean', () => {
     expect(toBoolean(false)).toBe(false);
   });
 
-  it('should convert non-boolean string via Boolean()', () => {
+  it('accepts yes', () => {
     expect(toBoolean('yes')).toBe(true);
   });
 
-  it('should handle empty string as false', () => {
-    expect(toBoolean('')).toBe(false);
+  it('accepts the text PostgreSQL accepts, in any case', () => {
+    for (const t of ['TRUE', ' t ', 'Yes', 'on', '1', 1]) expect(toBoolean(t)).toBe(true);
+    for (const f of ['FALSE', 'f', 'No', 'off', '0', 0]) expect(toBoolean(f)).toBe(false);
+  });
+
+  it('throws instead of guessing', () => {
+    for (const bad of ['', '否', 'maybe', 2, null, undefined, 'constructor']) {
+      expect(() => toBoolean(bad as string)).toThrow(/invalid boolean/);
+    }
   });
 });

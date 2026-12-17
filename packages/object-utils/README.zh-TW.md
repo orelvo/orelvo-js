@@ -24,6 +24,8 @@ const result = flatten({
 // { a: 1, 'b.c': 10, 'b.d': 9 }
 ```
 
+沒有自有鍵的物件（`{}`、`Date`、`Map`、`Set`）會當成值保留。遇到循環參照會丟出錯誤。
+
 ### `keysToNested(keys, value, target, depth)`
 
 將字串陣列轉換為巢狀物件結構。
