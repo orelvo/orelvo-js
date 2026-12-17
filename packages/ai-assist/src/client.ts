@@ -114,17 +114,17 @@ export function createAiClient(arg: AiSettings | AiClientConfig): AiClient {
   const fromSettings = !('auth' in arg);
   const config: AiClientConfig = fromSettings
     ? {
-        baseUrl: (arg as AiSettings).baseUrl,
-        model: (arg as AiSettings).model,
-        auth: apiKeyAuth((arg as AiSettings).apiKey),
+        baseUrl: arg.baseUrl,
+        model: arg.model,
+        auth: apiKeyAuth(arg.apiKey),
       }
-    : (arg as AiClientConfig);
+    : arg;
   const retry = config.retry;
 
   // BYOK(settings) 保留既有嚴格閘門(三欄皆需);typed config 只要求 baseUrl(proxy 的 model 由 server 決定)。
   const guard = () => {
     if (fromSettings) {
-      if (!isConfigured(arg as AiSettings))
+      if (!isConfigured(arg))
         throw new AiError('config', 'AI connection is not configured');
     } else if (config.baseUrl.trim() === '') {
       throw new AiError('config', 'AI connection is not configured');

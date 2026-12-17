@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { Trash2, ChevronRight, Type, AlignLeft, Minus, MoveVertical, Sparkles, MousePointerClick, PanelBottom } from 'lucide-react';
-import type { FieldItem, ContentItem, DividerItem, SpacerItem, AiNoteItem, FormItem, ItemKind, SpacerSize } from '@orelvo/form-builder';
+import type { FieldItem, ContentItem, SpacerItem, AiNoteItem, FormItem, ItemKind, SpacerSize } from '@orelvo/form-builder';
 import { Input } from '@orelvo/web-ui/components/input';
 import { Textarea } from '@orelvo/web-ui/components/textarea';
 import { Checkbox } from '@orelvo/web-ui/components/checkbox';

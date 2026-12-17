@@ -8,7 +8,7 @@ export interface AuthStrategy {
 export function apiKeyAuth(apiKey: string): AuthStrategy {
   return {
     kind: 'apiKey',
-    authHeaders: async () => ({ Authorization: `Bearer ${apiKey}` }),
+    authHeaders: () => Promise.resolve({ Authorization: `Bearer ${apiKey}` }),
   };
 }
 
@@ -16,7 +16,7 @@ export function apiKeyAuth(apiKey: string): AuthStrategy {
 export function noAuth(): AuthStrategy {
   return {
     kind: 'none',
-    authHeaders: async () => ({}),
+    authHeaders: () => Promise.resolve({}),
   };
 }
 

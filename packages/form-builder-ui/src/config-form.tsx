@@ -9,7 +9,6 @@ import {
   resolveLabel,
   normalizeToSections,
   collectFieldItems,
-  isFieldItem,
   type FormConfig,
   type FormItem,
   type FieldWidth,
@@ -314,7 +313,7 @@ export function ConfigForm({ config, defaultValues: rawDefaultValues, onSubmit, 
         schemaVersion: config.version,
       },
     });
-  }, [watchedValues, config]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [watchedValues, config]);
 
   const spacerHeights: Record<string, number> = { sm: 8, md: 16, lg: 32 };
 
@@ -600,7 +599,7 @@ export function ConfigForm({ config, defaultValues: rawDefaultValues, onSubmit, 
       className="grid gap-4"
       style={{
         gridTemplateColumns: narrow ? '1fr' : 'repeat(var(--form-cols), minmax(0, 1fr))',
-        ...(!narrow && { ['--form-cols' as any]: String(columns) }),
+        ...(!narrow && { ['--form-cols' as string]: String(columns) }),
       }}
       data-columns={columns}
     >

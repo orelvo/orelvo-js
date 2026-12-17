@@ -1,5 +1,4 @@
 import type { OperatorArity } from "./engines/types";
-import type { FieldType } from "./types";
 
 function coerceScalar(dataType: string, raw: string): string | number | boolean {
   if (dataType === "numeric") {
@@ -18,7 +17,7 @@ function splitList(raw: string): string[] {
 }
 
 export function coerceInput(
-  dataType: FieldType | string,
+  dataType: string,
   arity: OperatorArity,
   raw: string,
 ): unknown {

@@ -69,8 +69,8 @@ function toEsGroup(group: FilterGroupLike): EsFilterMetadata {
     logic: group.logic as EsFilterMetadata["logic"],
     filters: group.filters.map((node) =>
       "logic" in node
-        ? toEsGroup(node as FilterGroupLike)
-        : toEsCondition(node as FilterConditionLike),
+        ? toEsGroup(node)
+        : toEsCondition(node),
     ),
   };
 }

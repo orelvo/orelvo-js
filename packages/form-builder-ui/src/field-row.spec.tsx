@@ -305,8 +305,6 @@ describe('mergeValidation', () => {
 
 const strSibling: SiblingField = { key: 'name', label: 'Name', dataType: 'string' };
 const numSibling: SiblingField = { key: 'age', label: 'Age', dataType: 'numeric' };
-const boolSibling: SiblingField = { key: 'active', label: 'Active', dataType: 'boolean' };
-const dateSibling: SiblingField = { key: 'dob', label: 'DOB', dataType: 'date' };
 
 describe('operatorsFor', () => {
   it('returns string operators for string dataType', () => {

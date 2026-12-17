@@ -40,8 +40,8 @@ function toColumnGroup(group: FilterGroupLike): FilterGroup<ColumnCondition> {
     logic: group.logic as FilterGroup<ColumnCondition>["logic"],
     filters: group.filters.map((node) =>
       "logic" in node
-        ? toColumnGroup(node as FilterGroupLike)
-        : toColumnLeaf(node as FilterConditionLike),
+        ? toColumnGroup(node)
+        : toColumnLeaf(node),
     ),
   };
 }

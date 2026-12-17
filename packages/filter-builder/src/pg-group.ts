@@ -27,8 +27,8 @@ export function toPgGroup(group: FilterGroupLike, byPath: Map<string, CompileFie
     logic: group.logic as PgFilterGroup["logic"],
     filters: group.filters.map((node) =>
       "logic" in node
-        ? toPgGroup(node as FilterGroupLike, byPath)
-        : toPgLeaf(node as FilterConditionLike, byPath),
+        ? toPgGroup(node, byPath)
+        : toPgLeaf(node, byPath),
     ),
   };
 }

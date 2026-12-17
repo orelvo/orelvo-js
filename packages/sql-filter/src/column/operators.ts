@@ -105,6 +105,12 @@ function escapeLike(v: string): string {
   return v.replace(/[\\%_]/g, (ch) => `\\${ch}`);
 }
 
+// Only called for arity-'one' operators, whose value already passed isScalarValue.
+function asText(value: unknown): string {
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- objects were rejected above
+  return String(value);
+}
+
 export function renderColumnCondition(
   quotedColumn: string,
   type: ColumnType,
@@ -135,28 +141,28 @@ export function renderColumnCondition(
     );
   }
   if (operator === 'contains') {
-    return `${quotedColumn} like '%' || ${params.add(escapeLike(String(value)))} || '%' escape '\\'`;
+    return `${quotedColumn} like '%' || ${params.add(escapeLike(asText(value)))} || '%' escape '\\'`;
   }
   if (operator === 'startswith') {
-    return `${quotedColumn} like ${params.add(escapeLike(String(value)))} || '%' escape '\\'`;
+    return `${quotedColumn} like ${params.add(escapeLike(asText(value)))} || '%' escape '\\'`;
   }
   if (operator === 'endswith') {
-    return `${quotedColumn} like '%' || ${params.add(escapeLike(String(value)))} escape '\\'`;
+    return `${quotedColumn} like '%' || ${params.add(escapeLike(asText(value)))} escape '\\'`;
   }
   if (operator === 'icontains') {
-    return `${quotedColumn} ilike '%' || ${params.add(escapeLike(String(value)))} || '%' escape '\\'`;
+    return `${quotedColumn} ilike '%' || ${params.add(escapeLike(asText(value)))} || '%' escape '\\'`;
   }
   if (operator === 'istartswith') {
-    return `${quotedColumn} ilike ${params.add(escapeLike(String(value)))} || '%' escape '\\'`;
+    return `${quotedColumn} ilike ${params.add(escapeLike(asText(value)))} || '%' escape '\\'`;
   }
   if (operator === 'iendswith') {
-    return `${quotedColumn} ilike '%' || ${params.add(escapeLike(String(value)))} escape '\\'`;
+    return `${quotedColumn} ilike '%' || ${params.add(escapeLike(asText(value)))} escape '\\'`;
   }
   if (operator === 'ieq') {
-    return `lower(${quotedColumn}) = lower(${params.add(String(value))})`;
+    return `lower(${quotedColumn}) = lower(${params.add(asText(value))})`;
   }
   if (operator === 'ineq') {
-    return `lower(${quotedColumn}) <> lower(${params.add(String(value))})`;
+    return `lower(${quotedColumn}) <> lower(${params.add(asText(value))})`;
   }
   if (operator === 'terms') {
     if (!Array.isArray(value) || value.length === 0) {

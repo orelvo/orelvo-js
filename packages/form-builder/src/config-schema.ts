@@ -232,5 +232,5 @@ export const FormConfigSchema: ZodType<FormConfig> = z
 export const formConfigSchema = FormConfigSchema;
 
 export function parseFormConfig(input: unknown): FormConfig {
-  return FormConfigSchema.parse(input) as FormConfig;
+  return FormConfigSchema.parse(input);
 }

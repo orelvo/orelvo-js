@@ -1,6 +1,5 @@
 import {
   genFilterQuery,
-  type MgoConditionType,
   type MgoFieldCondition,
   type MgoFilterMetadata,
   type ValueType,
@@ -49,7 +48,7 @@ function toMgoCondition(leaf: FilterConditionLike): MgoFieldCondition {
   switch (leaf.operator) {
     case "eq": case "neq": case "gt": case "gte": case "lt": case "lte":
     case "range": case "terms": case "nin":
-      return { ...base, condition: leaf.operator as MgoConditionType, value: v };
+      return { ...base, condition: leaf.operator, value: v };
     case "contains":
       return { ...base, condition: "regex", value: new RegExp(escapeRegex(String(v))) };
     case "startswith":
@@ -71,8 +70,8 @@ function toMgoGroup(group: FilterGroupLike): MgoFilterMetadata {
     logic: group.logic as MgoFilterMetadata["logic"],
     filters: group.filters.map((node) =>
       "logic" in node
-        ? toMgoGroup(node as FilterGroupLike)
-        : toMgoCondition(node as FilterConditionLike),
+        ? toMgoGroup(node)
+        : toMgoCondition(node),
     ),
   };
 }
@@ -82,7 +81,7 @@ function toMgoGroup(group: FilterGroupLike): MgoFilterMetadata {
 function stringifyMongo(query: unknown): string {
   return JSON.stringify(
     query,
-    (_k, v) => {
+    (_k, v: unknown) => {
       if (v instanceof RegExp) return v.toString();
       if (v instanceof Date) return v.toISOString();
       return v;

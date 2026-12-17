@@ -43,8 +43,7 @@ function baseForField(field: FieldConfig): z.ZodTypeAny {
     case 'object':
     case 'array':
       return z.unknown();
-    case 'string':
-    case 'date':
+    // 'string', 'date' and unset.
     // date: P1 keeps it as a string from the native <input type="date">;
     // ISO-format validation (e.g. z.iso.date()) is deliberately deferred to a future iteration.
     default:

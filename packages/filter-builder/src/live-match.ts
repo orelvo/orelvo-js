@@ -1,6 +1,6 @@
 import { matchQuery, type FilterMatchQuery, type ObjectData } from "@orelvo/data-filter";
 
-import { treeToFilterGroup, type FilterConditionLike, type FilterGroupLike } from "./compile";
+import { treeToFilterGroup, type FilterGroupLike } from "./compile";
 import { DATA_FILTER_OPS } from "./engines/data-filter";
 import type { BuilderGroup } from "./types";
 
@@ -27,7 +27,7 @@ export interface LiveMatchResult {
 function hasUncoverableOp(group: FilterGroupLike): boolean {
   return group.filters.some((f) => {
     if ("logic" in f) return hasUncoverableOp(f);
-    const c = f as FilterConditionLike;
+    const c = f;
     if (c.operator === "elemmatch" && c.filters) return hasUncoverableOp(c.filters);
     return !DATA_FILTER_OPS.has(c.operator);
   });

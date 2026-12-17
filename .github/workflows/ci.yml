@@ -1,8 +1,7 @@
 name: CI
 
-# Build, typecheck and unit-test every pull request and every push to main.
+# Build, lint, typecheck and unit-test every pull request and every push to main.
 # Pull requests only run the packages the change affects; main runs everything.
-# Lint is not here yet: 8 packages have a lint script but no eslint config.
 
 on:
   pull_request:
@@ -39,12 +38,12 @@ jobs:
       - name: Install deps
         run: pnpm install --frozen-lockfile
 
-      - name: Build, typecheck, test (affected packages)
+      - name: Build, lint, typecheck, test (affected packages)
         if: github.event_name == 'pull_request'
         env:
           TURBO_SCM_BASE: origin/${{ github.base_ref }}
-        run: pnpm exec turbo run build typecheck check-types test --affected
+        run: pnpm exec turbo run build lint typecheck check-types test --affected
 
-      - name: Build, typecheck, test (everything)
+      - name: Build, lint, typecheck, test (everything)
         if: github.event_name != 'pull_request'
-        run: pnpm exec turbo run build typecheck check-types test
+        run: pnpm exec turbo run build lint typecheck check-types test

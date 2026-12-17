@@ -36,7 +36,7 @@ export function makeItem(kind: ItemKind, seed?: Omit<Partial<FieldItem>, 'id' | 
         component: 'Input',
         dataType: 'string',
         ...rest,
-      } as FieldItem;
+      };
     }
     case 'content':
       return { id, kind: 'content', text: '' };
