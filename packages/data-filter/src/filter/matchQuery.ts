@@ -154,7 +154,8 @@ export function createMatchQuery(
 // Coercion mirrors the legacy SQL dialect: `#>>` extracts the field as text,
 // then `::numeric` / `::boolean` casts it. A value PG would refuse to cast
 // throws instead of silently matching or missing (#318).
-const NUMERIC_TEXT = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
+// `\d+\.?\d*` would backtrack quadratically on a long digit string.
+const NUMERIC_TEXT = /^[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?$/i;
 const BOOLEAN_TEXT: Record<string, boolean> = {
   true: true, t: true, yes: true, y: true, on: true, '1': true,
   false: false, f: false, no: false, n: false, off: false, '0': false,
