@@ -60,7 +60,7 @@ describe('dayRange', () => {
     expect(() => dayRange('2026-12-18', 'Mars/Olympus')).toThrow(/unknown time zone/);
     expect(() => dayRange('2026-02-30', 'UTC')).toThrow(/toDateText/);
     expect(() => dayRange('2026-12-18T00:00:00Z', 'UTC')).toThrow(/toDateText/);
-    expect(() => dayRange('2026-12-18', 'UTC', '2026-12-17')).toThrow(/before/);
+    expect(() => dayRange('2026-12-18', 'UTC', '2026-12-17')).toThrow(/earlier than the start day/);
   });
 
   it('refuses a day the zone skipped, as "from" or as "to"', () => {
