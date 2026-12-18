@@ -70,8 +70,8 @@ const results = matchAndMap<T>(
 - 只讀物件自己的鍵:`name.length` 視為不存在。
 - 空路徑或空的段(`""`、`a..b`、`.a`、`a.`)會丟錯。
 
-wildcard/jsonpath 形式(`users[*].name`、`[?(...)]`、slice `[0:2]`、union `[0,1]`、`..`)
-**不支援、會丟錯**——改用 `dataType: 'array'`／`elemmatch`,或 `=` 運算式。
+`*`、`?`、逗號、冒號也都沒有特殊意義:`users[*].name` 是鍵 `users[*]` 裡面的鍵 `name`。
+沒有 wildcard 路徑這種東西;要比對陣列裡的元素,請用 `dataType: 'array'`／`elemmatch`,或 `=` 運算式。
 
 ```typescript
 import { resolvePath } from '@orelvo/data-filter';
@@ -222,8 +222,8 @@ matchQuery(data, wrap({
 `eq 'manager'` 不會(精確成員)。成員判定請用 `terms`(任一)或 `containsall`(全部);
 `contains` 只保留給真正的子字串搜尋。`terms` 是能跨 SQL、JSONB 引擎沿用的成員運算子。
 
-`array` 的 `neq` 已排除(「不含」用 `not` + `eq`)。wildcard/jsonpath `field` 形式
-(`users[*].x`)**不支援、會丟錯**——用 `elemmatch`／`array` 組合,或 `=` 運算式。
+`array` 的 `neq` 已排除(「不含」用 `not` + `eq`)。`field` 沒有 wildcard 寫法:
+`users[*].x` 只是普通的鍵名。請用 `elemmatch`／`array` 組合,或 `=` 運算式。
 
 #### 何時用 collection dataType
 

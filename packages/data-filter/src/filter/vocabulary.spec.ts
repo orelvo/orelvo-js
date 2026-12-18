@@ -334,14 +334,10 @@ describe('validateCondition — non-string tokens and unresolvable fields', () =
     expect(result.ok === false && result.issues[0]!.code).toBe('unsupportedOperator');
   });
 
-  it("rejects a wildcard field with the evaluator's own message", () => {
-    const leaf = { field: 'users[*].name', dataType: 'string', operator: 'eq', value: 'x' };
-    const result = validateCondition(leaf);
-    expect(result.ok).toBe(false);
-    expect(result.ok === false && result.issues[0]!.code).toBe('unsupportedPath');
-    expect(result.ok === false && result.issues[0]!.message).toMatch(
-      /unsupported path syntax 'users\[\*\]\.name'/,
-    );
+  it('takes wildcard and bracket characters as part of a key name', () => {
+    for (const field of ['users[*].name', 'a.*', 'a[1,2]', 'a[1:2]', 'a[?(@)]', 'a[(1)]']) {
+      expect(validateCondition({ field, dataType: 'string', operator: 'eq', value: 'x' })).toEqual({ ok: true });
+    }
   });
 
   it('takes a field that starts with `$`: it is an ordinary key', () => {
@@ -353,21 +349,11 @@ describe('validateCondition — non-string tokens and unresolvable fields', () =
     expect(result.ok === false && result.issues[0]!.code).toBe('unsupportedPath');
   });
 
-  it('reports the narrower wildcard wording that object and array throw', () => {
-    const obj = validateCondition({ field: 'a.*', dataType: 'object', operator: 'eq', value: 1 });
-    expect(obj.ok === false && obj.issues[0]!.message).toMatch(
-      /wildcard field is not supported for dataType 'object'/,
-    );
-    const arr = validateCondition({
-      field: 'a.*',
-      dataType: 'array',
-      elementType: 'string',
-      operator: 'eq',
-      value: 'x',
-    });
-    expect(arr.ok === false && arr.issues[0]!.message).toMatch(
-      /wildcard field is not supported for dataType 'array'/,
-    );
+  it('takes a star in the field of an object or array condition too', () => {
+    expect(validateCondition({ field: 'a.*', dataType: 'object', operator: 'eq', value: { k: 1 } })).toEqual({ ok: true });
+    expect(
+      validateCondition({ field: 'a.*', dataType: 'array', elementType: 'string', operator: 'eq', value: 'x' }),
+    ).toEqual({ ok: true });
   });
 
   it('leaves an `=` expression field alone — the async api resolves it', () => {

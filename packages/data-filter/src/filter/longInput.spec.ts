@@ -7,8 +7,4 @@ describe('long input stays linear', () => {
   it('rejects a long non-numeric digit string', () => {
     expect(() => typeTransfer(`${'1'.repeat(500_000)}x`, 'number')).toThrow('cannot cast');
   });
-
-  it('checks a long run of brackets for wildcard syntax', () => {
-    expect(hasWildcardSyntax('['.repeat(500_000))).toBe(false);
-  });
 });

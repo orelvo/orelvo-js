@@ -9,7 +9,7 @@ import {
   operatorsForArrayElement,
 } from '../match/operators';
 import { isPlainObject } from '../match/objectCompare';
-import { assertSupportedPath, hasWildcardSyntax } from '../path/resolve';
+import { assertSupportedPath } from '../path/resolve';
 import type { LogicalOperator, MatchQueryMetadata } from '../types';
 
 /**
@@ -219,20 +219,6 @@ function collectFieldIssue(
     return push(`[data-filter] condition field must be a string, got ${token(field)}`);
   }
   if (isExpression(field)) return false;
-  // `object` and `array` reject a wildcard field with their own, narrower
-  // wording inside the dispatch switch, before the generic guard ever runs.
-  if (hasWildcardSyntax(field)) {
-    if (dataType === 'object') {
-      return push(
-        `[data-filter] wildcard field is not supported for dataType 'object'; point field at the value`,
-      );
-    }
-    if (dataType === 'array') {
-      return push(
-        `[data-filter] wildcard field is not supported for dataType 'array'; point field at the value, or compose with elemmatch`,
-      );
-    }
-  }
   try {
     assertSupportedPath(field);
   } catch (error) {

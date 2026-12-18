@@ -54,23 +54,24 @@ describe('resolvePath (object keys separated by dots)', () => {
   });
 });
 
-describe('removed jsonpath forms throw with guidance', () => {
-  const removed = [
-    'users[*].name',
-    '$..name',
-    'users[?(@.age > 25)].name',
-    'users[0:2].name',
-    'users[0,1].name',
-    'users[(@.length-1)].name',
-    'a..b',
-  ];
-  for (const path of removed) {
-    it(`throws for '${path}'`, () => {
-      expect(() => resolvePath(testData, path)).toThrow(/unsupported path syntax/);
-    });
-  }
+describe('wildcard and bracket characters are part of a key name', () => {
+  const forms = ['users[*].name', 'users[?(@.age > 25)].name', 'users[0:2].name', 'users[0,1].name', 'users[(@.length-1)].name', '*', 'a*b'];
+  it.each(forms)('%s is a plain path: missing on ordinary data, found when the keys exist', (path) => {
+    expect(resolvePath(testData, path)).toBeUndefined();
+    const [head, ...rest] = path.split('.');
+    const nested = rest.length ? { [head]: { [rest.join('.')]: 'hit' } } : { [head]: 'hit' };
+    // 'users[?(@.age > 25)].name' holds a dot inside the brackets, which still separates keys.
+    if (path.split('.').length <= 2) expect(resolvePath(nested, path)).toBe('hit');
+  });
+  it.each(['$..name', 'a..b'])('%s has an empty segment and is refused for that', (path) => {
+    expect(() => resolvePath(testData, path)).toThrow(/empty path segment/);
+  });
   it('assertSupportedPath accepts plain paths', () => {
     expect(() => assertSupportedPath('a.b[0].c')).not.toThrow();
     expect(() => assertSupportedPath('$.user.name')).not.toThrow();
+    expect(() => assertSupportedPath('users[*].name')).not.toThrow();
+  });
+  it.each([7, null, undefined, {}, ['a']])('a field that is not a string (%j) is a usage error, not a TypeError', (field) => {
+    expect(() => resolvePath(testData, field as never)).toThrow(/\[data-filter\] condition field must be a string/);
   });
 });

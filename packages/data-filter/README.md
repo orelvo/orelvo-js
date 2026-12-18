@@ -73,9 +73,10 @@ the same grammar the SQL engines use, and nothing else:
 - Only an object's own keys are read: `name.length` is missing.
 - An empty path or an empty segment (`""`, `a..b`, `.a`, `a.`) throws.
 
-Wildcard/jsonpath forms (`users[*].name`, `[?(...)]`, slices `[0:2]`, unions
-`[0,1]`, `..`) are **not supported and throw** — use `dataType: 'array'` /
-`elemmatch`, or an `=` expression instead.
+`*`, `?`, commas and colons have no meaning either: `users[*].name` is the key
+`name` inside the key `users[*]`. There is no wildcard path; to test the
+elements of an array use `dataType: 'array'` / `elemmatch`, or an `=`
+expression.
 
 ```typescript
 import { resolvePath } from '@orelvo/data-filter';
@@ -247,8 +248,8 @@ or `containsall` (all) for membership; reserve `contains` for genuine substring
 search. `terms` is the membership operator that stays portable across the SQL
 and JSONB engines.
 
-`array` `neq` is excluded (use `not` + `eq` for "does not contain"). Wildcard/jsonpath
-`field` forms (`users[*].x`) are **not supported and throw** — compose with
+`array` `neq` is excluded (use `not` + `eq` for "does not contain"). A `field`
+has no wildcard form: `users[*].x` is a plain key name. Compose with
 `elemmatch`/`array`, or use an `=` expression instead.
 
 #### When to use collection dataTypes

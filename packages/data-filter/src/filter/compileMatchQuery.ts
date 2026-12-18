@@ -46,6 +46,9 @@ function compileCondition(
   metadata: MatchQueryMetadata,
   options?: ExprOptions,
 ): CompiledMatchQuery {
+  if (typeof metadata.field !== 'string') {
+    throw new Error(`[data-filter] condition field must be a string, got ${metadata.field === null ? 'null' : typeof metadata.field}`);
+  }
   const rawValue = (metadata as { value?: unknown }).value;
   const fieldExpr: CompiledExpr | null = isExpression(metadata.field)
     ? compile(stripExpressionPrefix(metadata.field), options)

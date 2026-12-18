@@ -39,6 +39,8 @@ The three engines (jsonb-query `legacy`, jsonb-query `jsonpath`, data-filter) no
 - `elemmatch` tests every element, not only objects. `neq` / `isnull` / `not` now hold for a scalar element, as they do in SQL.
 - A field path is object keys separated by dots, and nothing else. `a.0` and `a[0]` no longer read an array element. `a.b` no longer finds a key literally named `a.b`. `name.length` and other inherited properties are missing.
 - `$a` is an ordinary key. It used to throw.
+- `*`, `[1,2]`, `[1:2]`, `[?(@)]` and `[(1)]` in a field are ordinary characters of a key name, as in SQL. They used to throw "unsupported path syntax". The `hasWildcardSyntax` export is removed.
+- A field that is not a string throws the package's own error (`condition field must be a string`) instead of a `TypeError`.
 - An empty field or an empty path segment throws.
 
 ## Also

@@ -1,5 +1,5 @@
 {
-  "description": "The field path grammar, the same in every engine: a path is object keys separated by dots, and nothing else. A segment made of digits (0, -1, +0) is a key name and never an array index; brackets and $ are ordinary characters of a key name; a key that itself contains a dot cannot be addressed. An empty path or an empty segment (\"\", \"a..b\", \".a\", \"a.\") is refused before anything runs. Shared by jsonb-query (both dialects) and data-filter. data-filter also refuses a path that holds *, [a,b], [a:b], [?...] or [(...)], which the SQL engines read as plain key names; no case here uses one.",
+  "description": "The field path grammar, the same in every engine: a path is object keys separated by dots, and nothing else. A segment made of digits (0, -1, +0) is a key name and never an array index; brackets and $ are ordinary characters of a key name; a key that itself contains a dot cannot be addressed. An empty path or an empty segment (\"\", \"a..b\", \".a\", \"a.\") is refused before anything runs. Shared by jsonb-query (both dialects) and data-filter. The characters *, [, ], ?, (, ), comma and colon have no meaning: `a[*]` and `a[1:2]` are key names.",
   "requires": {"jsonb-query.jsonpath": {"postgres": ">=12"}},
   "docs": [
     {"id": 1, "data": {"a": ["7", "8"]}},
@@ -13,7 +13,7 @@
     {"id": 9, "data": {"0": "7"}},
     {"id": 10, "data": ["7"]},
     {"id": 11, "data": {"a": {"+0": "7"}}},
-    {"id": 12, "data": {}},
+    {"id": 12, "data": {"*": "7", "a[*]": "7", "a[1,2]": "7", "a[1:2]": "7", "a[?(@)]": "7", "a[(1)]": "7", "a*b": "7", "u": {"*": "7", "[*]": "7"}}},
     {"id": 13, "data": {"a": [["7"]]}},
     {"id": 14, "data": {"a": {"0": ["7"]}}},
     {"id": 15, "data": {"items": [{"x": ["7"]}, {"x": {"0": "7"}}]}},
@@ -39,6 +39,16 @@
     {"name": "not(array eq) through a numeric segment", "query": {"logic": "not", "filters": [{"field": "a.0", "dataType": "array", "elementType": "string", "operator": "eq", "value": "7"}]}, "expect": {"ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18]}},
     {"name": "a numeric segment inside elemmatch is an object key", "query": {"logic": "and", "filters": [{"field": "items", "dataType": "array", "elementType": "object", "operator": "elemmatch", "filters": {"logic": "and", "filters": [{"field": "x.0", "dataType": "string", "operator": "eq", "value": "7"}]}}]}, "expect": {"ids": [15]}},
     {"name": "an object condition through a numeric segment: eq", "query": {"logic": "and", "filters": [{"field": "a.0", "dataType": "object", "operator": "eq", "value": {"k": 1}}]}, "expect": {"ids": [18]}},
-    {"name": "an object condition through a numeric segment: neq", "query": {"logic": "and", "filters": [{"field": "a.0", "dataType": "object", "operator": "neq", "value": {"k": 1}}]}, "expect": {"ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]}}
+    {"name": "an object condition through a numeric segment: neq", "query": {"logic": "and", "filters": [{"field": "a.0", "dataType": "object", "operator": "neq", "value": {"k": 1}}]}, "expect": {"ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]}},
+    {"name": "a wildcard or bracket form is a plain key name: *", "query": {"logic": "and", "filters": [{"field": "*", "dataType": "string", "operator": "eq", "value": "7"}]}, "expect": {"ids": [12]}},
+    {"name": "a wildcard or bracket form is a plain key name: a[*]", "query": {"logic": "and", "filters": [{"field": "a[*]", "dataType": "string", "operator": "eq", "value": "7"}]}, "expect": {"ids": [12]}},
+    {"name": "a wildcard or bracket form is a plain key name: a[1,2]", "query": {"logic": "and", "filters": [{"field": "a[1,2]", "dataType": "string", "operator": "eq", "value": "7"}]}, "expect": {"ids": [12]}},
+    {"name": "a wildcard or bracket form is a plain key name: a[1:2]", "query": {"logic": "and", "filters": [{"field": "a[1:2]", "dataType": "string", "operator": "eq", "value": "7"}]}, "expect": {"ids": [12]}},
+    {"name": "a wildcard or bracket form is a plain key name: a[?(@)]", "query": {"logic": "and", "filters": [{"field": "a[?(@)]", "dataType": "string", "operator": "eq", "value": "7"}]}, "expect": {"ids": [12]}},
+    {"name": "a wildcard or bracket form is a plain key name: a[(1)]", "query": {"logic": "and", "filters": [{"field": "a[(1)]", "dataType": "string", "operator": "eq", "value": "7"}]}, "expect": {"ids": [12]}},
+    {"name": "a wildcard or bracket form is a plain key name: a*b", "query": {"logic": "and", "filters": [{"field": "a*b", "dataType": "string", "operator": "eq", "value": "7"}]}, "expect": {"ids": [12]}},
+    {"name": "a wildcard or bracket form is a plain key name: u.*", "query": {"logic": "and", "filters": [{"field": "u.*", "dataType": "string", "operator": "eq", "value": "7"}]}, "expect": {"ids": [12]}},
+    {"name": "a wildcard or bracket form is a plain key name: u.[*]", "query": {"logic": "and", "filters": [{"field": "u.[*]", "dataType": "string", "operator": "eq", "value": "7"}]}, "expect": {"ids": [12]}},
+    {"name": "a key name with a star does not spread over an array: neq", "query": {"logic": "and", "filters": [{"field": "a[*]", "dataType": "string", "operator": "neq", "value": "7"}]}, "expect": {"ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18]}}
   ]
 }

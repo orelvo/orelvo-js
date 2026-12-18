@@ -5,7 +5,7 @@ import { DateMatch } from '../match/DateMatch';
 import { ObjectMatch } from '../match/ObjectMatch';
 import { ArrayMatch } from '../match/ArrayMatch';
 import { ElemMatch } from '../match/ElemMatch';
-import { hasWildcardSyntax, resolvePath } from '../path/resolve';
+import { assertSupportedPath, resolvePath } from '../path/resolve';
 import { assertOperator } from '../match/operators';
 import type {
   DataType,
@@ -97,6 +97,8 @@ export function createMatchQuery(
   data: ObjectData,
   metadata: MatchQueryMetadata,
 ): { isMatch: boolean } {
+  // Before anything reads it as a string: a field off the wire may be anything.
+  assertSupportedPath(metadata.field);
   if (
     isExpression(metadata.field) ||
     ('value' in metadata &&
@@ -138,18 +140,8 @@ export function createMatchQuery(
     case 'date':
       return new DateMatch(metadata.field, metadata.operator, metadata.value, data);
     case 'object':
-      if (hasWildcardSyntax(metadata.field)) {
-        throw new Error(
-          `[data-filter] wildcard field is not supported for dataType 'object'; point field at the value`,
-        );
-      }
       return new ObjectMatch(metadata.field, metadata.operator, metadata.value, data);
     case 'array':
-      if (hasWildcardSyntax(metadata.field)) {
-        throw new Error(
-          `[data-filter] wildcard field is not supported for dataType 'array'; point field at the value, or compose with elemmatch`,
-        );
-      }
       if (metadata.elementType === 'object') {
         return new ElemMatch(
           metadata.field,
