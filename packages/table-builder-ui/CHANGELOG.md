@@ -1,5 +1,13 @@
 # @rfjs/table-builder-ui
 
+## 0.1.3
+
+### Patch Changes
+
+- @orelvo/filter-builder@0.2.2
+  - @orelvo/pg-filter@0.2.1
+  - @orelvo/filter-builder-ui@0.0.4
+
 ## 0.1.2
 
 ### Patch Changes

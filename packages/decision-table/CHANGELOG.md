@@ -1,5 +1,11 @@
 # @rfjs/decision-table
 
+## 0.2.1
+
+### Patch Changes
+
+- @orelvo/filter-builder@0.2.2
+
 ## 0.2.0
 
 ### Minor Changes
