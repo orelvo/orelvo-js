@@ -1,5 +1,53 @@
 # web
 
+## 0.1.4
+
+### Patch Changes
+
+- 562cc25: Move timeout off the edges into a node-level setting (#317). A node now carries `timeout?: { target, label? }`, and its out-edges are only normal paths, so `resolveHandle` and `decide` can no longer pick the timeout path (previously a condition-less `trigger: "timeout"` edge won `resolveHandle`, and `decide` accepted its handle even though `options` hid it).
+
+  `trigger: "timeout"` edges are deprecated but still load: the new `normalizeFlow(doc)` moves each onto its source node and drops the edge. It runs in `flowDocSchema`/`parseFlow` and at the runtime entry points (`startFlow`, `advance`, `resolveHandle`, `projectFlow`, graph traversal) for unparsed docs. `doc.version` stays `1`. Graph traversal still follows timeout paths as a virtual `trigger: "timeout"` edge with id `${nodeId}:timeout`, so existing `follow` filters keep working; `outgoingEdges` no longer lists them. `projectFlow` retargets a timeout past removed nodes, and contracts a removed node's timeout path into a normal edge to the next kept node (as before).
+
+  Type note: `flowDocSchema` is now a zod transform (pipe) rather than a plain `z.object`, so `.shape` / `.extend` / `.pick` are no longer available on it.
+
+  web: the flow-builder round-trips `node.timeout`, migrates legacy timeout edges on load, and draws a node-level timeout in the BPMN export as a `timeout` sequence flow.
+
+- Updated dependencies [e249d9a]
+- Updated dependencies [2338762]
+- Updated dependencies [e45b279]
+- Updated dependencies [b3b17c3]
+- Updated dependencies [bb1063d]
+- Updated dependencies [527263f]
+- Updated dependencies [f6e5a21]
+- Updated dependencies [562cc25]
+- Updated dependencies [1f15046]
+- Updated dependencies [792d753]
+- Updated dependencies [3edb523]
+- Updated dependencies [e8a8948]
+- Updated dependencies [b4769fd]
+- Updated dependencies [1859d23]
+- Updated dependencies [659c81a]
+- Updated dependencies [31af73b]
+- Updated dependencies [5a22938]
+  - @orelvo/data-filter@0.4.0
+  - @orelvo/form-builder@0.1.2
+  - @orelvo/form-builder-ui@0.1.2
+  - @orelvo/data-transform@0.2.0
+  - @orelvo/object-utils@0.3.0
+  - @orelvo/data-schema@0.2.0
+  - @orelvo/mongo-query@0.2.0
+  - @orelvo/es-query@0.2.0
+  - @orelvo/decision-table@0.2.0
+  - @orelvo/flow-core@0.3.0
+  - @orelvo/pg-filter@0.2.0
+  - @orelvo/jsonb-query@0.3.0
+  - @orelvo/table-builder@0.1.1
+  - @orelvo/filter-builder@0.2.1
+  - @orelvo/data-schema-ui@0.1.1
+  - @orelvo/table-builder-ui@0.1.2
+  - @orelvo/es-client@0.1.2
+  - @orelvo/filter-builder-ui@0.0.3
+
 ## 0.1.3
 
 ### Patch Changes

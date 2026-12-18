@@ -1,5 +1,13 @@
 # @rfjs/data-schema-ui
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [b3b17c3]
+- Updated dependencies [5a22938]
+  - @orelvo/data-schema@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

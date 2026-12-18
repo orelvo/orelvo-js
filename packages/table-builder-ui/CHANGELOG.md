@@ -1,5 +1,19 @@
 # @rfjs/table-builder-ui
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies [b3b17c3]
+- Updated dependencies [1f15046]
+- Updated dependencies [659c81a]
+- Updated dependencies [5a22938]
+  - @orelvo/data-schema@0.2.0
+  - @orelvo/pg-filter@0.2.0
+  - @orelvo/table-builder@0.1.1
+  - @orelvo/filter-builder@0.2.1
+  - @orelvo/filter-builder-ui@0.0.3
+
 ## 0.1.1
 
 ### Patch Changes
