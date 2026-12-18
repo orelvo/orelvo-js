@@ -45,6 +45,11 @@ buildJsonbQuery('data', filter, { dialect: 'jsonpath' });
   PostgreSQL 12+. `date` and `object` conditions are the same SQL in both
   dialects.
 
+**Tested versions.** The test suite runs against PostgreSQL 11.16 (legacy
+dialect only), 16 and 17 (both dialects). PostgreSQL 12 to 15 are **not run**:
+the jsonpath dialect uses only features documented from 12 (`strict` paths, the
+`silent` argument), but nobody has executed it there.
+
 Both dialects accept the same filter metadata and return the same rows.
 
 ### Embedding in a larger query

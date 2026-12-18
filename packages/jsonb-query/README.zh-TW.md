@@ -41,6 +41,8 @@ buildJsonbQuery('data', filter, { dialect: 'jsonpath' });
 - `legacy`（預設）— 使用 `#>>` 提取並加型別轉換，相容所有支援的 PostgreSQL 版本。
 - `jsonpath` — 使用 `jsonb_path_exists` 搭配 strict 模式的 SQL/JSON 路徑，需要 PostgreSQL 12+。`date` 與 `object` 條件在兩種方言是同一段 SQL。
 
+**實際測過的版本。** 測試在 PostgreSQL 11.16（只有 legacy 方言）、16、17（兩種方言）上執行。PostgreSQL 12 到 15 **沒有實際跑過**：jsonpath 方言只用到官方文件寫明 12 起就有的功能（`strict` 路徑、`silent` 參數），但沒有人在那幾版上執行過。
+
 兩種方言接受相同的過濾條件格式，查到的資料也相同。
 
 ### 嵌入較大的查詢

@@ -40,3 +40,5 @@ The three engines (jsonb-query `legacy`, jsonb-query `jsonpath`, data-filter) no
 - The jsonpath dialect uses strict-mode paths with `silent` on (`jsonb_path_exists(col, 'strict …', vars, true)`), and renders `date` conditions with the same guarded cast as the legacy dialect.
 - New shared cases, run by both dialects on real PostgreSQL and by data-filter: `contract/shape-mismatch.json`, `array-shape-mismatch.json`, `field-paths.json`, and `date-text-dirty-values.json` (the `isoText` rule). `date-dirty-values.json` gains rows stored as `…Z`.
 - A case file may state the build options it runs with (`"options": { "dateMode": "isoText" }`).
+
+Tested on PostgreSQL 11.16 (legacy dialect), 16 and 17 (both dialects). PostgreSQL 12 to 15 were not run; the statements about 12 above rest on the PostgreSQL documentation.
