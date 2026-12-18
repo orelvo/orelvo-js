@@ -1,5 +1,13 @@
 # @rfjs/flow-core
 
+## 0.3.2
+
+### Patch Changes
+
+- Updated dependencies [d4df849]
+- Updated dependencies [76600ef]
+  - @orelvo/data-filter@0.6.0
+
 ## 0.3.1
 
 ### Patch Changes

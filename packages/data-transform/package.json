@@ -1,6 +1,6 @@
 {
   "name": "@orelvo/data-transform",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Data type transformation utilities — typeTransfer, jsonbTransfer, toBoolean, toDateString",
   "main": "dist/index.js",
   "module": "dist/index.mjs",

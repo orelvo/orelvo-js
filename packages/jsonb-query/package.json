@@ -1,6 +1,6 @@
 {
   "name": "@orelvo/jsonb-query",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "PostgreSQL JSONB query builder — generate SQL where clauses from filter metadata",
   "main": "dist/index.js",
   "module": "dist/index.mjs",

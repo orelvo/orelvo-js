@@ -1,6 +1,6 @@
 {
   "name": "@orelvo/es-query",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Elasticsearch / OpenSearch query builder — compile a filter-tree to Query DSL bool queries",
   "main": "dist/index.js",
