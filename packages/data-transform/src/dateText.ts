@@ -120,7 +120,7 @@ const startOfDay = (format: Intl.DateTimeFormat, year: number, month: number, da
 export const dayRange = (from: string, timeZone: string, to: string = from): { start: string; end: string } => {
   toDateText(from);
   toDateText(to);
-  if (to < from) throw new Error(`dayRange: "to" (${to}) is before "from" (${from})`);
+  if (to < from) throw new Error(`dayRange: the end day (${to}) is earlier than the start day (${from})`);
   // Intl reads a missing zone as the zone of the machine, which is never what a caller of this meant.
   if (typeof timeZone !== 'string' || timeZone === '') {
     throw new Error('dayRange: a time zone is required, such as "Asia/Taipei" or "UTC"');
