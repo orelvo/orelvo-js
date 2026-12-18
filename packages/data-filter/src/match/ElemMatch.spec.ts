@@ -53,3 +53,13 @@ describe('ElemMatch', () => {
     expect(new ElemMatch('items', filters, { items: [new Item()] }, matchQuery as never).isMatch).toBe(true);
   });
 });
+
+describe('a Date from another realm', () => {
+  it('is not an object element either', async () => {
+    const { runInNewContext } = await import('node:vm');
+    const { isPlainObject } = await import('./objectCompare');
+    expect(isPlainObject(runInNewContext('new Date()'))).toBe(false);
+    expect(isPlainObject(new Date())).toBe(false);
+    expect(isPlainObject({})).toBe(true);
+  });
+});
