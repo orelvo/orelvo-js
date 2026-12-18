@@ -140,6 +140,6 @@ function makeLegacyDialect(isoText: boolean): JsonbQueryDialect {
   };
 }
 
-export const legacyDialect = makeLegacyDialect(false);
+export const legacyDialect = /* @__PURE__ */ makeLegacyDialect(false);
 /** Legacy dialect with `dateMode: 'isoText'`: dates compare as text under COLLATE "C". */
-export const legacyIsoTextDialect = makeLegacyDialect(true);
+export const legacyIsoTextDialect = /* @__PURE__ */ makeLegacyDialect(true);

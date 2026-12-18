@@ -62,7 +62,8 @@ export function isFilterGroup(
   return 'logic' in node && 'filters' in node;
 }
 
-const LOGICS: ReadonlySet<unknown> = new Set<JsonbFilterGroup['logic']>(['and', 'or', 'not', 'nor']);
+/** Group logics. */
+export const LOGICS: ReadonlySet<unknown> = new Set<JsonbFilterGroup['logic']>(['and', 'or', 'not', 'nor']);
 
 /** Filters usually arrive as JSON from a request, where the types guarantee nothing. */
 export function assertGroup(group: JsonbFilterGroup): void {
@@ -157,7 +158,8 @@ export function assertArrayValue(
   return value;
 }
 
-const OPERATORS_BY_TYPE: Record<JsonbScalarType, ReadonlySet<JsonbScalarOperator>> = {
+/** Operators a scalar condition of each type accepts. */
+export const OPERATORS_BY_TYPE: Record<JsonbScalarType, ReadonlySet<JsonbScalarOperator>> = {
   string: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'contains', 'startswith', 'endswith', 'terms', 'icontains', 'istartswith', 'iendswith', 'ieq', 'ineq']),
   numeric: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'gt', 'gte', 'lt', 'lte', 'range', 'terms']),
   date: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'gt', 'gte', 'lt', 'lte', 'range', 'terms']),
@@ -202,11 +204,13 @@ export function assertKeyArray(operator: string, value: unknown): string[] {
   return value;
 }
 
-const OBJECT_OPERATORS: ReadonlySet<JsonbObjectOperator> = new Set([
+/** Operators an object condition accepts. */
+export const OBJECT_OPERATORS: ReadonlySet<JsonbObjectOperator> = new Set([
   'eq', 'neq', 'contains', 'isnull', 'isnotnull', 'haskey', 'hasanykey', 'hasallkeys',
 ]);
 
-const ARRAY_OPERATORS_BY_ELEMENT: Record<JsonbScalarType, ReadonlySet<string>> = {
+/** Operators an array-of-scalars condition accepts, by element type. */
+export const ARRAY_OPERATORS_BY_ELEMENT: Record<JsonbScalarType, ReadonlySet<string>> = {
   string: new Set(['eq', 'neq', 'contains', 'startswith', 'endswith', 'terms', 'containsall', 'isnull', 'isnotnull', 'isempty', 'isnotempty']),
   numeric: new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'range', 'terms', 'containsall', 'isnull', 'isnotnull', 'isempty', 'isnotempty']),
   date: new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'range', 'terms', 'isnull', 'isnotnull', 'isempty', 'isnotempty']),

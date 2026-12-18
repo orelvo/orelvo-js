@@ -4,7 +4,8 @@ export type JsonbScalarType = 'string' | 'numeric' | 'date' | 'boolean';
 
 export type JsonbDataType = JsonbScalarType | 'object' | 'array';
 
-export type JsonbValue = string | number | boolean | Date;
+/** A `bigint` is for integers beyond 2^53, which a JS number cannot hold exactly. */
+export type JsonbValue = string | number | boolean | Date | bigint;
 
 /** Value for object-typed conditions: a plain JSON-serializable object. */
 export type JsonbObjectValue = Record<string, unknown>;

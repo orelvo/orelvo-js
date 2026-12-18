@@ -82,6 +82,59 @@ collisions when composing several fragments. Repeated placeholder references
 positional-`?` conversion cannot express. To convert an existing positional
 result instead, use the underlying `toNamedParams(result, prefix?)`.
 
+## Validating a filter
+
+`validateJsonbFilter` checks a filter without building SQL. Use it in a browser before sending a
+filter, and on a server before running one. It never throws and reports every problem with its place
+in the tree:
+
+```typescript
+import { validateJsonbFilter } from '@orelvo/jsonb-query';
+
+const result = validateJsonbFilter(filter, {
+  maxDepth: 5,
+  maxConditions: 50,
+  maxNodes: 100,
+  maxValues: 100,
+  maxStringLength: 1000,
+  maxPathSegments: 4,
+  fieldPattern: /^[A-Za-z0-9_.]+$/,
+  rejectUnknownKeys: true,
+});
+// { ok: true }
+// { ok: false, issues: [{ kind: 'type_mismatch', path: 'filters[0].value', message: 'expected a finite number' }] }
+```
+
+`kind` is one of `invalid`, `unsupported`, `type_mismatch` and `too_large`.
+
+**Every limit is off unless you set it.** A server that takes filters from clients should set all of
+them: with no limits a filter of 100,000 conditions is accepted and builds megabytes of SQL. A field
+allowlist is your job too: any path can be queried, so a caller can probe fields you did not mean to
+expose.
+
+With `dataTypeOptional: true` a condition may leave out `dataType` (and an array condition its
+`elementType`); the type is then read from the value (a string under a
+comparison such as `gt` counts as a date). That suits a client that does not know the field
+types and leaves them to a server. `buildJsonbQuery` itself always needs them.
+
+It is stricter than `buildJsonbQuery` about values: the value must have the type the condition
+declares (`numeric` takes a number, not `"30"`), and a text match may not be an empty string.
+
+The operator tables it uses are exported as `JSONB_OPERATORS_BY_TYPE`, `JSONB_OBJECT_OPERATORS`,
+`JSONB_ARRAY_OPERATORS_BY_ELEMENT` and `JSONB_LOGICS`.
+
+### Integers beyond 2^53
+
+A JavaScript number cannot hold such an integer exactly, so the validator refuses it rather than
+compare the wrong value. Pass a `bigint` instead; both dialects compare it digit for digit:
+
+```typescript
+{ field: 'serial', dataType: 'numeric', operator: 'eq', value: 12345678901234567891n }
+```
+
+`JSON.parse` has already rounded the number by the time you see it, so an identifier this large is
+better stored as a string.
+
 ## Errors
 
 Every caller-input problem throws a `JsonbQueryError` carrying a stable `code`;

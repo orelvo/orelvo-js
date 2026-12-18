@@ -73,6 +73,53 @@ qb.andWhere(where, params); // TypeORM QueryBuilder / knex.whereRaw(where, param
 這是 naive 的位置型 `?` 轉換做不到的。若要轉換既有的位置型結果，可使用
 底層的 `toNamedParams(result, prefix?)`。
 
+## 檢查條件
+
+`validateJsonbFilter` 只檢查條件，不產生 SQL。瀏覽器送出前、伺服器執行前都可以用。它不會丟錯，會回報
+每一個問題與它在樹裡的位置：
+
+```typescript
+import { validateJsonbFilter } from '@orelvo/jsonb-query';
+
+const result = validateJsonbFilter(filter, {
+  maxDepth: 5,
+  maxConditions: 50,
+  maxNodes: 100,
+  maxValues: 100,
+  maxStringLength: 1000,
+  maxPathSegments: 4,
+  fieldPattern: /^[A-Za-z0-9_.]+$/,
+  rejectUnknownKeys: true,
+});
+// { ok: true }
+// { ok: false, issues: [{ kind: 'type_mismatch', path: 'filters[0].value', message: 'expected a finite number' }] }
+```
+
+`kind` 是 `invalid`、`unsupported`、`type_mismatch`、`too_large` 四種之一。
+
+**所有上限預設都是關的。** 收外部條件的伺服器應該全部設定：沒有上限時，十萬個條件的過濾器會被接受，
+並產生數 MB 的 SQL。欄位白名單也要自己做：任何路徑都能查，呼叫端可以用條件去猜你沒打算公開的欄位。
+
+設 `dataTypeOptional: true` 時，條件可以不寫 `dataType`（陣列條件可以不寫 `elementType`），型別改從值
+推斷（字串配上 `gt` 這類比較運算子時視為日期）。適合不知道欄位型別、交給伺服器決定的用戶端。`buildJsonbQuery` 本身一定需要型別。
+
+它對值比 `buildJsonbQuery` 嚴格：值的型別必須符合條件宣告的型別（`numeric` 要給數字，不是 `"30"`），
+文字比對不能是空字串。
+
+它用的運算子表有匯出：`JSONB_OPERATORS_BY_TYPE`、`JSONB_OBJECT_OPERATORS`、
+`JSONB_ARRAY_OPERATORS_BY_ELEMENT`、`JSONB_LOGICS`。
+
+### 超過 2^53 的整數
+
+JavaScript 的 number 無法精確表示這種整數，所以檢查函式會拒絕它，不拿錯的值去比。請改傳 `bigint`，
+兩種方言都會逐位比較：
+
+```typescript
+{ field: 'serial', dataType: 'numeric', operator: 'eq', value: 12345678901234567891n }
+```
+
+`JSON.parse` 讀進來時數字就已經被捨入了，所以這麼大的編號建議存成字串。
+
 ## 錯誤
 
 每個來自呼叫端輸入的問題都會丟出帶有穩定 `code` 的 `JsonbQueryError`；丟出其他型別代表內部 bug。
