@@ -105,6 +105,11 @@ export type TextFilterOperator =
   | 'ieq'
   | 'ineq'
   | 'terms'
+  | 'gt'
+  | 'gte'
+  | 'lt'
+  | 'lte'
+  | 'range'
   | DefaultFilterOperator;
 
 export type NumericFilterOperator =
@@ -125,7 +130,7 @@ export type DateFilterOperator =
   | 'terms'
   | DefaultFilterOperator;
 
-export type BooleanFilterOperator = DefaultFilterOperator;
+export type BooleanFilterOperator = DefaultFilterOperator | 'terms';
 
 export type ValueType =
   | string

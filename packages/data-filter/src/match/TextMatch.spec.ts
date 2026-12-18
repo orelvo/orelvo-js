@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { TextMatch } from './TextMatch';
+import { TextMatch, compareCodePoints } from './TextMatch';
 
 describe('arrayQuery', () => {
     const testData1 = {
@@ -564,7 +564,7 @@ describe('arrayQuery', () => {
     describe('operator validation', () => {
         it('throws on a type-mismatched operator', () => {
             expect(
-                () => new TextMatch('a', 'gt' as never, '1', { a: '1' }),
+                () => new TextMatch('a', 'containsall' as never, '1', { a: '1' }),
             ).toThrow(/unsupported operator/);
         });
         it('throws on a prototype method name used as operator', () => {
@@ -657,28 +657,41 @@ describe('arrayQuery', () => {
                 expect(new TextMatch('s', 'ineq', 'admin', { s: 'staff' }).isMatch).toBe(true);
             });
 
-            // The i-family must never throw on non-string operands: typeTransfer(_, 'string')
-            // is a no-op, so a numeric/boolean/date value stays its type. Coercing with
-            // String(...) keeps it robust — a throw here would be caught by runLiveMatch and
-            // mislabeled `invalid` (issues #266/#268).
-            it('does NOT throw on a numeric target/value, matching String-coerced (issue #266)', () => {
+            // The i-family must never throw on non-string operands: a stored number/boolean/date
+            // is not text, so it never matches — a throw here would be caught by runLiveMatch
+            // and mislabeled `invalid` (issues #266/#268).
+            it('does NOT throw on a numeric target, which never matches as text (issue #266)', () => {
                 expect(() => new TextMatch('n', 'ieq', '42', { n: 42 }).isMatch).not.toThrow();
-                expect(new TextMatch('n', 'ieq', '42', { n: 42 }).isMatch).toBe(true); // consistent with eq's 42=='42'
+                expect(new TextMatch('n', 'ieq', '42', { n: 42 }).isMatch).toBe(false); // a stored 42 is not the text '42'
                 expect(new TextMatch('n', 'ieq', '43', { n: 42 }).isMatch).toBe(false);
                 expect(new TextMatch('n', 'ineq', '43', { n: 42 }).isMatch).toBe(true);
-                expect(new TextMatch('n', 'ineq', '42', { n: 42 }).isMatch).toBe(false);
-                expect(new TextMatch('n', 'icontains', '2', { n: 42 }).isMatch).toBe(true);
-                expect(new TextMatch('n', 'istartswith', '4', { n: 42 }).isMatch).toBe(true);
-                expect(new TextMatch('n', 'iendswith', '2', { n: 42 }).isMatch).toBe(true);
+                expect(new TextMatch('n', 'ineq', '42', { n: 42 }).isMatch).toBe(true);
+                expect(new TextMatch('n', 'icontains', '2', { n: 42 }).isMatch).toBe(false);
+                expect(new TextMatch('n', 'istartswith', '4', { n: 42 }).isMatch).toBe(false);
+                expect(new TextMatch('n', 'iendswith', '2', { n: 42 }).isMatch).toBe(false);
             });
-            it('does NOT throw on a boolean or date target (issue #266)', () => {
+            it('does NOT throw on a boolean or date target, which never matches as text (issue #266)', () => {
                 expect(() => new TextMatch('b', 'ieq', 'true', { b: true }).isMatch).not.toThrow();
-                expect(new TextMatch('b', 'ieq', 'TRUE', { b: true }).isMatch).toBe(true);
+                expect(new TextMatch('b', 'ieq', 'TRUE', { b: true }).isMatch).toBe(false);
                 // mid-year + midday so the year is 2024 in every timezone offset
                 const d = new Date('2024-06-15T12:00:00.000Z');
                 expect(() => new TextMatch('d', 'icontains', '2024', { d }).isMatch).not.toThrow();
-                expect(new TextMatch('d', 'icontains', '2024', { d }).isMatch).toBe(true);
+                expect(new TextMatch('d', 'icontains', '2024', { d }).isMatch).toBe(false);
             });
+        });
+    });
+
+    describe('code-point ordering (gt/gte/lt/lte/range)', () => {
+        it('compareCodePoints orders by code point, not UTF-16 unit', () => {
+            expect(compareCodePoints('😀', '\uffff')).toBeGreaterThan(0); // UTF-16 `<` would say less
+            expect(compareCodePoints('B', 'a')).toBeLessThan(0);
+            expect(compareCodePoints('10', '9')).toBeLessThan(0);
+            expect(compareCodePoints('ab', 'abc')).toBeLessThan(0); // prefix sorts first
+            expect(compareCodePoints('abc', 'abc')).toBe(0);
+        });
+        it('range matches stored strings only, never a stored number', () => {
+            expect(new TextMatch('s', 'range', ['1', '9'], { s: '5' }).isMatch).toBe(true);
+            expect(new TextMatch('s', 'range', ['1', '9'], { s: 5 }).isMatch).toBe(false);
         });
     });
 });

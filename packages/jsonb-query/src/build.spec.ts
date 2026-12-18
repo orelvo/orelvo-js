@@ -24,7 +24,7 @@ describe('buildJsonbQuery', () => {
       ],
     };
     expect(buildJsonbQuery('data', filter)).toEqual({
-      where: `(("data" #>> $1) = $2) and (case when jsonb_typeof("data" #> $3) = 'number' then (("data" #>> $3)::numeric >= $4) else false end)`,
+      where: `((("data" #>> $1) = $2) and jsonb_typeof("data" #> $1) = 'string') and (case when jsonb_typeof("data" #> $3) = 'number' then (("data" #>> $3)::numeric >= $4) else false end)`,
       values: [['name'], 'bob', ['age'], 18],
       from: [],
     });
@@ -46,7 +46,7 @@ describe('buildJsonbQuery', () => {
     };
     const r = buildJsonbQuery('data', filter);
     expect(r.where).toBe(
-      `(("data" #>> $1) = $2) and ((case when jsonb_typeof("data" #> $3) = 'number' then (("data" #>> $3)::numeric >= $4) else false end) or (case when jsonb_typeof("data" #> $5) = 'boolean' then (("data" #>> $5)::boolean = $6) else false end))`,
+      `((("data" #>> $1) = $2) and jsonb_typeof("data" #> $1) = 'string') and ((case when jsonb_typeof("data" #> $3) = 'number' then (("data" #>> $3)::numeric >= $4) else false end) or (case when jsonb_typeof("data" #> $5) = 'boolean' then (("data" #>> $5)::boolean = $6) else false end))`,
     );
     expect(r.values).toEqual([['name'], 'bob', ['age'], 18, ['vip'], true]);
   });
@@ -87,7 +87,7 @@ describe('buildJsonbQuery', () => {
           { logic: 'or', filters: [] },
         ],
       }).where,
-    ).toBe('(("data" #>> $1) = $2) and (false)');
+    ).toBe(`((("data" #>> $1) = $2) and jsonb_typeof("data" #> $1) = 'string') and (false)`);
   });
 
   it('does not mutate across calls (fresh state each time)', () => {
@@ -121,7 +121,7 @@ describe('buildJsonbQuery', () => {
         filters: [{ field: 'x', dataType, operator, value: 1 as never }],
       });
     expect(bad('boolean' as never, 'gt' as never)).toThrow(/unsupported operator "gt" for type "boolean"/i);
-    expect(bad('string' as never, 'range' as never)).toThrow(/unsupported operator "range" for type "string"/i);
+    expect(bad('string' as never, 'haskey' as never)).toThrow(/unsupported operator "haskey" for type "string"/i);
     expect(bad('numeric' as never, 'startswith' as never)).toThrow(/unsupported operator "startswith" for type "numeric"/i);
   });
 
@@ -147,7 +147,7 @@ describe('buildJsonbQuery', () => {
     });
     // params run $1..$8 in order; each nested group is wrapped exactly once
     expect(r.where).toBe(
-      `(("data" #>> $1) = $2) and ((case when jsonb_typeof("data" #> $3) = 'number' then (("data" #>> $3)::numeric > $4) else false end) or ((("data" #>> $5) = $6) and (case when jsonb_typeof("data" #> $7) = 'boolean' then (("data" #>> $7)::boolean = $8) else false end)))`,
+      `((("data" #>> $1) = $2) and jsonb_typeof("data" #> $1) = 'string') and ((case when jsonb_typeof("data" #> $3) = 'number' then (("data" #>> $3)::numeric > $4) else false end) or (((("data" #>> $5) = $6) and jsonb_typeof("data" #> $5) = 'string') and (case when jsonb_typeof("data" #> $7) = 'boolean' then (("data" #>> $7)::boolean = $8) else false end)))`,
     );
     expect(r.values).toEqual([['a'], 'x', ['b'], 1, ['c'], 'y', ['d'], true]);
   });
@@ -164,7 +164,7 @@ describe('buildJsonbQuery', () => {
           filters: [{ field: 'profile', dataType: 'string', operator: 'eq', value: 'a' }],
         }),
       ).toEqual({
-        where: '(("data" #>> $1) = $2)',
+        where: `((("data" #>> $1) = $2) and jsonb_typeof("data" #> $1) = 'string')`,
         values: [['profile'], 'a'],
         from: [],
       });
@@ -196,7 +196,7 @@ describe('buildJsonbQuery — phase 2', () => {
       filters: [{ field: 'tags', dataType: 'array', elementType: 'string', operator: 'eq', value: 'a' }],
     };
     expect(buildJsonbQuery('data', filter)).toEqual({
-      where: `(exists (select 1 from jsonb_array_elements_text(${GUARD('"data"', '$1')}) as e1(v) where (e1.v = $2)))`,
+      where: `(exists (select 1 from jsonb_array_elements(${GUARD('"data"', '$1')}) as e1(v) where (((e1.v #>> '{}') = $2) and jsonb_typeof(e1.v) = 'string')))`,
       values: [['tags'], 'a'],
       from: [],
     });
@@ -216,7 +216,7 @@ describe('buildJsonbQuery — phase 2', () => {
       ],
     });
     expect(r.where).toBe(
-      `(exists (select 1 from jsonb_array_elements_text(${GUARD('"data"', '$1')}) as e1(v) where (e1.v = $2))) and ` +
+      `(exists (select 1 from jsonb_array_elements(${GUARD('"data"', '$1')}) as e1(v) where (((e1.v #>> '{}') = $2) and jsonb_typeof(e1.v) = 'string'))) and ` +
         `(exists (select 1 from jsonb_array_elements(${GUARD('"data"', '$3')}) as e2(v) where (case when jsonb_typeof(e2.v) = 'number' then ((e2.v #>> '{}')::numeric > $4) else false end)))`,
     );
     expect(r.values).toEqual([['tags'], 'a', ['nums'], 5]);
@@ -255,7 +255,7 @@ describe('buildJsonbQuery — phase 2', () => {
     expect(buildJsonbQuery('data', filter)).toEqual({
       where:
         `(exists (select 1 from jsonb_array_elements(${GUARD('"data"', '$1')}) as e1 ` +
-        `where ((e1.value #>> $2) = $3) and (case when jsonb_typeof(e1.value #> $4) = 'number' then ((e1.value #>> $4)::numeric > $5) else false end)))`,
+        `where (((e1.value #>> $2) = $3) and jsonb_typeof(e1.value #> $2) = 'string') and (case when jsonb_typeof(e1.value #> $4) = 'number' then ((e1.value #>> $4)::numeric > $5) else false end)))`,
       values: [['items'], ['sku'], 'x', ['qty'], 1],
       from: [],
     });
@@ -315,8 +315,8 @@ describe('buildJsonbQuery — phase 2', () => {
     expect(buildJsonbQuery('data', filter)).toEqual({
       where:
         `(exists (select 1 from jsonb_array_elements(${GUARD('"data"', '$1')}) as e1 ` +
-        'where ((e1.value #>> $2) = $3) and ' +
-        `(exists (select 1 from jsonb_array_elements(${GUARD('e1.value', '$4')}) as e2 where ((e2.value #>> $5) = $6)))))`,
+        `where (((e1.value #>> $2) = $3) and jsonb_typeof(e1.value #> $2) = 'string') and ` +
+        `(exists (select 1 from jsonb_array_elements(${GUARD('e1.value', '$4')}) as e2 where (((e2.value #>> $5) = $6) and jsonb_typeof(e2.value #> $5) = 'string')))))`,
       values: [['orders'], ['status'], 'open', ['lines'], ['sku'], 'x'],
       from: [],
     });
@@ -340,8 +340,8 @@ describe('buildJsonbQuery — phase 2', () => {
       { paramOffset: 1 },
     );
     expect(r.where).toBe(
-      '(("data" #>> $2) = $3) and (("data" #> $4) @> $5::jsonb) and ' +
-        `(exists (select 1 from jsonb_array_elements_text(${GUARD('"data"', '$6')}) as e1(v) where (e1.v = $7)))`,
+      `((("data" #>> $2) = $3) and jsonb_typeof("data" #> $2) = 'string') and (("data" #> $4) @> $5::jsonb) and ` +
+        `(exists (select 1 from jsonb_array_elements(${GUARD('"data"', '$6')}) as e1(v) where (((e1.v #>> '{}') = $7) and jsonb_typeof(e1.v) = 'string')))`,
     );
     expect(r.values).toEqual([['name'], 'bob', ['profile'], '{"vip":true}', ['tags'], 'a']);
   });
@@ -391,7 +391,7 @@ describe('buildJsonbQuery — phase 2', () => {
     // negated nested EXISTS.
     const legacy = buildJsonbQuery('data', filter).where;
     expect(legacy).toContain('as e1 where (not coalesce((exists');
-    expect(legacy).toContain('where (e2.v = $3)');
+    expect(legacy).toContain("where (((e2.v #>> '{}') = $3) and jsonb_typeof(e2.v) = 'string')");
     // jsonpath: native path predicate with the negated inner exists.
     const jp = buildJsonbQuery('data', filter, { dialect: 'jsonpath' });
     expect(jp.values[0]).toContain('(!exists (@."codes"[*] ? (@ == $v0)))');
@@ -449,7 +449,7 @@ describe('buildJsonbQuery — nor/not logical operators', () => {
         ],
       }),
     ).toEqual({
-      where: `(not coalesce(((("data" #>> $1) = $2) and (case when jsonb_typeof("data" #> $3) = 'number' then (("data" #>> $3)::numeric > $4) else false end)), false))`,
+      where: `(not coalesce((((("data" #>> $1) = $2) and jsonb_typeof("data" #> $1) = 'string') and (case when jsonb_typeof("data" #> $3) = 'number' then (("data" #>> $3)::numeric > $4) else false end)), false))`,
       values: [['name'], 'bob', ['age'], 18],
       from: [],
     });
@@ -464,7 +464,7 @@ describe('buildJsonbQuery — nor/not logical operators', () => {
           { field: 'age', dataType: 'numeric', operator: 'gt', value: 18 },
         ],
       }).where,
-    ).toBe(`(not coalesce(((("data" #>> $1) = $2) or (case when jsonb_typeof("data" #> $3) = 'number' then (("data" #>> $3)::numeric > $4) else false end)), false))`);
+    ).toBe(`(not coalesce((((("data" #>> $1) = $2) and jsonb_typeof("data" #> $1) = 'string') or (case when jsonb_typeof("data" #> $3) = 'number' then (("data" #>> $3)::numeric > $4) else false end)), false))`);
   });
 
   it('expresses array not-contains in both dialects', () => {
@@ -475,7 +475,7 @@ describe('buildJsonbQuery — nor/not logical operators', () => {
       ],
     };
     expect(buildJsonbQuery('data', filter)).toEqual({
-      where: `(not coalesce(((exists (select 1 from jsonb_array_elements_text(${GUARD2('"data"', '$1')}) as e1(v) where (e1.v = $2)))), false))`,
+      where: `(not coalesce(((exists (select 1 from jsonb_array_elements(${GUARD2('"data"', '$1')}) as e1(v) where (((e1.v #>> '{}') = $2) and jsonb_typeof(e1.v) = 'string')))), false))`,
       values: [['tags'], 'a'],
       from: [],
     });
@@ -498,7 +498,7 @@ describe('buildJsonbQuery — nor/not logical operators', () => {
           },
         ],
       }).where,
-    ).toBe(`(("data" #>> $1) = $2) and ((not coalesce(((case when jsonb_typeof("data" #> $3) = 'boolean' then (("data" #>> $3)::boolean = $4) else false end)), false)))`);
+    ).toBe(`((("data" #>> $1) = $2) and jsonb_typeof("data" #> $1) = 'string') and ((not coalesce(((case when jsonb_typeof("data" #> $3) = 'boolean' then (("data" #>> $3)::boolean = $4) else false end)), false)))`);
   });
 
   it('supports not groups inside elemmatch (legacy)', () => {
@@ -523,7 +523,7 @@ describe('buildJsonbQuery — nor/not logical operators', () => {
       }).where,
     ).toBe(
       `(exists (select 1 from jsonb_array_elements(${GUARD2('"data"', '$1')}) as e1 ` +
-        `where ((e1.value #>> $2) = $3) and ((not coalesce(((case when jsonb_typeof(e1.value #> $4) = 'number' then ((e1.value #>> $4)::numeric > $5) else false end)), false)))))`,
+        `where (((e1.value #>> $2) = $3) and jsonb_typeof(e1.value #> $2) = 'string') and ((not coalesce(((case when jsonb_typeof(e1.value #> $4) = 'number' then ((e1.value #>> $4)::numeric > $5) else false end)), false)))))`,
     );
   });
 
@@ -564,7 +564,7 @@ describe('buildJsonbQuery — key existence & case-insensitive end-to-end', () =
 
   it('haskey renders identical SQL in both dialects', () => {
     const filter = one({ field: 'profile', dataType: 'object', operator: 'haskey', value: 'vip' });
-    const expected = { where: '(("data" #> $1) ? $2)', values: [['profile'], 'vip'], from: [] };
+    const expected = { where: `(jsonb_typeof(("data" #> $1)) = 'object' and ("data" #> $1) ? $2)`, values: [['profile'], 'vip'], from: [] };
     expect(buildJsonbQuery('data', filter)).toEqual(expected);
     expect(buildJsonbQuery('data', filter, { dialect: 'jsonpath' })).toEqual(expected);
   });
@@ -572,7 +572,7 @@ describe('buildJsonbQuery — key existence & case-insensitive end-to-end', () =
   it('icontains renders per-dialect (lower() vs like_regex flag "i")', () => {
     const filter = one({ field: 'name', dataType: 'string', operator: 'icontains', value: 'Bob' });
     expect(buildJsonbQuery('data', filter)).toEqual({
-      where: '(position(lower($2) in lower(("data" #>> $1))) > 0)',
+      where: `((position(lower($2) in lower(("data" #>> $1))) > 0) and jsonb_typeof("data" #> $1) = 'string')`,
       values: [['name'], 'Bob'],
       from: [],
     });

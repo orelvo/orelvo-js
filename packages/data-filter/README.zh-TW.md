@@ -95,7 +95,7 @@ resolvePath(data, 'user.missing', { fallbackOnEmpty: false }); // null instead o
 
 | dataType | 規則 | 範例 |
 |----------|------|------|
-| `string` | 比對文字形式 | `{ n: 1 }` `eq "1"` → true,`neq "1"` → false |
+| `string` | 只比對存成字串的值。存成數字或布林的值一律不符合,也不拋錯。`gt` / `lt` / `range` 照字元編號排序 | `{ n: 1 }` `eq "1"` → false,`neq "1"` → true |
 | `numeric` | 只比對存成數字的值。文字、布林等其他型別一律不符合,也不拋錯 | `amount: "30"` 配 `lt 100` → false,配 `neq 100` → true |
 | `boolean` | 只比對存成 `true` / `false` 的值。`"true"`、`1`、`"yes"` 一律不符合,也不拋錯 | `ok: "true"` 配 `eq true` → false,配 `neq true` → true |
 | `date` | 用 `new Date(...)` 解析;解析不了的日期不會符合任何條件(行為不變) | |

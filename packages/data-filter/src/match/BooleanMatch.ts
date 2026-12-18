@@ -66,6 +66,10 @@ export class BooleanMatch {
         );
         return this.matchs.length === this.values.length;
     }
+    private terms() {
+        this.matchs = this.targets.filter((target) => this.values.includes(target));
+        return this.matchs.length > 0;
+    }
     private isnull() {
         return this.targets.length == 0;
     }

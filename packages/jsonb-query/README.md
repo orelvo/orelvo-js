@@ -268,10 +268,10 @@ is not a plain (optionally qualified) column reference is rejected.
 
 | dataType                          | operators                                                                  |
 | --------------------------------- | -------------------------------------------------------------------------- |
-| `string`                          | `eq` `neq` `isnull` `isnotnull` `exists` `contains` `startswith` `endswith` `terms` `icontains` `istartswith` `iendswith` `ieq` `ineq` |
+| `string`                          | `eq` `neq` `isnull` `isnotnull` `exists` `gt` `gte` `lt` `lte` `range` `contains` `startswith` `endswith` `terms` `icontains` `istartswith` `iendswith` `ieq` `ineq` |
 | `numeric`                         | `eq` `neq` `isnull` `isnotnull` `exists` `gt` `gte` `lt` `lte` `range` `terms`      |
 | `date`                            | `eq` `neq` `isnull` `isnotnull` `exists` `gt` `gte` `lt` `lte` `range` `terms`      |
-| `boolean`                         | `eq` `neq` `isnull` `isnotnull` `exists`                                            |
+| `boolean`                         | `eq` `neq` `isnull` `isnotnull` `exists` `terms`                                    |
 | `object`                          | `eq` `neq` `contains` `isnull` `isnotnull` `exists` `haskey` `hasanykey` `hasallkeys`               |
 | `array` + scalar `elementType`    | element ops (`neq` = value not present) + `containsall` + `isempty` `isnotempty` + `isnull` `isnotnull` `exists` |
 | `array` + `elementType: 'object'` | `elemmatch`                                                                |
@@ -297,7 +297,9 @@ cannot compare non-scalar values), and `@>` is GIN-indexable.
 `haskey` / `hasanykey` / `hasallkeys` test for the presence of object **keys**
 (jsonb `?` / `?|` / `?&`), regardless of the value at that key — distinct from
 `isnotnull`, which tests the value (a key present with a JSON `null` value is
-`haskey: true` but `isnotnull: false`). All three are GIN-indexable.
+`haskey: true` but `isnotnull: false`). They hold for **objects only**: an array
+holding `"vip"` or the bare string `"vip"` does not have the key `vip`, although
+the raw jsonb operators would say so.
 
 ```typescript
 { field: 'profile', dataType: 'object', operator: 'haskey', value: 'vip' }
@@ -352,9 +354,9 @@ value diverges between dialects — see the Semantics notes below.)
 // both: (("data" #> $1) @> $2::jsonb)
 ```
 
-Element operators: string → `eq contains startswith endswith terms`;
+Element operators: string → `eq gt gte lt lte range contains startswith endswith terms`;
 numeric → `eq gt gte lt lte range terms`; date → `eq gt gte lt lte range terms`;
-boolean → `eq`.
+boolean → `eq terms`.
 
 ### Arrays of objects (`elemmatch`)
 
@@ -430,6 +432,15 @@ same answers.
   number / boolean. Text such as `"30"` or `"true"` never matches a positive
   condition and never fails the query — the legacy dialect checks
   `jsonb_typeof` before casting. Store numbers as numbers.
+- `string` conditions compare only values stored as a JSON string: a stored
+  number `7` is not the text `"7"`. No cast is involved, so the legacy dialect
+  adds `and jsonb_typeof(…) = 'string'` and an index on the `#>>` expression
+  still applies.
+- Text orders by code point for `gt` / `gte` / `lt` / `lte` / `range`
+  (`COLLATE "C"` in the legacy dialect): `"B"` is before `"a"`, `"10"` is before
+  `"9"`. PostgreSQL, JavaScript and Go agree on this order whatever the
+  database locale is; a language-aware order would not be the same in all
+  three. Fixed-width codes and ISO dates sort correctly this way.
 - `exists` tells a missing key from a stored `null`; `isnull` is true for both.
 - The shared cases in `contract/missing-values.json` (shipped with the package)
   pin this for both dialects and for `@orelvo/data-filter`.

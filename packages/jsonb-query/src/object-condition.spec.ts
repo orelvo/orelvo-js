@@ -56,20 +56,20 @@ describe('renderObjectCondition', () => {
     expect(values[1]).toBe('{"name":"x\'; DROP TABLE t; --"}');
   });
 
-  it('haskey uses the jsonb ? operator', () => {
+  it('haskey uses the jsonb ? operator, on objects only', () => {
     expect(run({ field: 'profile', operator: 'haskey', value: 'vip' })).toEqual({
-      where: '(("data" #> $1) ? $2)',
+      where: `(jsonb_typeof(("data" #> $1)) = 'object' and ("data" #> $1) ? $2)`,
       values: [['profile'], 'vip'],
     });
   });
 
-  it('hasanykey / hasallkeys use ?| / ?& with a text[] param', () => {
+  it('hasanykey / hasallkeys use ?| / ?& with a text[] param, on objects only', () => {
     expect(run({ field: 'profile', operator: 'hasanykey', value: ['vip', 'premium'] })).toEqual({
-      where: '(("data" #> $1) ?| $2::text[])',
+      where: `(jsonb_typeof(("data" #> $1)) = 'object' and ("data" #> $1) ?| $2::text[])`,
       values: [['profile'], ['vip', 'premium']],
     });
     expect(run({ field: 'profile', operator: 'hasallkeys', value: ['vip', 'level'] })).toEqual({
-      where: '(("data" #> $1) ?& $2::text[])',
+      where: `(jsonb_typeof(("data" #> $1)) = 'object' and ("data" #> $1) ?& $2::text[])`,
       values: [['profile'], ['vip', 'level']],
     });
   });
