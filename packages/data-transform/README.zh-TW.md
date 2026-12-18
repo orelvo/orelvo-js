@@ -66,3 +66,50 @@ import { toDateString } from '@orelvo/data-transform';
 toDateString('2024-01-15');      // '2024-01-15T00:00:00.000Z'
 toDateString(1705276800000);     // '2024-01-15T00:00:00.000Z'
 ```
+
+`toDateString` 走的是 `new Date()`，它很寬鬆：沒帶時區的日期會照機器的時區解讀，
+`2026-02-30` 會變成 3 月 2 日。要儲存、要比較的值請用下面嚴格的函式。
+
+### `toDateText(text)` / `toDateTimeText(value)`
+
+日期與時間點的儲存寫法。不符合就丟錯。
+
+```typescript
+import { toDateText, toDateTimeText } from '@orelvo/data-transform';
+
+toDateText('2026-12-24');                          // '2026-12-24'（檢查後原樣回傳）
+toDateText('2026-02-30');                          // 丟錯：沒有這一天
+
+toDateTimeText('2026-12-24T08:00:00+08:00');       // '2026-12-24T00:00:00.000Z'
+toDateTimeText('2026-12-24T00:00:00.1239Z');       // '2026-12-24T00:00:00.123Z'（截掉，不進位）
+toDateTimeText(new Date());                        // 同樣是 24 字的 UTC 文字
+toDateTimeText('2026-12-24');                      // 丟錯：日期不是時間點
+toDateTimeText('2026-12-24T08:00:00');             // 丟錯：沒有時區
+```
+
+| 種類 | 存成 | 長度 |
+|---|---|---|
+| 日期 | `YYYY-MM-DD` | 10 |
+| 時間點 | `YYYY-MM-DDTHH:mm:ss.sssZ`，一律 UTC | 24 |
+
+長度固定、時區一律 UTC，所以不管哪種語言或資料庫，文字順序都等於時間順序。
+日期沒有時區：全程當文字處理，不要經過 `Date`。規則由套件內附的
+`contract/date-values.json`（62 個案例）釘住，其他語言的伺服器也跑同一份。
+
+### `dayRange(from, timeZone, to?)`
+
+把某個時區的一天換成兩個時間點，用來查存時間點的欄位。
+含 `start`、不含 `end`：查詢用 `gte start` 加 `lt end`。
+
+```typescript
+import { dayRange } from '@orelvo/data-transform';
+
+dayRange('2026-12-18', 'Asia/Taipei');
+// { start: '2026-12-17T16:00:00.000Z', end: '2026-12-18T16:00:00.000Z' }
+
+dayRange('2026-12-01', 'Asia/Taipei', '2026-12-31');   // 整個月
+```
+
+- 時區用 IANA 名稱。一天只有 23 或 25 小時的日子有處理。
+- 不要拿來查只存日期的欄位；那種欄位直接用日期文字比。
+- 時區規則來自執行環境（`Intl`），剛改過規則的時區在舊的執行環境可能算出不同結果。
