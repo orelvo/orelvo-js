@@ -1,5 +1,12 @@
 # @rfjs/form-builder-ui
 
+## 0.1.4
+
+### Patch Changes
+
+- @orelvo/form-builder@0.1.4
+  - @orelvo/table-builder-ui@0.1.4
+
 ## 0.1.3
 
 ### Patch Changes

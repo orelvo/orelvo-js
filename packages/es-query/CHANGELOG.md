@@ -1,5 +1,13 @@
 # @rfjs/es-query
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies [d4df849]
+- Updated dependencies [76600ef]
+  - @orelvo/data-transform@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes

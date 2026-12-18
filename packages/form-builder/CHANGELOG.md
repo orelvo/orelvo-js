@@ -1,5 +1,14 @@
 # @rfjs/form-builder
 
+## 0.1.4
+
+### Patch Changes
+
+- Updated dependencies [d4df849]
+- Updated dependencies [76600ef]
+  - @orelvo/data-filter@0.6.0
+  - @orelvo/data-transform@0.3.0
+
 ## 0.1.3
 
 ### Patch Changes

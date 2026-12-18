@@ -1,5 +1,18 @@
 # @rfjs/filter-builder
 
+## 0.2.3
+
+### Patch Changes
+
+- Updated dependencies [d4df849]
+- Updated dependencies [76600ef]
+  - @orelvo/jsonb-query@0.5.0
+  - @orelvo/data-filter@0.6.0
+  - @orelvo/data-transform@0.3.0
+  - @orelvo/pg-filter@0.2.2
+  - @orelvo/es-query@0.2.1
+  - @orelvo/mongo-query@0.2.1
+
 ## 0.2.2
 
 ### Patch Changes

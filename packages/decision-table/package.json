@@ -1,6 +1,6 @@
 {
   "name": "@orelvo/decision-table",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "DMN-style decision table over the @orelvo stack: rules are filter-builder condition trees, outputs are constants or data-expr \"=\" expressions, with first/collect hit policies",
   "main": "dist/index.js",

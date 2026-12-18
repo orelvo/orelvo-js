@@ -1,5 +1,26 @@
 # web
 
+## 0.1.6
+
+### Patch Changes
+
+- Updated dependencies [d4df849]
+- Updated dependencies [76600ef]
+  - @orelvo/jsonb-query@0.5.0
+  - @orelvo/data-filter@0.6.0
+  - @orelvo/data-transform@0.3.0
+  - @orelvo/filter-builder@0.2.3
+  - @orelvo/pg-filter@0.2.2
+  - @orelvo/flow-core@0.3.2
+  - @orelvo/form-builder@0.1.4
+  - @orelvo/es-query@0.2.1
+  - @orelvo/mongo-query@0.2.1
+  - @orelvo/decision-table@0.2.2
+  - @orelvo/filter-builder-ui@0.0.5
+  - @orelvo/table-builder-ui@0.1.4
+  - @orelvo/form-builder-ui@0.1.4
+  - @orelvo/es-client@0.1.3
+
 ## 0.1.5
 
 ### Patch Changes
