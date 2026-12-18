@@ -56,7 +56,7 @@ describe('shared cases: requires', () => {
     expect(dialectsFor(at('>=13'), 120022)).toEqual(['legacy']);
     expect(dialectsFor(at('>=13'), 130000)).toEqual(['legacy', 'jsonpath']);
     expect(dialectsFor(at('>=13'), 170002)).toEqual(['legacy', 'jsonpath']);
-    expect(dialectsFor(load('date-dirty-values.json').requires, 120022)).toEqual(['legacy']);
+    expect(dialectsFor(load('date-dirty-values.json').requires, 120022)).toEqual(['legacy', 'jsonpath']);
     expect(dialectsFor(load('missing-values.json').requires, 120022)).toEqual(['legacy', 'jsonpath']);
   });
   it('refuses a file whose requirement it cannot read, rather than guess', () => {

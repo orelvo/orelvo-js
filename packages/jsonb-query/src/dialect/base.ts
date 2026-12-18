@@ -404,7 +404,8 @@ export function assertCondition(node: JsonbCondition, isoText = false): void {
 /**
  * True when any node in this elemmatch predicate subtree cannot be expressed as
  * a SQL/JSON path predicate (it needs `@>` / `#>>` instead): an object
- * condition, or a scalar-array `containsall`. Recurses through nested groups and
+ * condition, a date condition (a guarded `::timestamptz` cast), or a
+ * scalar-array `containsall`. Recurses through nested groups and
  * nested elemmatch — an outer path predicate can only embed a nested elemmatch
  * when the nested predicate is itself path-expressible.
  */
@@ -423,7 +424,7 @@ function conditionNeedsSqlFallback(node: JsonbCondition): boolean {
     if (node.elementType === 'object') {
       return groupNeedsSqlFallback(node.filters);
     }
-    return node.operator === 'containsall' || node.operator === 'isempty' || node.operator === 'isnotempty';
+    return node.elementType === 'date' || node.operator === 'containsall' || node.operator === 'isempty' || node.operator === 'isnotempty';
   }
-  return false;
+  return node.dataType === 'date';
 }

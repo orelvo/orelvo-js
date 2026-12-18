@@ -55,17 +55,6 @@ describe('jsonpathDialect', () => {
     });
   });
 
-  it('date eq uses .datetime() on both sides', () => {
-    expect(run('d', 'date', 'eq', '2020-01-01').values[0]).toBe(
-      'strict $."d" ? (@.datetime() == $v.datetime())',
-    );
-  });
-
-  it('cuts a date value to six fraction digits, which is all .datetime() reads', () => {
-    expect(run('d', 'date', 'lte', '2026-01-15T08:00:00.123456789Z').values[1]).toEqual({ v: '2026-01-15T08:00:00.123456+00:00' });
-    expect(run('d', 'date', 'lte', '2026-01-15T08:00:00.123Z').values[1]).toEqual({ v: '2026-01-15T08:00:00.123+00:00' });
-  });
-
   it('comparisons', () => {
     expect(run('age', 'numeric', 'gt', 1).values[0]).toBe('strict $."age" ? (@ > $v)');
     expect(run('age', 'numeric', 'lte', 1).values[0]).toBe('strict $."age" ? (@ <= $v)');
@@ -163,15 +152,12 @@ describe('jsonpathDialect.renderArray', () => {
     });
   });
 
-  it('element range / terms / date / contains', () => {
+  it('element range / terms / contains', () => {
     expect(runArray({ field: 'nums', elementType: 'numeric', operator: 'range', value: [1, 9] }).values[0]).toBe(
       'strict $."nums"[*] ? (@ >= $lo && @ <= $hi)',
     );
     expect(runArray({ field: 'tags', elementType: 'string', operator: 'terms', value: ['a', 'b'] }).values[0]).toBe(
       'strict $."tags"[*] ? (@ == $v0 || @ == $v1)',
-    );
-    expect(runArray({ field: 'dates', elementType: 'date', operator: 'eq', value: '2020-01-01' }).values[0]).toBe(
-      'strict $."dates"[*] ? (@.datetime() == $v.datetime())',
     );
     // contains embeds an escaped regex literal and passes empty vars
     expect(runArray({ field: 'tags', elementType: 'string', operator: 'contains', value: 'a.b' })).toEqual({
@@ -240,20 +226,19 @@ describe('jsonpathDialect.renderElemMatch', () => {
     );
   });
 
-  it('supports dotted sub-fields, datetime, startswith and null checks', () => {
+  it('supports dotted sub-fields, startswith and null checks', () => {
     expect(
       runElem('items', {
         logic: 'and',
         filters: [
           { field: 'detail.x', dataType: 'numeric', operator: 'eq', value: 1 },
-          { field: 'd', dataType: 'date', operator: 'gte', value: '2020-01-01' },
           { field: 's', dataType: 'string', operator: 'startswith', value: 'x' },
           { field: 'n', dataType: 'string', operator: 'isnull' },
           { field: 'm', dataType: 'string', operator: 'isnotnull' },
         ],
       }).values[0],
     ).toBe(
-      'strict $."items"[*] ? (@."detail"."x" == $v0 && @."d".datetime() >= $v1.datetime() && @."s" starts with $v2 && ((@."n" != null) is unknown || !(@."n" != null)) && @."m" != null)',
+      'strict $."items"[*] ? (@."detail"."x" == $v0 && @."s" starts with $v1 && ((@."n" != null) is unknown || !(@."n" != null)) && @."m" != null)',
     );
   });
 
@@ -380,69 +365,57 @@ describe('jsonpathDialect.renderElemMatch — nor/not groups', () => {
   });
 });
 
-describe('jsonpathDialect — datetime normalization and _tz switch', () => {
-  it('date comparisons emit jsonb_path_exists_tz', () => {
-    expect(run('d', 'date', 'eq', '2020-01-01')).toEqual({
-      where: 'jsonb_path_exists_tz("data", $1::jsonpath, $2::jsonb, true)',
-      values: ['strict $."d" ? (@.datetime() == $v.datetime())', { v: '2020-01-01' }],
+describe('jsonpathDialect — date conditions', () => {
+  // `.datetime()` cannot read a stored `...Z` before PostgreSQL 17, so a date
+  // condition is the same guarded-cast SQL in both dialects.
+  const both = (filter: JsonbFilterGroup) => [
+    buildJsonbQuery('data', filter, { dialect: 'jsonpath' }),
+    buildJsonbQuery('data', filter, { dialect: 'legacy' }),
+  ];
+  const date = { field: 'd', dataType: 'date', operator: 'gte', value: '2026-12-18T16:00:00.000Z' } as const;
+
+  it('renders a scalar date condition as the legacy dialect does', () => {
+    const [jp, legacy] = both({ logic: 'and', filters: [date] });
+    expect(jp).toEqual(legacy);
+    expect(jp.where).toContain('::timestamptz');
+    expect(jp.values).toEqual([['d'], '2026-12-18T16:00:00.000Z']);
+  });
+
+  it('renders neq, range, terms and a Date value as the legacy dialect does', () => {
+    for (const [operator, value] of [
+      ['neq', '2026-01-15'],
+      ['range', ['2026-01-01', new Date('2026-02-01T00:00:00Z')]],
+      ['terms', ['2026-01-15', '2026-01-16T00:00:00+08:00']],
+    ] as const) {
+      const [jp, legacy] = both({ logic: 'and', filters: [{ field: 'd', dataType: 'date', operator, value } as never] });
+      expect(jp).toEqual(legacy);
+    }
+  });
+
+  it('renders an array of dates as the legacy dialect does', () => {
+    const [jp, legacy] = both({
+      logic: 'and',
+      filters: [{ field: 'ds', dataType: 'array', elementType: 'date', operator: 'eq', value: '2026-01-15' }],
     });
+    expect(jp).toEqual(legacy);
   });
 
-  it('non-date conditions keep jsonb_path_exists', () => {
-    expect(run('name', 'string', 'eq', 'bob').where).toBe(
-      'jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)',
-    );
-  });
-
-  it('normalizes a trailing Z (JS toISOString format) to +00:00', () => {
-    expect(run('d', 'date', 'eq', '2020-01-15T08:30:00Z').values[1]).toEqual({
-      v: '2020-01-15T08:30:00+00:00',
-    });
-  });
-
-  it('normalizes Date instances to an offset ISO string', () => {
-    expect(run('d', 'date', 'eq', new Date('2020-01-15T08:30:00Z')).values[1]).toEqual({
-      v: '2020-01-15T08:30:00.000+00:00',
-    });
-  });
-
-  it('normalizes range and terms date values', () => {
-    expect(
-      run('d', 'date', 'range', ['2020-01-01T00:00:00Z', '2021-01-01T00:00:00Z']).values[1],
-    ).toEqual({ lo: '2020-01-01T00:00:00+00:00', hi: '2021-01-01T00:00:00+00:00' });
-    expect(run('d', 'date', 'terms', ['2020-01-01T00:00:00Z']).values[1]).toEqual({
-      v0: '2020-01-01T00:00:00+00:00',
-    });
-  });
-
-  it('renderArray with date elements uses _tz and normalized values', () => {
-    const p = new ParamBuilder();
-    const where = jsonpathDialect.renderArray(
-      '"data"',
-      { field: 'dates', dataType: 'array', elementType: 'date', operator: 'gt', value: '2020-06-01T00:00:00Z' },
-      makeCtx(p),
-    );
-    expect(where).toBe('jsonb_path_exists_tz("data", $1::jsonpath, $2::jsonb, true)');
-    expect(p.values[1]).toEqual({ v: '2020-06-01T00:00:00+00:00' });
-  });
-
-  it('elemmatch containing a date sub-condition switches the whole path to _tz', () => {
-    const p = new ParamBuilder();
-    const where = jsonpathDialect.renderElemMatch(
-      '"data"',
-      {
-        field: 'items', dataType: 'array', elementType: 'object', operator: 'elemmatch',
-        filters: {
-          logic: 'and',
-          filters: [
-            { field: 'sku', dataType: 'string', operator: 'eq', value: 'y' },
-            { field: 'ship', dataType: 'date', operator: 'gt', value: '2020-12-31T00:00:00Z' },
-          ],
+  it('an elemmatch holding a date condition uses the SQL shell; the other conditions stay jsonpath', () => {
+    const [jp] = both({
+      logic: 'and',
+      filters: [
+        {
+          field: 'items',
+          dataType: 'array',
+          elementType: 'object',
+          operator: 'elemmatch',
+          filters: { logic: 'and', filters: [{ ...date, field: 'at' }, { field: 'sku', dataType: 'string', operator: 'eq', value: 'x' }] },
         },
-      },
-      makeCtx(p),
-    );
-    expect(where).toBe('jsonb_path_exists_tz("data", $1::jsonpath, $2::jsonb, true)');
-    expect(p.values[1]).toEqual({ v0: 'y', v1: '2020-12-31T00:00:00+00:00' });
+      ],
+    });
+    expect(jp.where).toContain('jsonb_array_elements(');
+    expect(jp.where).toContain('::timestamptz');
+    expect(jp.where).toContain('jsonb_path_exists(e1.value,');
+    expect(jp.where).not.toContain('_tz');
   });
 });

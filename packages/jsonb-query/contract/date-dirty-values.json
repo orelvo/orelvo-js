@@ -1,8 +1,8 @@
 {
-  "description": "Date conditions on values that are not dates. The rule: a date condition compares only a stored string shaped as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS[.fff](Z|±HH:MM); any other stored value does not match and does not fail the query. Shared by jsonb-query (both dialects) and data-filter. These are the answers of dateMode 'cast', which compares moments: a stored offset time or a time without milliseconds matches, and a plain date compares with a datetime. An engine that compares dates as fixed-width text (dateMode 'isoText', Funda) answers differently and does not run this file.",
+  "description": "Date conditions on values that are not dates. The rule: a date condition compares only a stored string shaped as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS[.fff](Z|±HH:MM); any other stored value does not match and does not fail the query. A stored datetime ending in Z (what Date#toISOString and toDateTimeText write) matches in every engine and on every PostgreSQL version. Shared by jsonb-query (both dialects) and data-filter. These are the answers of dateMode 'cast', which compares moments: a stored offset time or a time without milliseconds matches, and a plain date compares with a datetime. An engine that compares dates as fixed-width text (dateMode 'isoText', Funda) answers differently and does not run this file.",
   "requires": {
     "jsonb-query.jsonpath": {
-      "postgres": ">=13"
+      "postgres": ">=12"
     }
   },
   "docs": [
@@ -126,6 +126,31 @@
           }
         ]
       }
+    },
+    {
+      "id": 16,
+      "data": {
+        "d": "2026-12-18T16:00:00.000Z"
+      }
+    },
+    {
+      "id": 17,
+      "data": {
+        "ds": [
+          "2026-12-18T16:00:00.000Z",
+          "2026-12-18"
+        ]
+      }
+    },
+    {
+      "id": 18,
+      "data": {
+        "items": [
+          {
+            "at": "2026-12-18T16:00:00.000Z"
+          }
+        ]
+      }
     }
   ],
   "cases": [
@@ -184,7 +209,8 @@
         "ids": [
           1,
           2,
-          3
+          3,
+          16
         ]
       }
     },
@@ -235,7 +261,8 @@
       "expect": {
         "ids": [
           2,
-          3
+          3,
+          16
         ]
       }
     },
@@ -313,7 +340,10 @@
           12,
           13,
           14,
-          15
+          15,
+          16,
+          17,
+          18
         ]
       }
     },
@@ -343,7 +373,9 @@
           12,
           13,
           14,
-          15
+          15,
+          17,
+          18
         ]
       }
     },
@@ -366,7 +398,9 @@
           12,
           13,
           14,
-          15
+          15,
+          17,
+          18
         ]
       }
     },
@@ -392,7 +426,8 @@
           6,
           7,
           8,
-          9
+          9,
+          16
         ]
       }
     },
@@ -432,7 +467,8 @@
       },
       "expect": {
         "ids": [
-          12
+          12,
+          17
         ]
       }
     },
@@ -515,7 +551,10 @@
           11,
           13,
           14,
-          15
+          15,
+          16,
+          17,
+          18
         ]
       },
       "skip": {
@@ -548,7 +587,8 @@
       },
       "expect": {
         "ids": [
-          14
+          14,
+          18
         ]
       }
     },
@@ -578,17 +618,273 @@
       },
       "expect": {
         "ids": [
-          14
+          14,
+          18
         ],
         "by": {
           "data-filter": {
             "ids": [
               14,
-              15
+              15,
+              18
             ],
             "reason": "data-filter reads a stored number as milliseconds since 1970 (the 5 in doc 15)"
           }
         }
+      }
+    },
+    {
+      "name": "a stored datetime ending in Z: eq the same value",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "eq",
+            "value": "2026-12-18T16:00:00.000Z"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          16
+        ]
+      }
+    },
+    {
+      "name": "a stored datetime ending in Z: eq the same moment written with an offset",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "eq",
+            "value": "2026-12-19T00:00:00+08:00"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          16
+        ]
+      }
+    },
+    {
+      "name": "a stored datetime ending in Z: gte",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "gte",
+            "value": "2026-12-18T16:00:00Z"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          16
+        ]
+      }
+    },
+    {
+      "name": "a stored datetime ending in Z: gt the same value matches nothing",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "gt",
+            "value": "2026-12-18T16:00:00.000Z"
+          }
+        ]
+      },
+      "expect": {
+        "ids": []
+      }
+    },
+    {
+      "name": "a stored datetime ending in Z: range",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "range",
+            "value": [
+              "2026-12-18T00:00:00Z",
+              "2026-12-18T23:59:59.999Z"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          16
+        ]
+      }
+    },
+    {
+      "name": "a stored datetime ending in Z: terms",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "terms",
+            "value": [
+              "2026-12-18T16:00:00.000Z",
+              "2026-03-01T00:00:00.500+08:00"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          3,
+          16
+        ]
+      }
+    },
+    {
+      "name": "a stored datetime ending in Z: neq does not return it",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "neq",
+            "value": "2026-12-18T16:00:00.000Z"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          17,
+          18
+        ]
+      }
+    },
+    {
+      "name": "a stored datetime ending in Z: array element eq",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "ds",
+            "dataType": "array",
+            "elementType": "date",
+            "operator": "eq",
+            "value": "2026-12-18T16:00:00.000Z"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          17
+        ]
+      }
+    },
+    {
+      "name": "a stored datetime ending in Z: array element gte",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "ds",
+            "dataType": "array",
+            "elementType": "date",
+            "operator": "gte",
+            "value": "2026-12-18T16:00:00.000Z"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          17
+        ]
+      }
+    },
+    {
+      "name": "a stored datetime ending in Z: elemmatch eq",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "items",
+            "dataType": "array",
+            "elementType": "object",
+            "operator": "elemmatch",
+            "filters": {
+              "logic": "and",
+              "filters": [
+                {
+                  "field": "at",
+                  "dataType": "date",
+                  "operator": "eq",
+                  "value": "2026-12-18T16:00:00.000Z"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          18
+        ]
+      }
+    },
+    {
+      "name": "a stored datetime ending in Z: elemmatch gte",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "items",
+            "dataType": "array",
+            "elementType": "object",
+            "operator": "elemmatch",
+            "filters": {
+              "logic": "and",
+              "filters": [
+                {
+                  "field": "at",
+                  "dataType": "date",
+                  "operator": "gte",
+                  "value": "2026-12-18T16:00:00Z"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          18
+        ]
       }
     }
   ]

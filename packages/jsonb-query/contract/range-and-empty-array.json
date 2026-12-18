@@ -2,7 +2,7 @@
   "description": "range takes its two bounds in the order given, like SQL BETWEEN: a reversed pair matches nothing. A stored empty array is a value, not null. Shared by jsonb-query (both dialects) and data-filter.",
   "requires": {
     "jsonb-query.jsonpath": {
-      "postgres": ">=13"
+      "postgres": ">=12"
     }
   },
   "docs": [

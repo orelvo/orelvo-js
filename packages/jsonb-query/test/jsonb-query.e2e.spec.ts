@@ -11,9 +11,8 @@
  *     pnpm -F @orelvo/jsonb-query vitest:e2e:run
  *
  * Version gates: legacy dialect runs on every version; jsonpath needs PG 12+
- * (PostgreSQL 11.16 — the production target — runs the legacy suite only);
- * jsonpath date comparisons (.datetime()) need PG 13+; PG 17+ .datetime()
- * also parses a trailing 'Z', which PG 13-16 reject.
+ * (PostgreSQL 11.16 — the production target — runs the legacy suite only).
+ * Date conditions are the same guarded-cast SQL in both dialects.
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { Client } from 'pg';
@@ -69,7 +68,7 @@ const SEED: Array<[number, unknown]> = [
   [6, { name: 'axb' }],
   // Date-only format (vs the full ISO timestamps above).
   [7, { joined: '2021-03-20' }],
-  // PG-friendly offset format (jsonpath .datetime() rejects the 'Z' suffix before PG 17).
+  // The same instant as id 1, written with an offset instead of 'Z'.
   [8, { joined: '2020-01-15T08:30:00+00:00' }],
 ];
 
@@ -102,16 +101,6 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
       ): Promise<void> {
         for (const dialect of dialects()) {
           expect(await ids(filter, { dialect }), dialect).toEqual(expected);
-        }
-      }
-
-      /** Assert per-dialect row sets where the dialects intentionally diverge. */
-      async function expectPerDialect(
-        filter: JsonbFilterGroup,
-        expected: Partial<Record<JsonbDialect, number[]>>,
-      ): Promise<void> {
-        for (const dialect of dialects()) {
-          expect(await ids(filter, { dialect }), dialect).toEqual(expected[dialect]);
         }
       }
 
@@ -183,27 +172,24 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
           await expectIds(one({ field: 'age', dataType: 'numeric', operator: 'isnotnull' }), [1, 2]);
         });
 
-        it('date eq — stored "Z" suffix is invisible to jsonpath .datetime() before PG 17', async () => {
+        it('date eq — a stored "Z" suffix matches in both dialects, on every version', async () => {
           // ids 1 and 8 store the same instant: id 1 as '...Z' (JS
-          // toISOString style), id 8 as '...+00:00'. The query value's 'Z' is
-          // normalized by the builder, but on PG 13-16 stored 'Z' strings fail
-          // .datetime() parsing and lax mode swallows the error -> jsonpath
-          // only sees id 8. PG 17+ parses 'Z', so both dialects agree.
-          await expectPerDialect(
+          // toISOString style), id 8 as '...+00:00'.
+          await expectIds(
             one({ field: 'joined', dataType: 'date', operator: 'eq', value: '2020-01-15T08:30:00Z' }),
-            { legacy: [1, 8], jsonpath: version >= 170000 ? [1, 8] : [8] },
+            [1, 8],
+          );
+          await expectIds(
+            one({ field: 'joined', dataType: 'date', operator: 'neq', value: '2020-01-15T08:30:00Z' }),
+            [2, 3, 4, 5, 6, 7],
           );
         });
 
         it('date gt — mixed stored formats (timestamp vs date-only)', async () => {
-          // id 2 stores '...Z'; id 7 stores a date-only string.
-          // legacy ::timestamptz casts both -> [2, 7].
-          // jsonpath: jsonb_path_exists_tz lets the date-only value (7)
-          // compare against the timestamptz query value, but before PG 17
-          // id 2's stored 'Z' suffix fails .datetime() parsing -> [7] only.
-          await expectPerDialect(
+          // id 2 stores '...Z'; id 7 stores a date-only string. Both are cast.
+          await expectIds(
             one({ field: 'joined', dataType: 'date', operator: 'gt', value: '2020-06-01T00:00:00Z' }),
-            { legacy: [2, 7], jsonpath: version >= 170000 ? [2, 7] : [7] },
+            [2, 7],
           );
         });
 
@@ -480,7 +466,6 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
             ],
           };
           for (const dialect of dialects()) {
-            if (dialect === 'jsonpath' && version < 130000) continue;
             expect(await ids(filter, { dialect }), dialect).toEqual([1]);
           }
         });
@@ -762,23 +747,24 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
         expect(await sorted('desc', 'first')).toEqual([9, 10, 11, 12, 5, 6, 7, 1, 8, 2, 3, 4, 13]);
       });
 
-      it('a date sort follows the legacy rule even after a jsonpath WHERE (README: Sorting)', async () => {
-        if (version < 130000) return; // jsonpath .datetime() needs PG 13
+      it('a date filter and a date sort read the same values as dates, in both dialects (README: Sorting)', async () => {
         await client.query('create temp table if not exists jp_sort_t (id int primary key, data jsonb)');
         await client.query('truncate jp_sort_t');
         const stored = ['2026-01-15 08:00:00+00:00', '2026-01-15T08:00:00', ['2026-01-15'], '2026-01-15'];
         for (const [i, d] of stored.entries()) {
           await client.query('insert into jp_sort_t values ($1, $2::jsonb)', [i + 1, JSON.stringify({ d })]);
         }
-        const { where, values } = buildJsonbQuery(
-          'data',
-          { logic: 'and', filters: [{ field: 'd', dataType: 'date', operator: 'gte', value: '2026-01-01' }] },
-          { dialect: 'jsonpath' },
-        );
-        const ob = buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date', nulls: 'first' }], { paramOffset: values.length });
-        const res = await client.query(`select id from jp_sort_t where ${where} order by ${ob.orderBy}, id`, [...values, ...ob.values]);
-        // Three match under jsonpath (the array does not); only the last is a date to the sort.
-        expect(res.rows.map((r: { id: number }) => r.id)).toEqual([1, 2, 4]);
+        for (const dialect of dialects()) {
+          const { where, values } = buildJsonbQuery(
+            'data',
+            { logic: 'and', filters: [{ field: 'd', dataType: 'date', operator: 'gte', value: '2026-01-01' }] },
+            { dialect },
+          );
+          const ob = buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date', nulls: 'first' }], { paramOffset: values.length });
+          const res = await client.query(`select id from jp_sort_t where ${where} order by ${ob.orderBy}, id`, [...values, ...ob.values]);
+          // A space for T, a time without an offset and an array are not dates to the filter or to the sort.
+          expect(res.rows.map((r: { id: number }) => r.id), dialect).toEqual([4]);
+        }
         const alone = buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date' }]);
         const key = alone.orderBy.replace(/ asc$/, '');
         const nulls = await client.query(`select id from jp_sort_t where (${key}) is null order by id`, alone.values);
