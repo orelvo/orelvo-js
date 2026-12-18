@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-shot local E2E for @orelvo/jsonb-query: ensure the PG 11.16, 16 and 17 docker
+# One-shot local E2E for @orelvo/jsonb-query: ensure the PG 11.16, 16, 17 and 18.7 docker
 # containers exist, wait for readiness, then run the vitest e2e suite.
 #
 # Usage:
@@ -15,9 +15,11 @@ PG11_PORT=54411
 PG16_PORT=54416
 PG17_NAME=jsonb-e2e-pg17
 PG17_PORT=54417
+PG18_NAME=jsonb-e2e-pg18
+PG18_PORT=54418
 
 if [[ "${1:-}" == "--down" ]]; then
-  docker rm -f "$PG11_NAME" "$PG16_NAME" "$PG17_NAME" >/dev/null 2>&1 || true
+  docker rm -f "$PG11_NAME" "$PG16_NAME" "$PG17_NAME" "$PG18_NAME" >/dev/null 2>&1 || true
   echo "e2e containers removed"
   exit 0
 fi
@@ -33,8 +35,9 @@ ensure() { # name image port
 ensure "$PG11_NAME" postgres:11.16 "$PG11_PORT"
 ensure "$PG16_NAME" postgres:16-alpine "$PG16_PORT"
 ensure "$PG17_NAME" postgres:17-alpine "$PG17_PORT"
+ensure "$PG18_NAME" postgres:18.7-alpine "$PG18_PORT"
 
-for name in "$PG11_NAME" "$PG16_NAME" "$PG17_NAME"; do
+for name in "$PG11_NAME" "$PG16_NAME" "$PG17_NAME" "$PG18_NAME"; do
   ready=0
   for _ in $(seq 1 30); do
     if docker exec "$name" pg_isready -U postgres >/dev/null 2>&1; then
@@ -49,5 +52,5 @@ for name in "$PG11_NAME" "$PG16_NAME" "$PG17_NAME"; do
   fi
 done
 
-export PG_E2E_URLS="postgres://postgres:e2e@localhost:${PG11_PORT}/postgres,postgres://postgres:e2e@localhost:${PG16_PORT}/postgres,postgres://postgres:e2e@localhost:${PG17_PORT}/postgres"
+export PG_E2E_URLS="postgres://postgres:e2e@localhost:${PG11_PORT}/postgres,postgres://postgres:e2e@localhost:${PG16_PORT}/postgres,postgres://postgres:e2e@localhost:${PG17_PORT}/postgres,postgres://postgres:e2e@localhost:${PG18_PORT}/postgres"
 pnpm run vitest:e2e:run "$@"

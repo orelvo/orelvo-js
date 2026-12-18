@@ -62,7 +62,7 @@ The three engines (jsonb-query `legacy`, jsonb-query `jsonpath`, data-filter) no
 - New shared cases, run by both dialects on real PostgreSQL and by data-filter: `contract/shape-mismatch.json`, `array-shape-mismatch.json`, `field-paths.json`, and `date-text-dirty-values.json` (the `isoText` rule). `date-dirty-values.json` gains rows stored as `…Z`.
 - A case file may state the build options it runs with (`"options": { "dateMode": "isoText" }`).
 
-Tested on PostgreSQL 11.16 (legacy dialect), 16 and 17 (both dialects). PostgreSQL 12 to 15 were not run; the statements about 12 above rest on the PostgreSQL documentation.
+Tested on PostgreSQL 11.16 (legacy dialect), 16, 17 and 18.7 (both dialects). PostgreSQL 12 to 15 were not run; the statements about 12 above rest on the PostgreSQL documentation.
 
 `@orelvo/data-transform`: `toDateTimeText` now takes the same datetime form a `date` condition takes, so a value it accepts is a value a query accepts. Two inputs it used to convert are refused: a time zone offset beyond ±15:59 (PostgreSQL reads none wider; no real zone is beyond ±14:00) and more than nine fraction digits. `contract/date-values.json` has the cases (66).
 

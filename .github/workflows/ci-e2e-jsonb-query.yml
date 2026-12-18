@@ -1,7 +1,7 @@
 name: CI E2E jsonb-query
 
 # Runs the @orelvo/jsonb-query E2E suite against real PostgreSQL service
-# containers: 11.16 (legacy dialect only, jsonpath auto-skips), 16 and 17
+# containers: 11.16 (legacy dialect only, jsonpath auto-skips), 16, 17 and 18.7
 # (both dialects). Version gating happens inside the spec
 # via server_version_num.
 #
@@ -66,6 +66,18 @@ jobs:
           --health-timeout 5s
           --health-retries 12
 
+      pg18:
+        image: postgres:18.7-alpine
+        env:
+          POSTGRES_PASSWORD: e2e
+        ports:
+          - 54318:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -85,7 +97,7 @@ jobs:
       - name: Run unit tests
         run: pnpm -F @orelvo/jsonb-query vitest:run
 
-      - name: Run E2E (PG 11.16 + 16 + 17)
+      - name: Run E2E (PG 11.16 + 16 + 17 + 18.7)
         env:
-          PG_E2E_URLS: postgres://postgres:e2e@localhost:54311/postgres,postgres://postgres:e2e@localhost:54316/postgres,postgres://postgres:e2e@localhost:54317/postgres
+          PG_E2E_URLS: postgres://postgres:e2e@localhost:54311/postgres,postgres://postgres:e2e@localhost:54316/postgres,postgres://postgres:e2e@localhost:54317/postgres,postgres://postgres:e2e@localhost:54318/postgres
         run: pnpm -F @orelvo/jsonb-query vitest:e2e:run
