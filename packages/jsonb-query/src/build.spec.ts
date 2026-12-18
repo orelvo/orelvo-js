@@ -68,8 +68,8 @@ describe('buildJsonbQuery', () => {
       filters: [{ field: 'name', dataType: 'string', operator: 'eq', value: 'bob' }],
     };
     expect(buildJsonbQuery('data', filter, { dialect: 'jsonpath' })).toEqual({
-      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb)',
-      values: ['$."name" ? (@ == $v)', { v: 'bob' }],
+      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)',
+      values: ['strict $."name" ? (@ == $v)', { v: 'bob' }],
       from: [],
     });
   });
@@ -202,7 +202,7 @@ describe('buildJsonbQuery — phase 2', () => {
       from: [],
     });
     expect(buildJsonbQuery('data', filter, { dialect: 'jsonpath' })).toEqual({
-      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb)',
+      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)',
       values: ['$."tags"[*] ? (@ == $v)', { v: 'a' }],
       from: [],
     });
@@ -285,7 +285,7 @@ describe('buildJsonbQuery — phase 2', () => {
       ],
     };
     expect(buildJsonbQuery('data', filter, { dialect: 'jsonpath' })).toEqual({
-      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb)',
+      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)',
       values: [
         '$."items"[*] ? (@."sku" == $v0 && (@."qty" > $v1 || @."flag" == $v2))',
         { v0: 'x', v1: 10, v2: true },
@@ -481,7 +481,7 @@ describe('buildJsonbQuery — nor/not logical operators', () => {
       from: [],
     });
     expect(buildJsonbQuery('data', filter, { dialect: 'jsonpath' })).toEqual({
-      where: '(not coalesce((jsonb_path_exists("data", $1::jsonpath, $2::jsonb)), false))',
+      where: '(not coalesce((jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)), false))',
       values: ['$."tags"[*] ? (@ == $v)', { v: 'a' }],
       from: [],
     });
@@ -541,7 +541,7 @@ describe('buildJsonbQuery — array element neq', () => {
     expect(
       buildJsonbQuery('data', one({ field: 'tags', dataType: 'array', elementType: 'string', operator: 'neq', value: 'a' }), { dialect: 'jsonpath' }),
     ).toEqual({
-      where: '(not coalesce(jsonb_path_exists("data", $1::jsonpath, $2::jsonb), false))',
+      where: '(not coalesce(jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true), false))',
       values: ['$."tags"[*] ? (@ == $v)', { v: 'a' }],
       from: [],
     });
@@ -578,8 +578,8 @@ describe('buildJsonbQuery — key existence & case-insensitive end-to-end', () =
       from: [],
     });
     expect(buildJsonbQuery('data', filter, { dialect: 'jsonpath' })).toEqual({
-      where: 'jsonb_path_exists("data", $1::jsonpath)',
-      values: ['$."name" ? (@ like_regex "Bob" flag "i")'],
+      where: `jsonb_path_exists("data", $1::jsonpath, '{}', true)`,
+      values: ['strict $."name" ? (@ like_regex "Bob" flag "i")'],
       from: [],
     });
   });

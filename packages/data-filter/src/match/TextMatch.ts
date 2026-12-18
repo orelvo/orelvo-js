@@ -37,7 +37,8 @@ export class TextMatch {
         // A stored 7 is a number, not text: it never matches, and never throws.
         // isnull / isnotnull look at whatever is stored.
         const nullCheck = operator === 'isnull' || operator === 'isnotnull';
-        const targets = (Array.isArray(target) ? target : [target]) as unknown[];
+        // A stored array is not a string: it is never spread into its elements.
+    const targets: unknown[] = [target];
         this.targets = (nullCheck ? targets : targets.filter((i) => typeof i === 'string')) as string[];
         this.missing = target === null || target === undefined;
         if (this.missing) {

@@ -780,8 +780,8 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
         );
         const ob = buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date', nulls: 'first' }], { paramOffset: values.length });
         const res = await client.query(`select id from jp_sort_t where ${where} order by ${ob.orderBy}, id`, [...values, ...ob.values]);
-        // All four match under jsonpath; only the last is a date to the sort.
-        expect(res.rows.map((r: { id: number }) => r.id)).toEqual([1, 2, 3, 4]);
+        // Three match under jsonpath (the array does not); only the last is a date to the sort.
+        expect(res.rows.map((r: { id: number }) => r.id)).toEqual([1, 2, 4]);
         const alone = buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date' }]);
         const key = alone.orderBy.replace(/ asc$/, '');
         const nulls = await client.query(`select id from jp_sort_t where (${key}) is null order by id`, alone.values);

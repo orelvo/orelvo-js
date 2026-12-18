@@ -20,14 +20,14 @@ describe('arrayQuery', () => {
 
     describe('NumericMatch', () => {
         describe('range', () => {
-            it('numberArray 1 match: true', () => {
+            it('a stored array is not a scalar (numberArray 1 match): false', () => {
                 const query = new NumericMatch(
                     'a1.numberArray',
                     'range',
                     [60, 120],
                     testData1,
                 );
-                expect(query.isMatch).toEqual(true);
+                expect(query.isMatch).toEqual(false);
             });
 
             it('numberArray all unmatch: false', () => {
@@ -40,14 +40,14 @@ describe('arrayQuery', () => {
                 expect(query.isMatch).toEqual(false);
             });
 
-            it('numberArray all match: true', () => {
+            it('a stored array is not a scalar (numberArray all match): false', () => {
                 const query = new NumericMatch(
                     'a1.numberArray',
                     'range',
                     [50, 1000],
                     testData1,
                 );
-                expect(query.isMatch).toEqual(true);
+                expect(query.isMatch).toEqual(false);
             });
 
             it('number: true', () => {
@@ -92,34 +92,34 @@ describe('arrayQuery', () => {
                 expect(query.isMatch).toEqual(false);
             });
 
-            it('numberArray 2 items - 1true 1false: true', () => {
+            it('a stored array is not a scalar (numberArray 2 items - 1true 1false): false', () => {
                 const query = new NumericMatch(
                     'a1.numberArray',
                     'lt',
                     [1500, 10],
                     testData1,
                 );
-                expect(query.isMatch).toEqual(true);
+                expect(query.isMatch).toEqual(false);
             });
 
-            it('numberArray 2 items - 2true: true', () => {
+            it('a stored array is not a scalar (numberArray 2 items - 2true): false', () => {
                 const query = new NumericMatch(
                     'a1.numberArray',
                     'lt',
                     [500, 120],
                     testData1,
                 );
-                expect(query.isMatch).toEqual(true);
+                expect(query.isMatch).toEqual(false);
             });
 
-            it('numberArray 1match: true', () => {
+            it('a stored array is not a scalar (numberArray 1match): false', () => {
                 const query = new NumericMatch(
                     'a1.numberArray',
                     'lt',
                     500,
                     testData1,
                 );
-                expect(query.isMatch).toEqual(true);
+                expect(query.isMatch).toEqual(false);
             });
 
             it('numberArray all unmatch: false', () => {
@@ -132,14 +132,14 @@ describe('arrayQuery', () => {
                 expect(query.isMatch).toEqual(false);
             });
 
-            it('numberArray all match: true', () => {
+            it('a stored array is not a scalar (numberArray all match): false', () => {
                 const query = new NumericMatch(
                     'a1.numberArray',
                     'lt',
                     5000,
                     testData1,
                 );
-                expect(query.isMatch).toEqual(true);
+                expect(query.isMatch).toEqual(false);
             });
 
             it('number 2 items - 2true: true', () => {
@@ -204,34 +204,34 @@ describe('arrayQuery', () => {
                 expect(query.isMatch).toEqual(false);
             });
 
-            it('numberArray 2 items - 1true 1false: true', () => {
+            it('a stored array is not a scalar (numberArray 2 items - 1true 1false): false', () => {
                 const query = new NumericMatch(
                     'a1.numberArray',
                     'gt',
                     [1500, 100],
                     testData1,
                 );
-                expect(query.isMatch).toEqual(true);
+                expect(query.isMatch).toEqual(false);
             });
 
-            it('numberArray 2 items - 2true: true', () => {
+            it('a stored array is not a scalar (numberArray 2 items - 2true): false', () => {
                 const query = new NumericMatch(
                     'a1.numberArray',
                     'gt',
                     [500, 100],
                     testData1,
                 );
-                expect(query.isMatch).toEqual(true);
+                expect(query.isMatch).toEqual(false);
             });
 
-            it('numberArray 1match: true', () => {
+            it('a stored array is not a scalar (numberArray 1match): false', () => {
                 const query = new NumericMatch(
                     'a1.numberArray',
                     'gt',
                     500,
                     testData1,
                 );
-                expect(query.isMatch).toEqual(true);
+                expect(query.isMatch).toEqual(false);
             });
 
             it('numberArray all unmatch: false', () => {
@@ -244,14 +244,14 @@ describe('arrayQuery', () => {
                 expect(query.isMatch).toEqual(false);
             });
 
-            it('numberArray all match: true', () => {
+            it('a stored array is not a scalar (numberArray all match): false', () => {
                 const query = new NumericMatch(
                     'a1.numberArray',
                     'gt',
                     50,
                     testData1,
                 );
-                expect(query.isMatch).toEqual(true);
+                expect(query.isMatch).toEqual(false);
             });
 
             it('number 2 items - 2true: true', () => {
@@ -410,8 +410,8 @@ describe('arrayQuery', () => {
         it('scalar: no match when the value equals', () => {
             expect(new NumericMatch('n', 'neq', 3, { n: 3 }).isMatch).toBe(false);
         });
-        it('array: no match when the value is present', () => {
-            expect(new NumericMatch('a', 'neq', 2, { a: [1, 2, 3] }).isMatch).toBe(false);
+        it('a stored array is not a scalar (array): true', () => {
+            expect(new NumericMatch('a', 'neq', 2, { a: [1, 2, 3] }).isMatch).toBe(true);
         });
         it('array: matches when the value is absent', () => {
             expect(new NumericMatch('a', 'neq', 9, { a: [1, 2, 3] }).isMatch).toBe(true);

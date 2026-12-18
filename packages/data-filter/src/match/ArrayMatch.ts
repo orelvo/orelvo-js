@@ -32,19 +32,23 @@ function scalarElementMatch(
   value: unknown,
   elements: unknown[],
 ): { isMatch: boolean } {
-  const data = { __el__: elements } as unknown as ObjectData;
-  switch (elementType) {
-    case 'string':
-      return new TextMatch('__el__', operator as never, value as never, data);
-    case 'numeric':
-      return new NumericMatch('__el__', operator as never, value as never, data);
-    case 'date':
-      return new DateMatch('__el__', operator as never, value as never, data);
-    case 'boolean':
-      return new BooleanMatch('__el__', operator as never, value as never, data);
-    default:
-      return { isMatch: false };
-  }
+  // One matcher per element: an element that is itself an array is not a scalar.
+  const one = (el: unknown): { isMatch: boolean } => {
+    const data = { __el__: el } as unknown as ObjectData;
+    switch (elementType) {
+      case 'string':
+        return new TextMatch('__el__', operator as never, value as never, data);
+      case 'numeric':
+        return new NumericMatch('__el__', operator as never, value as never, data);
+      case 'date':
+        return new DateMatch('__el__', operator as never, value as never, data);
+      case 'boolean':
+        return new BooleanMatch('__el__', operator as never, value as never, data);
+      default:
+        return { isMatch: false };
+    }
+  };
+  return { isMatch: elements.some((el) => one(el).isMatch) };
 }
 
 export class ArrayMatch {

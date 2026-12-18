@@ -26,9 +26,9 @@ export class DateMatch {
       this.toTimestamp(i),
     );
 
-    const targets = ([] as unknown[])
-      .concat(target as never)
-      .map((i) => this.toTimestamp(i as string | number | boolean | Date));
+    // A stored array is not a date: it is never spread into its elements (and
+    // `new Date(['2026-01-15'])` would read it as one).
+    const targets = Array.isArray(target) ? [] : [this.toTimestamp(target as string | number | boolean | Date)];
     this.targets = targets;
 
     this.missing = target === null || target === undefined;

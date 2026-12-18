@@ -104,10 +104,12 @@ engines do, so the in-memory engine agrees with them:
 | `boolean` | Only a stored `true` / `false` is compared. `"true"`, `1`, `"yes"` never match and never throw | `ok: "true"` with `eq true` → false, `neq true` → true |
 | `date` | Parsed with `new Date(...)`; an unparseable date matches nothing (unchanged) | |
 
-- On a scalar field, `neq` is always the opposite of `eq`. When the field holds
-  an array (e.g. `tags: ["a", "b"]` under `dataType: 'string'`) they are not
-  opposites, by design: `eq` means every element equals the value, `neq` means
-  the value is absent. So `["a", "b"]` against `"a"` is false for both.
+- `neq` is always the opposite of `eq`.
+- A stored array or object is not a string, a number, a boolean or a date. A
+  scalar condition never looks inside it: `tags: ["a", "b"]` under
+  `dataType: 'string'` is false for `eq "a"`, `contains "a"`, `terms` and every
+  other operator, and true for `neq "a"`. To test the elements, use
+  `dataType: 'array'`.
 - Store numbers as numbers. `"30"` in a numeric field is silently left out of
   `gt` / `lt` / `eq` results, so convert on write (see `@orelvo/data-transform`).
 - The filter value itself is still converted: `value: "100"` on a numeric

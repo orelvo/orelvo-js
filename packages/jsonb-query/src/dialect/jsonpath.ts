@@ -189,7 +189,7 @@ function scalarPredicate(
   }
 }
 
-/** Emit jsonb_path_exists(_tz); omits the vars argument when no variables were used. */
+/** Emit jsonb_path_exists(_tz) with `silent` on. */
 function pathExists(
   column: string,
   path: string,
@@ -199,13 +199,13 @@ function pathExists(
 ): string {
   const fn = tz ? 'jsonb_path_exists_tz' : 'jsonb_path_exists';
   const pParam = params.add(path);
-  if (Object.keys(vars).length === 0) {
-    return `${fn}(${column}, ${pParam}::jsonpath)`;
-  }
   // Drivers serialize the object with JSON.stringify, which refuses a bigint.
   // Write the JSON here instead, digits as they are, so no precision is lost.
   const hasBigInt = Object.values(vars).some((v) => typeof v === 'bigint');
-  return `${fn}(${column}, ${pParam}::jsonpath, ${params.add(hasBigInt ? jsonbText(vars, 'INVALID_SCALAR_VALUE') : vars)}::jsonb)`;
+  const vParam =
+    Object.keys(vars).length === 0 ? `'{}'` : `${params.add(hasBigInt ? jsonbText(vars, 'INVALID_SCALAR_VALUE') : vars)}::jsonb`;
+  // silent: a strict path raises on a missing key or a value of another shape; that is "no match" (NULL), not an error.
+  return `${fn}(${column}, ${pParam}::jsonpath, ${vParam}, true)`;
 }
 
 /** Sequential naming (v0, v1, …) for predicates that merge many conditions. */
@@ -311,7 +311,8 @@ export const jsonpathDialect: JsonbQueryDialect = {
     const positive = operator === 'neq' ? 'eq' : operator === 'ineq' ? 'ieq' : operator;
     const sink = namedSink();
     const { pred } = scalarPredicate('@', dataType, positive, value, sink);
-    const exists = pathExists(column, `${memberAccessor('$', field)} ? (${pred})`, sink.vars, params, sink.tz);
+    // strict: lax mode would unwrap a stored array and compare its elements.
+    const exists = pathExists(column, `strict ${memberAccessor('$', field)} ? (${pred})`, sink.vars, params, sink.tz);
     return negated ? sqlNot(exists) : exists;
   },
   renderArray(column, condition, ctx) {

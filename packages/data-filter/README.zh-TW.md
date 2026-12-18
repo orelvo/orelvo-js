@@ -100,9 +100,10 @@ resolvePath(data, 'user.missing', { fallbackOnEmpty: false }); // null instead o
 | `boolean` | 只比對存成 `true` / `false` 的值。`"true"`、`1`、`"yes"` 一律不符合,也不拋錯 | `ok: "true"` 配 `eq true` → false,配 `neq true` → true |
 | `date` | 用 `new Date(...)` 解析;解析不了的日期不會符合任何條件(行為不變) | |
 
-- 單值欄位上,`neq` 永遠是 `eq` 的相反。欄位值是陣列時(例如 `dataType: 'string'` 配
-  `tags: ["a", "b"]`)兩者刻意不互為相反:`eq` 是每個元素都等於該值,`neq` 是該值不存在。
-  所以 `["a", "b"]` 對 `"a"` 兩者都是 false。
+- `neq` 永遠是 `eq` 的相反。
+- 存成陣列或物件的值,不是字串、數字、布林,也不是日期。單值條件不會往裡面看:
+  `dataType: 'string'` 配 `tags: ["a", "b"]`,`eq "a"`、`contains "a"`、`terms` 等所有運算子
+  都是 false,`neq "a"` 是 true。要比對陣列裡的元素,請用 `dataType: 'array'`。
 - 數字請存成數字。數值欄位裡的 `"30"` 不會出現在 `gt` / `lt` / `eq` 的結果裡,也不會報錯,
   所以要在寫入時轉型(見 `@orelvo/data-transform`)。
 - 條件的值本身仍會轉型:數值條件給 `value: "100"` 可以用;給的不是數字(`""`、`"abc"`)會拋錯。

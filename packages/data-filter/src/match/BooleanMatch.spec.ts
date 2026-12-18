@@ -96,16 +96,14 @@ describe('arrayQuery', () => {
                 expect(query.isMatch).toEqual(true);
             });
 
-            it('booleanArray neq false: false (value present)', () => {
-                // booleanArray = [true, false, true, false, false] contains
-                // false, so "not equal to false" (value-absent) is false.
+            it('a stored array is not a scalar (booleanArray neq false): true', () => {
                 const query = new BooleanMatch(
                     'a1.booleanArray',
                     'neq',
                     false,
                     testData1,
                 );
-                expect(query.isMatch).toEqual(false);
+                expect(query.isMatch).toEqual(true);
             });
 
             it('booleanArray neq false: true (value absent)', () => {
