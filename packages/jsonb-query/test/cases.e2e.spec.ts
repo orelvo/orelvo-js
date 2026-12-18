@@ -8,11 +8,16 @@ import { join } from 'node:path';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { Client } from 'pg';
 import { buildJsonbQuery } from '../src';
-import type { JsonbDialect, JsonbFilterGroup } from '../src';
+import type { BuildJsonbOptions, JsonbDialect, JsonbFilterGroup } from '../src';
 
 interface CaseFile {
-  /** Engine name → what it needs, e.g. `{ "jsonb-query.jsonpath": { "postgres": ">=13" } }`. */
-  requires?: Record<string, { postgres?: string }>;
+  /**
+   * Engine name → what it needs, e.g. `{ "jsonb-query.jsonpath": { "postgres": ">=13" } }`,
+   * or `{ "unsupported": "why" }` when the engine cannot run the file at all.
+   */
+  requires?: Record<string, { postgres?: string; unsupported?: string }>;
+  /** Build options every case of the file is run with, e.g. `{ "dateMode": "isoText" }`. */
+  options?: Pick<BuildJsonbOptions, 'dateMode'>;
   docs: Array<{ id: number; data: unknown }>;
   cases: Array<{
     name: string;
@@ -31,9 +36,11 @@ const URLS = (process.env.PG_E2E_URLS ?? '')
 /**
  * The dialects a case file runs in on a server (`server_version_num`, e.g.
  * 120004). The legacy dialect always runs. The jsonpath dialect runs from the
- * major version the file itself asks for under `requires`, written `>=N`.
+ * major version the file itself asks for under `requires`, written `>=N`, and
+ * not at all when the file says it is `unsupported`.
  */
 function dialectsFor(requires: CaseFile['requires'], version: number): JsonbDialect[] {
+  if (requires?.['jsonb-query.jsonpath']?.unsupported) return ['legacy'];
   const wanted = requires?.['jsonb-query.jsonpath']?.postgres;
   const min = /^>=(\d+)$/.exec(wanted ?? '');
   if (!min) {
@@ -46,8 +53,14 @@ const load = (file: string): CaseFile => JSON.parse(readFileSync(join(DIR, file)
 
 // Needs no server: the runner must read each file's own requirement.
 describe('shared cases: requires', () => {
-  it.each(FILES)('%s states the PostgreSQL version jsonpath needs', (file) => {
-    expect(load(file).requires?.['jsonb-query.jsonpath']?.postgres).toMatch(/^>=\d+$/);
+  it.each(FILES)('%s states the PostgreSQL version jsonpath needs, or why jsonpath cannot run it', (file) => {
+    const needs = load(file).requires?.['jsonb-query.jsonpath'];
+    expect(needs?.unsupported ?? needs?.postgres).toMatch(needs?.unsupported ? /\S/ : /^>=\d+$/);
+  });
+  it('runs a file in the dateMode it states, in the legacy dialect only (jsonpath refuses isoText)', () => {
+    const file = load('date-text-dirty-values.json');
+    expect(file.options).toEqual({ dateMode: 'isoText' });
+    expect(dialectsFor(file.requires, 170002)).toEqual(['legacy']);
   });
   it('runs jsonpath from the version the file asks for, not a fixed one', () => {
     const at = (min: string) => ({ 'jsonb-query.jsonpath': { postgres: min } });
@@ -80,7 +93,7 @@ describe.skipIf(URLS.length === 0)('shared cases', () => {
     });
 
     describe.each(FILES)('%s', (file) => {
-      const { docs, cases, requires } = load(file);
+      const { docs, cases, requires, options } = load(file);
       const table = `cases_${file.replace(/\W/g, '_')}`;
 
       beforeAll(async () => {
@@ -93,7 +106,7 @@ describe.skipIf(URLS.length === 0)('shared cases', () => {
 
       it.each(cases)('$name', async ({ query, expect: expected }) => {
         for (const dialect of dialectsFor(requires, version)) {
-          const { where, values } = buildJsonbQuery('data', query, { dialect });
+          const { where, values } = buildJsonbQuery('data', query, { ...options, dialect });
           const res = await client.query(`select id from ${table} where ${where} order by id`, values);
           const want = expected.by?.[`jsonb-query.${dialect}`]?.ids ?? expected.ids;
           expect(res.rows.map((r: { id: number }) => r.id), dialect).toEqual(want);

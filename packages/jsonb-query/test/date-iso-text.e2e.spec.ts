@@ -199,6 +199,19 @@ describe.skipIf(URLS.length === 0)('dateMode isoText e2e', () => {
           await client.query('reset enable_seqscan');
         }
       });
+
+      it('isoText sort: a value in neither fixed form sorts as NULL, never by its text', async () => {
+        await client.query('create temp table if not exists iso_dirty_t (id int primary key, data jsonb)');
+        await client.query('truncate iso_dirty_t');
+        const stored = ['2026-01-16', '2026-01-15T08:00:00.000Z', '2026-01-15', 'not a date', 20260115, '2026-01-15T08:00:00+00:00', ['2026-01-01'], '2026/01/01', null];
+        for (const [i, d] of stored.entries()) {
+          await client.query('insert into iso_dirty_t values ($1, $2::jsonb)', [i + 1, JSON.stringify({ d })]);
+        }
+        const { orderBy, values } = buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date', nulls: 'last' }], { dateMode: 'isoText' });
+        const res = await client.query(`select id from iso_dirty_t order by ${orderBy}, id`, values);
+        // Text order among the canonical strings (a date sorts before the datetimes of its day), then everything else.
+        expect(res.rows.map((r) => r.id as number)).toEqual([3, 2, 1, 4, 5, 6, 7, 8, 9]);
+      });
     },
   );
 });

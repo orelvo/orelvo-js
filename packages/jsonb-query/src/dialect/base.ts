@@ -33,6 +33,24 @@ export const SCALAR_CASTS: Record<JsonbScalarType, string> = {
 export const DATE_SHAPE =
   '^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+|)(Z|[+-][0-9]{2}:[0-9]{2})|)$';
 
+const ISO_DATE = '[0-9]{4}-[0-9]{2}-[0-9]{2}';
+const ISO_TIME = 'T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z';
+
+/**
+ * The two fixed-width forms `dateMode: 'isoText'` compares, as POSIX regexes
+ * keyed by their length: a date `YYYY-MM-DD` (10) and a UTC datetime
+ * `YYYY-MM-DDTHH:MM:SS.sssZ` (24). Text order is date order only between two
+ * strings of the same form, so a value is compared with stored strings of its
+ * own form and nothing else.
+ */
+export const ISO_TEXT_SHAPES: Readonly<Record<number, string>> = {
+  10: `^${ISO_DATE}$`,
+  24: `^${ISO_DATE}${ISO_TIME}$`,
+};
+
+/** Either form of ISO_TEXT_SHAPES; what an isoText sort takes as a date. */
+export const ISO_TEXT_SHAPE = `^${ISO_DATE}(${ISO_TIME}|)$`;
+
 /** True where the stored value is a string shaped like a date; use it as a CASE condition before `::timestamptz`. */
 export function dateGuard(jsonb: string, text: string): string {
   return `jsonb_typeof(${jsonb}) = 'string' and ${text} ~ '${DATE_SHAPE}'`;
@@ -172,18 +190,29 @@ export function assertField(field: string): string {
 }
 
 const DATE_VALUE = /* @__PURE__ */ new RegExp(DATE_SHAPE);
+const ISO_TEXT_VALUE = /* @__PURE__ */ new RegExp(ISO_TEXT_SHAPE);
+
+/** With isoText a date and a datetime are never compared, so the two bounds of a range must have one form. */
+export function isoRangeMismatch(value: unknown): boolean {
+  return Array.isArray(value) && typeof value[0] === 'string' && typeof value[1] === 'string' && value[0].length !== value[1].length;
+}
 
 /**
  * What a condition value must be to be compared as `type`; `undefined` when it
  * fits. A date string must have the shape a stored date must have (DATE_SHAPE):
  * anything else would raise in PostgreSQL (legacy) or match nothing (jsonpath).
- * With `isoText` a date is compared as text, so any string will do, and only a string.
+ * With `isoText` a date is compared as text with stored strings of its own
+ * form, so it must be a string in one of the two forms of ISO_TEXT_SHAPES.
  */
 export function valueMismatch(value: unknown, type: JsonbScalarType, isoText = false): string | undefined {
   if (type === 'string') return typeof value === 'string' ? undefined : 'a string';
   if (type === 'boolean') return typeof value === 'boolean' ? undefined : 'a boolean';
   if (type === 'date') {
-    if (isoText) return typeof value === 'string' ? undefined : 'a string (dateMode "isoText" compares text)';
+    if (isoText) {
+      return typeof value === 'string' && ISO_TEXT_VALUE.test(value)
+        ? undefined
+        : 'a string as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS.sssZ (dateMode "isoText" compares fixed-width text)';
+    }
     if (value instanceof Date) return Number.isNaN(value.getTime()) ? 'a valid date' : undefined;
     return typeof value === 'string' && DATE_VALUE.test(value)
       ? undefined
@@ -222,6 +251,12 @@ function assertTypedValue(
         list ? 'INVALID_ARRAY_VALUE' : 'INVALID_SCALAR_VALUE',
       );
     }
+  }
+  if (isoText && type === 'date' && operator === 'range' && isoRangeMismatch(items)) {
+    throw new JsonbQueryError(
+      'Operator "range" on type "date" with dateMode "isoText": both bounds must be dates, or both datetimes',
+      'INVALID_ARRAY_VALUE',
+    );
   }
 }
 

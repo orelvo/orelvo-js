@@ -10,6 +10,7 @@ import {
   sqlNot,
   renderArrayEmptiness,
   SCALAR_CASTS,
+  ISO_TEXT_SHAPES,
   dateGuard,
 } from './base';
 import type { ParamBuilder } from '../param-builder';
@@ -29,30 +30,42 @@ const JSON_TYPES: Partial<Record<JsonbScalarType, string>> = { numeric: 'number'
  * `test` only where the stored value has the declared JSON type. Text needs no
  * cast, so a plain AND keeps an index on the `#>>` expression usable; a cast
  * needs CASE, because AND does not promise to skip it. A date is a string that
- * also has the shape of one (see DATE_SHAPE); with isoText there is no cast to
- * protect and the text is compared as it is.
+ * also has the shape of one (see DATE_SHAPE). With isoText (`isoShape` given)
+ * there is no cast to protect: the stored value must be a string, and for an
+ * ordering test a string of the value's own form, since text order is date
+ * order only between two strings of one form.
  */
-function typed(dataType: JsonbScalarType, jsonb: string, text: string, test: string, isoText: boolean): string {
+function typed(dataType: JsonbScalarType, jsonb: string, text: string, test: string, isoShape?: string): string {
   if (dataType === 'string') return `(${test} and jsonb_typeof(${jsonb}) = 'string')`;
   if (dataType === 'date') {
-    return isoText ? test : `(case when ${dateGuard(jsonb, text)} then ${test} else false end)`;
+    if (isoShape === undefined) return `(case when ${dateGuard(jsonb, text)} then ${test} else false end)`;
+    return `(${test} and jsonb_typeof(${jsonb}) = 'string'${isoShape && ` and ${text} ~ '${isoShape}'`})`;
   }
   return `(case when jsonb_typeof(${jsonb}) = '${JSON_TYPES[dataType]}' then ${test} else false end)`;
 }
 
-/** isoText date values are compared bytewise, so only strings are accepted (never normalized). */
-function isoTextValue(operator: string, value: JsonbValue | JsonbValue[] | undefined): JsonbValue | JsonbValue[] {
-  if (operator === 'range' || operator === 'terms') {
-    const values = assertArrayValue(operator, value, operator === 'range' ? 2 : undefined);
-    if (!values.every((v) => typeof v === 'string')) {
-      throw new JsonbQueryError(`Operator "${operator}" with dateMode "isoText" requires string values`, 'INVALID_ARRAY_VALUE');
-    }
-    return values;
+const ORDERED: ReadonlySet<string> = new Set(['gt', 'gte', 'lt', 'lte', 'range']);
+
+/**
+ * What `typed` needs for a date: `undefined` without isoText; with it, the
+ * regex a stored string must match to be ordered against `value`, or `''` for
+ * eq / terms, where text equal to a value in a fixed form already has that form.
+ */
+function isoShapeFor(
+  isoText: boolean,
+  dataType: JsonbScalarType,
+  operator: string,
+  value: JsonbValue | JsonbValue[] | undefined,
+): string | undefined {
+  if (!isoText || dataType !== 'date') return undefined;
+  if (!ORDERED.has(operator)) return '';
+  const first = Array.isArray(value) ? value[0] : value;
+  const shape = typeof first === 'string' ? ISO_TEXT_SHAPES[first.length] : undefined;
+  if (shape === undefined) {
+    // assertCondition refuses such a value first; never order text without the guard.
+    throw new JsonbQueryError(`Operator "${operator}" with dateMode "isoText" requires a value as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS.sssZ`, 'INVALID_SCALAR_VALUE');
   }
-  if (typeof assertScalarValue(operator, value) !== 'string') {
-    throw new JsonbQueryError(`Operator "${operator}" with dateMode "isoText" requires a string value`, 'INVALID_SCALAR_VALUE');
-  }
-  return value as string;
+  return shape;
 }
 
 /** Render a scalar operator against `F`, a text-valued SQL expression. */
@@ -65,9 +78,6 @@ function renderScalarOp(
   isoText: boolean,
 ): string {
   const isoDate = isoText && dataType === 'date';
-  if (isoDate) {
-    value = isoTextValue(operator, value);
-  }
   const Fc = isoDate ? `${F} COLLATE "C"` : `${F}${SCALAR_CASTS[dataType]}`;
   const arrayCast = isoDate ? '::text[]' : ARRAY_CASTS[dataType];
   // Text orders by code point, the same in every database locale and in JS and Go.
@@ -134,7 +144,7 @@ function makeLegacyDialect(isoText: boolean): JsonbQueryDialect {
       // stored type is checked, and a value of another type does not match.
       const negated = operator === 'neq' || operator === 'ineq';
       const positive = operator === 'neq' ? 'eq' : operator === 'ineq' ? 'ieq' : operator;
-      const test = typed(dataType, jsonb, F, renderScalarOp(F, dataType, positive, value, params, isoText), isoText);
+      const test = typed(dataType, jsonb, F, renderScalarOp(F, dataType, positive, value, params, isoText), isoShapeFor(isoText, dataType, positive, value));
       return negated ? sqlNot(test) : test;
     },
     renderArray(column, condition, ctx) {
@@ -161,10 +171,7 @@ function makeLegacyDialect(isoText: boolean): JsonbQueryDialect {
       // Same stored-type check as a scalar field: an element of another type is
       // skipped, not cast.
       const text = `(${alias}.v #>> '{}')`;
-      const exists =
-        elementType === 'date' && isoText
-          ? `(exists (select 1 from jsonb_array_elements_text(${guarded}) as ${alias}(v) where ${renderScalarOp(`${alias}.v`, elementType, positive, value, params, isoText)}))`
-          : `(exists (select 1 from jsonb_array_elements(${guarded}) as ${alias}(v) where ${typed(elementType, `${alias}.v`, text, renderScalarOp(text, elementType, positive, value, params, isoText), isoText)}))`;
+      const exists = `(exists (select 1 from jsonb_array_elements(${guarded}) as ${alias}(v) where ${typed(elementType, `${alias}.v`, text, renderScalarOp(text, elementType, positive, value, params, isoText), isoShapeFor(isoText, elementType, positive, value))}))`;
       return isNeq ? sqlNot(exists) : exists;
     },
     renderElemMatch(column, condition, ctx) {
@@ -181,5 +188,5 @@ function makeLegacyDialect(isoText: boolean): JsonbQueryDialect {
 }
 
 export const legacyDialect = /* @__PURE__ */ makeLegacyDialect(false);
-/** Legacy dialect with `dateMode: 'isoText'`: dates compare as text under COLLATE "C". */
+/** Legacy dialect with `dateMode: 'isoText'`: dates compare as fixed-width text under COLLATE "C", form against form. */
 export const legacyIsoTextDialect = /* @__PURE__ */ makeLegacyDialect(true);
