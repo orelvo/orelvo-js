@@ -43,9 +43,20 @@ function flatView(
   values: Record<string, unknown>,
 ): { data: Record<string, unknown>; filter: ConditionalRule } {
   const data = { ...values };
-  // Dot-free and not a key of `values`, so an alias can only ever name what we put there.
+  // An alias must name nothing else: no key of `values`, and no field the rule
+  // names anywhere (nested groups and elemmatch bodies included), nor the first
+  // step of one (`alias.z` would read into the aliased value).
+  const taken = Object.keys(values);
+  const collect = (node: unknown): void => {
+    if (typeof node !== 'object' || node === null) return;
+    const { filters, field } = node as { filters?: unknown; field?: unknown };
+    if (typeof field === 'string') taken.push(...field.split('.'));
+    if (Array.isArray(filters)) filters.forEach(collect);
+    else collect(filters);
+  };
+  collect(rule);
   let prefix = '__field';
-  while (Object.keys(values).some((key) => key.startsWith(prefix))) prefix += '_';
+  while (taken.some((name) => name.startsWith(prefix))) prefix += '_';
   let aliases = 0;
   const visit = (node: unknown): unknown => {
     if (typeof node !== 'object' || node === null) return node;

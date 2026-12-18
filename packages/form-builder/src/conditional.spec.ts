@@ -180,3 +180,37 @@ describe('evaluateConditional — a field key that contains a dot', () => {
     expect(evaluateConditional(rule, { 'order.items': [{ sku: 'y' }], sku: 'x' })).toBe(false);
   });
 });
+
+// The alias a dotted key travels under must not be a name the rule itself uses.
+describe('evaluateConditional — an alias never collides with a field named in the rule', () => {
+  const eq = (field: string, value: string) => ({ field, dataType: 'string', operator: 'eq', value }) as const;
+  const and = (...filters: unknown[]): ConditionalRule => ({ logic: 'and', filters }) as never;
+
+  it('a rule field spelled like an alias does not read the aliased value', () => {
+    expect(evaluateConditional(and(eq('a.b', 'x'), eq('__field0', 'x')), { 'a.b': 'x' })).toBe(false);
+    expect(evaluateConditional({ logic: 'or', filters: [eq('__field0', 'x')] } as never, { 'a.b': 'x' })).toBe(false);
+  });
+
+  it('isnull on a field spelled like an alias is true when that field is missing', () => {
+    const isnull = { field: '__field0', dataType: 'string', operator: 'isnull' };
+    expect(evaluateConditional(and(eq('a.b', 'x'), isnull), { 'a.b': 'x' })).toBe(true);
+  });
+
+  it('a path that starts like an alias does not read into the aliased value', () => {
+    const values = { 'a.b': { z: 'x' } };
+    const exists = { field: 'a.b', dataType: 'object', operator: 'exists' };
+    expect(evaluateConditional(and(exists, eq('__field0.z', 'x')), values)).toBe(false);
+    expect(evaluateConditional(and(exists, eq('__field_0.z', 'x'), eq('__field__0', 'x')), values)).toBe(false);
+  });
+
+  it('counts fields named in nested groups and inside elemmatch', () => {
+    const nested = and(eq('a.b', 'x'), { logic: 'or', filters: [{ logic: 'not', filters: [eq('__field0', 'x')] }] });
+    expect(evaluateConditional(nested, { 'a.b': 'x' })).toBe(true);
+    const inElem = and(eq('a.b', 'x'), {
+      field: 'items', dataType: 'array', elementType: 'object', operator: 'elemmatch',
+      filters: { logic: 'and', filters: [eq('__field0', 'x')] },
+    });
+    expect(evaluateConditional(inElem, { 'a.b': 'x', items: [{ __field0: 'x' }] })).toBe(true);
+    expect(evaluateConditional(inElem, { 'a.b': 'x', items: [{ other: 'x' }] })).toBe(false);
+  });
+});
