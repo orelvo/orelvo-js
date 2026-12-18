@@ -40,4 +40,18 @@ describe('makeHttpFetcher', () => {
     await expect(makeHttpFetcher(getReq)({ endpoint: '/x', method: 'GET', params: {} } as never)).rejects.toThrow();
     vi.unstubAllGlobals();
   });
+
+  it.each([
+    ['/x', { a: '1' }, '/x?a=1'],
+    ['/x', {}, '/x'],
+    ['/x?tenant=7', { a: '1' }, '/x?tenant=7&a=1'],
+    ['/x?', { a: '1' }, '/x?a=1'],
+    ['/x#top', { a: '1' }, '/x?a=1'],
+  ])('GET: builds the URL for %s with %j', async (endpoint, params, expected) => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) });
+    vi.stubGlobal('fetch', fetchMock);
+    await makeHttpFetcher(getReq)({ endpoint, method: 'GET', params } as never);
+    expect(fetchMock.mock.calls[0]![0]).toBe(expected);
+    vi.unstubAllGlobals();
+  });
 });

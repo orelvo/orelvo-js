@@ -39,13 +39,17 @@ composeLabel({ fields: [{ path: 'contract[0].type' }, { path: 'qty' }] }, source
 預設引擎只做 `${path}` 取值替換(不執行任何程式碼)。需要進階模板時,自行傳入 `render`:
 
 ```typescript
-import _ from 'lodash';
-import { composeLabel, normalizeKey } from '@orelvo/data-label';
+import { composeLabel } from '@orelvo/data-label';
 
+// `{{name}}` instead of `${name}`
 composeLabel(spec, source, {
-  render: (template, values) => _.template(normalizeKey(template))(values),
+  render: (template, values) =>
+    template.replace(/\{\{(\w+)\}\}/g, (_match, key) => String(values[key] ?? '')),
 });
 ```
+
+除非樣板全部來自你自己的程式碼，否則不要接上會把樣板編成 JavaScript 的引擎（例如 `_.template`）：
+樣板裡寫什麼，它就會執行什麼。
 
 ## API
 

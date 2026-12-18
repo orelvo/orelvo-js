@@ -79,6 +79,8 @@
     },
     "error": {
       "nan": "不是數字",
+      "notInteger": "不是整數",
+      "notBoolean": "不是布林值",
       "invalidDate": "無效日期",
       "invalidJson": "無效的 JSON",
       "notObject": "需要 JSON 物件",

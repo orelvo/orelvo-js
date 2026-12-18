@@ -79,6 +79,8 @@
     },
     "error": {
       "nan": "Not a number",
+      "notInteger": "Not an integer",
+      "notBoolean": "Not a boolean",
       "invalidDate": "Invalid date",
       "invalidJson": "Invalid JSON",
       "notObject": "Expected a JSON object",

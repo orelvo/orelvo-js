@@ -1,21 +1,21 @@
 import { typeTransfer, type DataType } from "@orelvo/data-transform";
 
-// typeTransfer's date branch returns a Date; number/integer use Number() (can be NaN).
 export const CONVERT_TYPES: DataType[] = ["string", "number", "integer", "boolean", "date", "any"];
 
 export type ConvertResult =
   | { ok: true; output: string; runtimeType: string }
-  | { ok: false; error: "nan" | "invalidDate" };
+  | { ok: false; error: "nan" | "notInteger" | "notBoolean" | "invalidDate" };
+
+const ERRORS = { number: "nan", integer: "notInteger", boolean: "notBoolean", date: "invalidDate" } as const;
 
 export function convertType(input: string, type: DataType): ConvertResult {
-  const result = typeTransfer(input, type);
-  if ((type === "number" || type === "integer") && Number.isNaN(result as number)) {
-    return { ok: false, error: "nan" };
+  try {
+    const result = typeTransfer(input, type);
+    if (result instanceof Date) return { ok: true, output: result.toISOString(), runtimeType: "Date" };
+    return { ok: true, output: String(result), runtimeType: typeof result };
+  } catch (error) {
+    // string and any never throw.
+    if (type === "string" || type === "any") throw error;
+    return { ok: false, error: ERRORS[type] };
   }
-  if (type === "date") {
-    const d = result as Date;
-    if (Number.isNaN(d.getTime())) return { ok: false, error: "invalidDate" };
-    return { ok: true, output: d.toISOString(), runtimeType: "Date" };
-  }
-  return { ok: true, output: String(result), runtimeType: typeof result };
 }

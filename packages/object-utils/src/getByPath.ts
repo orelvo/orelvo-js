@@ -1,6 +1,6 @@
 /**
  * Read a value from `obj` by a dot/bracket path, e.g. `'a.b[0].c'`.
- * Returns `undefined` for a missing path, a nullish intermediate, or a non-object
+ * Returns `undefined` for a missing path, an inherited method, a nullish intermediate, or a non-object
  * input. Paths are parsed as nested access — a literal key containing `.` is NOT
  * supported (matching the common `_.get` convention).
  */
@@ -14,7 +14,12 @@ export function getByPath(obj: unknown, path: string): unknown {
   for (const key of keys) {
     if (current === null || current === undefined) return undefined;
     if (typeof current !== 'object') return undefined;
-    current = (current as Record<string, unknown>)[key];
+    const value = (current as Record<string, unknown>)[key];
+    // Class getters are data; what every object inherits (constructor, toString) is not.
+    if (!Object.hasOwn(current, key) && (key in Object.prototype || typeof value === 'function')) {
+      return undefined;
+    }
+    current = value;
   }
   return current;
 }

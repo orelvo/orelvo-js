@@ -2,23 +2,22 @@ import { buildLabelValues } from './buildLabelValues';
 import { normalizeKey } from './normalizeKey';
 import type { ComposeOptions, LabelSpec } from './types';
 
-const TOKEN = /\$\{([^}]+)\}/g;
+const TOKEN = /\$\{([^{}]+)\}/g;
 
-/**
- * Coerce a resolved value to a string. Mirrors plain `String(value)` (objects/arrays fall back
- * to their `toString`, e.g. `'[object Object]'`) but never throws — used after the caller has
- * already dropped `null`/`undefined`. The `String` constructor is total, so this is safe for any
- * input; the cast only narrows `unknown` for `@typescript-eslint/no-base-to-string`.
- */
+/** `String(value)`, except that an object which cannot be converted becomes ''. */
 function stringify(value: unknown): string {
-  return String(value as string);
+  try {
+    return String(value as string);
+  } catch {
+    return '';
+  }
 }
 
 /**
  * Compose a display label from `spec` + `source`. With a `template`, each `${token}` is
- * replaced by the value table entry for `normalizeKey(token)` (unknown/nullish → ''); a custom
+ * replaced by the value table entry for `token`, or else `normalizeKey(token)` (unknown/nullish → ''); a custom
  * `options.render` overrides this. Without a template, the field values are space-joined,
- * dropping `null`/`undefined`/`''` (but keeping `0`/`false`). Never throws.
+ * dropping `null`/`undefined`/`''` (but keeping `0`/`false`). No resolved value makes it throw.
  */
 export function composeLabel(
   spec: LabelSpec,
@@ -32,13 +31,14 @@ export function composeLabel(
       return options.render(spec.template, values);
     }
     return spec.template.replace(TOKEN, (_match, token: string) => {
-      const value = values[normalizeKey(token.trim())];
+      const key = token.trim();
+      const value = key in values ? values[key] : values[normalizeKey(key)];
       return value === null || value === undefined ? '' : stringify(value);
     });
   }
 
   return spec.fields
-    .map((field) => values[field.path])
+    .map((_field, index) => values[`_${index}`])
     .filter((value) => value !== null && value !== undefined && value !== '')
     .map((value) => stringify(value))
     .join(' ');

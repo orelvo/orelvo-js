@@ -1,7 +1,11 @@
-export const toDateString = (value: string | number): string => {
-  const date = new Date(value);
+export const toDate = (value: string | number | Date): Date => {
+  // new Date(null) and new Date(true) are moments in 1970, not errors.
+  const usable = typeof value === 'string' || typeof value === 'number' || value instanceof Date;
+  const date = new Date(usable ? value : NaN);
   if (Number.isNaN(date.getTime())) {
-    throw new Error(`toDateString: invalid date value: ${JSON.stringify(value)}`);
+    throw new Error(`toDate: invalid date value: ${String(value)}`);
   }
-  return date.toISOString();
+  return date;
 };
+
+export const toDateString = (value: string | number | Date): string => toDate(value).toISOString();

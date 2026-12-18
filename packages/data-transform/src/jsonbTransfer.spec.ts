@@ -83,4 +83,9 @@ describe('jsonbTransfer', () => {
       expect(jsonbTransfer('x', 'unknown' as any)).toBe('x');
     });
   });
+
+  it.each(['numeric', 'arrayNumeric', 'date', 'objectDate', 'boolean'] as const)('keeps null for %s and throws on junk', (type) => {
+    expect(jsonbTransfer(null, type)).toBeNull();
+    expect(() => jsonbTransfer('junk', type)).toThrow();
+  });
 });

@@ -38,25 +38,30 @@ export const dataFieldMetaSchema = dataFieldMetaObjectSchema.superRefine((field,
   }
 }) satisfies z.ZodType<DataFieldMeta>;
 
+const paramNameSchema = z
+  .string()
+  .min(1)
+  .refine((name) => name !== '__proto__', 'reserved name');
+
 export const paginationMetaSchema = z.discriminatedUnion('strategy', [
-  z.object({ strategy: z.literal('offset'), limitParam: z.string(), offsetParam: z.string() }),
+  z.object({ strategy: z.literal('offset'), limitParam: paramNameSchema, offsetParam: paramNameSchema }),
   z.object({
     strategy: z.literal('page'),
-    pageParam: z.string(),
-    pageSizeParam: z.string(),
+    pageParam: paramNameSchema,
+    pageSizeParam: paramNameSchema,
     firstPage: z.union([z.literal(0), z.literal(1)]).optional(),
   }),
-  z.object({ strategy: z.literal('cursor'), cursorParam: z.string(), limitParam: z.string() }),
+  z.object({ strategy: z.literal('cursor'), cursorParam: paramNameSchema, limitParam: paramNameSchema }),
 ]) satisfies z.ZodType<PaginationMeta>;
 
 export const sortMetaSchema = z.discriminatedUnion('style', [
-  z.object({ style: z.literal('single'), param: z.string(), encoding: z.enum(['colon', 'signed']) }),
-  z.object({ style: z.literal('split'), fieldParam: z.string(), dirParam: z.string() }),
+  z.object({ style: z.literal('single'), param: paramNameSchema, encoding: z.enum(['colon', 'signed']) }),
+  z.object({ style: z.literal('split'), fieldParam: paramNameSchema, dirParam: paramNameSchema }),
 ]) satisfies z.ZodType<SortMeta>;
 
 export const filterRequestMetaSchema = z.object({
   style: z.literal('pg'),
-  param: z.string().min(1),
+  param: paramNameSchema,
 }) satisfies z.ZodType<FilterRequestMeta>;
 
 export const requestMetaSchema = z.object({
@@ -65,6 +70,18 @@ export const requestMetaSchema = z.object({
   pagination: paginationMetaSchema,
   sort: sortMetaSchema.optional(),
   filter: filterRequestMetaSchema.optional(),
+}).superRefine(({ pagination, sort, filter }, ctx) => {
+  // Two settings sharing one parameter would silently overwrite each other.
+  const seen = new Set<string>();
+  for (const [section, meta] of Object.entries({ pagination, sort, filter })) {
+    for (const [key, name] of Object.entries(meta ?? {})) {
+      if (!/param$/i.test(key)) continue;
+      if (seen.has(String(name))) {
+        ctx.addIssue({ code: 'custom', path: [section, key], message: `duplicate parameter name "${String(name)}"` });
+      }
+      seen.add(String(name));
+    }
+  }
 }) satisfies z.ZodType<RequestMeta>;
 
 export const responseMetaSchema = z.object({

@@ -23,6 +23,8 @@ typeTransfer('2024-01-01', 'date'); // Date 物件
 typeTransfer('hello', 'string');    // 'hello'
 ```
 
+`null` 與 `undefined` 維持原樣。轉不了的值會丟出錯誤：`''` 與 `'abc'` 不是數字、`'1.5'` 不是整數、`true` 不是日期。
+
 支援型別：`'string' | 'number' | 'integer' | 'boolean' | 'date' | 'any'`
 
 ### `jsonbTransfer(value, type)`
@@ -50,7 +52,8 @@ import { toBoolean } from '@orelvo/data-transform';
 toBoolean('true');    // true
 toBoolean('false');   // false
 toBoolean(true);      // true
-toBoolean('');        // false
+toBoolean('No');      // false
+toBoolean('maybe');   // throws
 ```
 
 ### `toDateString(value)`
