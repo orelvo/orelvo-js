@@ -180,16 +180,26 @@ const BOOLEAN_TEXT: Record<string, boolean> = {
 const asText = (value: unknown): string =>
   typeof value === 'string' ? value : JSON.stringify(value);
 
+/** The rule of @orelvo/jsonb-query for a numeric condition value: finite, and an integer past 2^53 only as a BigInt. */
+const checkedNumber = (n: number, value: unknown): number => {
+  if (!Number.isFinite(n)) throw new Error(`[data-filter] cannot cast ${String(value)} to numeric: a finite number is needed`);
+  if (Number.isInteger(n) && !Number.isSafeInteger(n)) {
+    throw new Error(`[data-filter] cannot cast ${String(value)} to numeric: an integer beyond 2^53 has lost digits as a number; pass a BigInt`);
+  }
+  return n;
+};
+
 const toNumber = (value: unknown): number => {
   // shortcut: null/undefined keep the old Number() result (0/NaN); NULL semantics are a separate question.
-  if (value == null || typeof value === 'number') return Number(value);
+  if (value == null) return Number(value);
+  if (typeof value === 'number') return checkedNumber(value, value);
   // A bigint stays one: JS compares it with a number exactly, and JSON.stringify below refuses it.
   if (typeof value === 'bigint') return value as unknown as number;
   const text = asText(value).trim();
   if (!NUMERIC_TEXT.test(text)) {
     throw new Error(`[data-filter] cannot cast ${JSON.stringify(value)} to numeric`);
   }
-  return Number(text);
+  return checkedNumber(Number(text), value);
 };
 
 const toBoolean = (value: unknown): boolean => {

@@ -25,6 +25,10 @@ export class DateMatch {
 
     assertOperator('date', this.operator, DATE_OPERATORS);
     const nullCheck = operator === 'isnull' || operator === 'isnotnull';
+    // As the SQL engines do: one value for a comparison, a list only for range and terms.
+    if (Array.isArray(value) && !nullCheck && operator !== 'range' && operator !== 'terms') {
+      throw new Error(`[data-filter] operator '${operator}' on '${field}' takes one date, not a list; use 'terms' for a list`);
+    }
     this.values = nullCheck ? [] : (Array.isArray(value) ? value : [value]).map((i) => dateValue(i, operator, field));
 
     // Only a stored string shaped like a date is one: not a number, not an

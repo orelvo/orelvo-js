@@ -116,8 +116,14 @@ resolvePath(data, 'user.missing', { fallbackOnEmpty: false }); // null instead o
   所以要在寫入時轉型(見 `@orelvo/data-transform`)。
 - 日期比到微秒,跟 PostgreSQL 一樣:小數秒的第 7 到第 9 位會四捨五入到最接近的微秒
   (`…00.9999999Z` 就是下一秒),存的值與條件的值都一樣。
-- `date` 條件的值必須是有效的 `Date`,或上表寫法的字串;其他的(`"garbage"`、`"2026/01/15"`、數字、
-  沒寫時區的時間)會拋錯,跟 `@orelvo/jsonb-query` 建構查詢時一樣。
+- `date` 條件的值可以是上表寫法的字串、有效的 `Date`,或一個有限的數字(1970 年起算的毫秒數,
+  也就是 `Date.now()`、`getTime()` 的結果)。其他字串(`"garbage"`、`"2026/01/15"`、沒寫時區的時間)會拋錯。
+  `@orelvo/jsonb-query` 收字串與 `Date`,不收數字:SQL 用不到 JS 的時間戳,記憶體引擎用得到。
+  只有條件的值可以是數字;存成數字的值不算日期。
+- 日期的比較(`eq`、`neq`、`gt`…)只收一個值;`range` 與 `terms` 才收清單。日期陣列沒有 `containsall`。
+- 數值條件的值必須是有限的數字;超過 2^53 的整數要用 `bigint`(`1e308` 會拋錯),跟 `@orelvo/jsonb-query` 一樣。
+- `validateCondition` / `validateMatchQuery` 會回報引擎會拋錯的每一個條件值(代碼 `invalidValue`),
+  所以驗證通過的條件,之後不會因為值而拋錯。
 - 條件的值本身仍會轉型:數值條件給 `value: "100"` 可以用;給的不是數字(`""`、`"abc"`)會拋錯。
 - `isnull` / `isnotnull` 不看型別。存成空陣列 `[]` 是有值,不是 null:`isnull` 為 false。
 - `range` 的兩個值照給的順序用,跟 SQL 的 `BETWEEN` 一樣:`range [40, 1]` 什麼都不符合。

@@ -112,7 +112,7 @@ describe('DateMatch', () => {
   describe('a condition value that is not a date is refused', () => {
     it.each([
       'garbage', '', '7', '0', '2026', '2026-01-15 00:00:00', 'Jan 15 2026', '2026/01/15', '2026-01-15\n',
-      '2026-01-15T08:00:00', 7, true, new Date('nope'),
+      '2026-01-15T08:00:00', '2026-01-15T08:00:00+0000', true, new Date('nope'), NaN, Infinity, {},
     ])('throws for %j', (value) => {
       expect(() => new DateMatch('createdAt', 'eq', value as never, data)).toThrow(/needs a date/);
       expect(() => new DateMatch('createdAt', 'terms', ['2024-06-15', value] as never, data)).toThrow(/needs a date/);
@@ -157,25 +157,36 @@ describe('DateMatch', () => {
     });
   });
 
-  describe('neq (multi-value, value-absent contract)', () => {
-    it('no match when ANY value is present (all must be absent)', () => {
-      // createdAt = 2024-06-15 is present, so neq over [present, absent] is false
-      const q = new DateMatch(
-        'createdAt',
-        'neq',
-        [new Date('2024-06-15'), new Date('2025-01-01')],
-        data,
+  describe('a comparison takes one date; only range and terms take a list', () => {
+    it.each(['eq', 'neq', 'gt', 'gte', 'lt', 'lte'] as const)('%s refuses a list, as the SQL engines do', (operator) => {
+      expect(() => new DateMatch('createdAt', operator, [new Date('2024-06-15'), new Date('2025-01-01')], data)).toThrow(
+        /takes one date, not a list/,
       );
-      expect(q.isMatch).toBe(false);
     });
-    it('matches when ALL values are absent', () => {
-      const q = new DateMatch(
-        'createdAt',
-        'neq',
-        [new Date('2025-01-01'), new Date('2026-01-01')],
-        data,
-      );
-      expect(q.isMatch).toBe(true);
+    it('terms and range take one', () => {
+      expect(new DateMatch('createdAt', 'terms', [new Date('2024-06-15'), new Date('2025-01-01')], data).isMatch).toBe(true);
+      expect(new DateMatch('createdAt', 'range', ['2024-01-01', '2025-01-01'], data).isMatch).toBe(true);
+    });
+  });
+
+  describe('a condition value may be a Date or a number of milliseconds since 1970', () => {
+    const row = { d: '2026-01-15T00:00:00.000Z' };
+    const ms = Date.parse('2026-01-15T00:00:00.000Z');
+    it('a number is epoch milliseconds', () => {
+      expect(new DateMatch('d', 'eq', ms as never, row).isMatch).toBe(true);
+      expect(new DateMatch('d', 'lt', (ms + 1) as never, row).isMatch).toBe(true);
+      expect(new DateMatch('d', 'gt', (ms - 1) as never, row).isMatch).toBe(true);
+      expect(new DateMatch('d', 'range', [ms, ms] as never, row).isMatch).toBe(true);
+      expect(new DateMatch('d', 'terms', [0, ms] as never, row).isMatch).toBe(true);
+      expect(new DateMatch('d', 'eq', 0 as never, { d: '1970-01-01' }).isMatch).toBe(true);
+      // half a millisecond is 500 microseconds
+      expect(new DateMatch('d', 'eq', (ms + 0.5) as never, { d: '2026-01-15T00:00:00.0005Z' }).isMatch).toBe(true);
+    });
+    it('a Date is the moment it is', () => {
+      expect(new DateMatch('d', 'eq', new Date(ms), row).isMatch).toBe(true);
+    });
+    it('only a condition value: a stored number is still not a date', () => {
+      expect(new DateMatch('d', 'eq', ms as never, { d: ms } as never).isMatch).toBe(false);
     });
   });
 });

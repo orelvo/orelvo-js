@@ -57,12 +57,23 @@ export function storedDate(value: unknown): bigint | undefined {
   return typeof value === 'string' && DATE_RE.test(value) ? micros(value) : undefined;
 }
 
-/** The moment a condition value stands for. A value that is not a valid `Date` or a string in the shape above is refused. */
+/**
+ * The moment a condition value stands for: a string in the shape above, a
+ * valid `Date`, or a finite number of milliseconds since 1970 (what
+ * `Date.now()` and `getTime()` give; this is an in-memory engine, and a number
+ * is how JS code holds a moment). Anything else is refused — other text
+ * included, however `new Date()` would read it. Only a condition value may be
+ * a number: a stored number is not a date.
+ */
 export function dateValue(value: unknown, operator: string, field: string): bigint {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    const ms = Math.floor(value);
+    return BigInt(ms) * 1000n + BigInt(Math.round((value - ms) * 1000));
+  }
   const time = storedDate(value);
   if (time === undefined) {
     throw new Error(
-      `[data-filter] operator '${operator}' on '${field}' needs a date as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS with Z or ±HH:MM, or a Date`,
+      `[data-filter] operator '${operator}' on '${field}' needs a date as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS with Z or ±HH:MM, a Date, or a number of milliseconds since 1970`,
     );
   }
   return time;

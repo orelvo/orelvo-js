@@ -35,10 +35,27 @@ describe('ArrayMatch (scalar elements)', () => {
     expect(new ArrayMatch('tags', 'string', 'containsall', ['vip', 'staff'], data).isMatch).toBe(true);
     expect(new ArrayMatch('tags', 'string', 'containsall', ['vip', 'x'], data).isMatch).toBe(false);
   });
-  it('containsall works on dates (timestamp compare)', () => {
-    const d = { ds: [new Date('2024-01-01'), new Date('2024-06-15')] };
-    expect(new ArrayMatch('ds', 'date', 'containsall', [new Date('2024-01-01')], d).isMatch).toBe(true);
-    expect(new ArrayMatch('ds', 'date', 'containsall', [new Date('2025-01-01')], d).isMatch).toBe(false);
+  it('containsall is refused for dates, as the SQL engines refuse it', () => {
+    const d = { ds: ['2024-01-01', '2024-06-15'] };
+    expect(() => new ArrayMatch('ds', 'date', 'containsall', ['2024-01-01'], d)).toThrow(/unsupported operator 'containsall'/);
+    expect(new ArrayMatch('ds', 'date', 'terms', ['2024-01-01'], d).isMatch).toBe(true);
+  });
+  it.each([
+    ['date', 'eq', '2026/01/16'],
+    ['date', 'gt', 'garbage'],
+    ['date', 'terms', ['2026-01-15', 'x']],
+    ['numeric', 'eq', 'abc'],
+    ['numeric', 'gt', 'abc'],
+    ['numeric', 'containsall', [1, 'abc']],
+    ['numeric', 'eq', 1e308],
+    ['boolean', 'eq', 'maybe'],
+  ] as const)('array<%s> %s checks its value %j whatever the row holds', (elementType, operator, value) => {
+    for (const row of [{ xs: [] }, {}, { xs: null }, { xs: 'not an array' }, { xs: [{}] }]) {
+      if (operator !== 'eq' || row.xs !== null) {
+        expect(() => new ArrayMatch('xs', elementType, operator, value, row)).toThrow(/\[data-filter\]/);
+      }
+    }
+    expect(() => new ArrayMatch('xs', elementType, operator, value, { xs: [] })).toThrow(/\[data-filter\]/);
   });
   it('isnull / isnotnull test the field', () => {
     expect(new ArrayMatch('missing', 'string', 'isnull', undefined, data).isMatch).toBe(true);

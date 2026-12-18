@@ -11,11 +11,12 @@ import type { MatchQueryDataType, ObjectData } from '../types';
 /** Strict, transform-aware per-element equality (∃ uses this for eq/containsall). */
 function eqElement(el: unknown, value: unknown, elementType: MatchQueryDataType): boolean {
   // An element that is not a date (undefined) equals nothing.
-  if (elementType === 'date') return storedDate(el) === dateValue(value, 'eq', 'an array element');
+  if (elementType === 'date') return dateValue(value, 'eq', 'an array element') === storedDate(el);
   // `==`: the value may be a bigint, which equals the number it stands for.
-  if (elementType === 'numeric') return typeof el === 'number' && el == typeTransfer(value, 'number');
-  if (elementType === 'boolean') return typeof el === 'boolean' && el === typeTransfer(value, 'boolean');
-  return typeof el === 'string' && el === typeTransfer(value, 'string');
+  // The value is converted first, so that a bad one throws whatever the element is.
+  if (elementType === 'numeric') return el == typeTransfer(value, 'number') && typeof el === 'number';
+  if (elementType === 'boolean') return el === typeTransfer(value, 'boolean') && typeof el === 'boolean';
+  return el === typeTransfer(value, 'string') && typeof el === 'string';
 }
 
 /** Reuse a scalar matcher over the resolved elements for the ∃ comparison ops. */
@@ -72,6 +73,11 @@ export class ArrayMatch {
       this.isMatch = raw !== null && raw !== undefined;
       return;
     }
+    // The value is checked whatever the row holds: a bad one throws for an
+    // empty array and for a missing field too, not only once an element turns up.
+    if (operator === 'eq') eqElement(undefined, value, elementType);
+    else if (operator === 'containsall') (Array.isArray(value) ? value : [value]).forEach((w) => eqElement(undefined, w, elementType));
+    else scalarElementMatch(elementType, operator, value, [undefined]);
     if (!Array.isArray(raw)) {
       this.isMatch = false; // non-array → empty → no match
       return;

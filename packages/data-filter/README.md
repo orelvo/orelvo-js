@@ -127,9 +127,19 @@ engines do, so the in-memory engine agrees with them:
 - Dates compare to the microsecond, as PostgreSQL does: the seventh to ninth
   fraction digits are rounded to the nearest microsecond (`…00.9999999Z` is the
   next second), for stored values and condition values alike.
-- A `date` condition value must be a valid `Date` or a string in the shape of
-  the table above; anything else (`"garbage"`, `"2026/01/15"`, a number, a time
-  without an offset) throws, as `@orelvo/jsonb-query` does when it builds a query.
+- A `date` condition value is a string in the shape of the table above, a valid
+  `Date`, or a finite number of milliseconds since 1970 (`Date.now()`,
+  `getTime()`). Any other string (`"garbage"`, `"2026/01/15"`, a time without an
+  offset) throws. `@orelvo/jsonb-query` takes the string and the `Date` and
+  refuses the number: SQL has no use for a JS timestamp, an in-memory engine
+  does. Only a condition value may be a number; a stored number is not a date.
+- A date comparison (`eq`, `neq`, `gt`, …) takes one value; `range` and `terms`
+  take a list. `containsall` is not available for an array of dates.
+- A numeric condition value must be finite, and an integer beyond 2^53 must be a
+  `bigint` (`1e308` throws), as in `@orelvo/jsonb-query`.
+- `validateCondition` / `validateMatchQuery` report every condition value the
+  engine would throw on (code `invalidValue`), so a filter that validates does
+  not throw on a value later.
 - The filter value itself is still converted: `value: "100"` on a numeric
   condition works, and a value that is not a number (`""`, `"abc"`) throws.
 - `isnull` / `isnotnull` do not look at the type. A stored empty array `[]` is
