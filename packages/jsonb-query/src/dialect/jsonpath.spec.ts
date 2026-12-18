@@ -159,24 +159,24 @@ describe('jsonpathDialect.renderArray', () => {
   it('element eq filters over [*] with phase-1 var naming', () => {
     expect(runArray({ field: 'tags', elementType: 'string', operator: 'eq', value: 'a' })).toEqual({
       where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)',
-      values: ['$."tags"[*] ? (@ == $v)', { v: 'a' }],
+      values: ['strict $."tags"[*] ? (@ == $v)', { v: 'a' }],
     });
   });
 
   it('element range / terms / date / contains', () => {
     expect(runArray({ field: 'nums', elementType: 'numeric', operator: 'range', value: [1, 9] }).values[0]).toBe(
-      '$."nums"[*] ? (@ >= $lo && @ <= $hi)',
+      'strict $."nums"[*] ? (@ >= $lo && @ <= $hi)',
     );
     expect(runArray({ field: 'tags', elementType: 'string', operator: 'terms', value: ['a', 'b'] }).values[0]).toBe(
-      '$."tags"[*] ? (@ == $v0 || @ == $v1)',
+      'strict $."tags"[*] ? (@ == $v0 || @ == $v1)',
     );
     expect(runArray({ field: 'dates', elementType: 'date', operator: 'eq', value: '2020-01-01' }).values[0]).toBe(
-      '$."dates"[*] ? (@.datetime() == $v.datetime())',
+      'strict $."dates"[*] ? (@.datetime() == $v.datetime())',
     );
     // contains embeds an escaped regex literal and passes empty vars
     expect(runArray({ field: 'tags', elementType: 'string', operator: 'contains', value: 'a.b' })).toEqual({
       where: `jsonb_path_exists("data", $1::jsonpath, '{}', true)`,
-      values: ['$."tags"[*] ? (@ like_regex "a\\\\.b")'],
+      values: ['strict $."tags"[*] ? (@ like_regex "a\\\\.b")'],
     });
   });
 
@@ -216,7 +216,7 @@ describe('jsonpathDialect.renderElemMatch', () => {
       }),
     ).toEqual({
       where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)',
-      values: ['$."items"[*] ? (@."sku" == $v0 && @."qty" > $v1)', { v0: 'x', v1: 1 }],
+      values: ['strict $."items"[*] ? (@."sku" == $v0 && @."qty" > $v1)', { v0: 'x', v1: 1 }],
     });
   });
 
@@ -236,7 +236,7 @@ describe('jsonpathDialect.renderElemMatch', () => {
         ],
       }).values[0],
     ).toBe(
-      '$."items"[*] ? (@."sku" == $v0 && ((@."qty" >= $v1 && @."qty" <= $v2) || (@."tag" == $v3 || @."tag" == $v4)))',
+      'strict $."items"[*] ? (@."sku" == $v0 && ((@."qty" >= $v1 && @."qty" <= $v2) || (@."tag" == $v3 || @."tag" == $v4)))',
     );
   });
 
@@ -253,7 +253,7 @@ describe('jsonpathDialect.renderElemMatch', () => {
         ],
       }).values[0],
     ).toBe(
-      '$."items"[*] ? (@."detail"."x" == $v0 && @."d".datetime() >= $v1.datetime() && @."s" starts with $v2 && (!exists (@."n") || @."n" == null) && (exists (@."m") && @."m" != null))',
+      'strict $."items"[*] ? (@."detail"."x" == $v0 && @."d".datetime() >= $v1.datetime() && @."s" starts with $v2 && ((@."n" != null) is unknown || !(@."n" != null)) && @."m" != null)',
     );
   });
 
@@ -269,7 +269,7 @@ describe('jsonpathDialect.renderElemMatch', () => {
           },
         ],
       }).values[0],
-    ).toBe('$."orders"[*] ? (@."status" == $v0 && exists (@."lines"[*] ? (@."sku" == $v1)))');
+    ).toBe('strict $."orders"[*] ? (@."status" == $v0 && exists (@."lines"[*] ? (@."sku" == $v1)))');
   });
 
   it('passes an empty vars object when no vars are used', () => {
@@ -280,7 +280,7 @@ describe('jsonpathDialect.renderElemMatch', () => {
       }),
     ).toEqual({
       where: `jsonb_path_exists("data", $1::jsonpath, '{}', true)`,
-      values: ['$."items"[*] ? (@."s" like_regex "x")'],
+      values: ['strict $."items"[*] ? (@."s" like_regex "x")'],
     });
   });
 
@@ -290,7 +290,7 @@ describe('jsonpathDialect.renderElemMatch', () => {
         logic: 'and',
         filters: [{ field: 'a"b', dataType: 'string', operator: 'eq', value: 'x' }],
       }).values[0],
-    ).toBe('$."items"[*] ? (@."a\\"b" == $v0)');
+    ).toBe('strict $."items"[*] ? (@."a\\"b" == $v0)');
   });
 
   it('renders scalar-array conditions inside elemmatch as a nested path predicate', () => {
@@ -361,7 +361,7 @@ describe('jsonpathDialect.renderElemMatch — nor/not groups', () => {
           { field: 'b', dataType: 'numeric', operator: 'eq', value: 2 },
         ],
       }).values[0],
-    ).toBe('$."items"[*] ? ((@."a" == $v0 || @."b" == $v1) is unknown || !(@."a" == $v0 || @."b" == $v1))');
+    ).toBe('strict $."items"[*] ? ((@."a" == $v0 || @."b" == $v1) is unknown || !(@."a" == $v0 || @."b" == $v1))');
   });
 
   it('negates a nested not group with (…) is unknown || !(…) and wraps it in the conjunction', () => {
@@ -376,7 +376,7 @@ describe('jsonpathDialect.renderElemMatch — nor/not groups', () => {
           },
         ],
       }).values[0],
-    ).toBe('$."items"[*] ? (@."sku" == $v0 && ((@."qty" > $v1) is unknown || !(@."qty" > $v1)))');
+    ).toBe('strict $."items"[*] ? (@."sku" == $v0 && ((@."qty" > $v1) is unknown || !(@."qty" > $v1)))');
   });
 });
 

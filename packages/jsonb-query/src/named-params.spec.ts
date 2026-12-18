@@ -45,7 +45,7 @@ describe('toNamedParams', () => {
     );
     expect(toNamedParams(r)).toEqual({
       where: 'jsonb_path_exists("data", :p1::jsonpath, :p2::jsonb, true)',
-      params: { p1: '$."tags"[*] ? (@ == $v)', p2: { v: 'a' } },
+      params: { p1: 'strict $."tags"[*] ? (@ == $v)', p2: { v: 'a' } },
     });
   });
 
@@ -94,7 +94,7 @@ describe('buildNamedJsonbQuery', () => {
       ),
     ).toEqual({
       where: 'jsonb_path_exists("data", :p5::jsonpath, :p6::jsonb, true)',
-      params: { p5: '$."tags"[*] ? (@ == $v)', p6: { v: 'a' } },
+      params: { p5: 'strict $."tags"[*] ? (@ == $v)', p6: { v: 'a' } },
     });
   });
 

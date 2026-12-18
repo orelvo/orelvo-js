@@ -36,7 +36,7 @@ function memberAccessor(root: '$' | '@', field: string): string {
   );
 }
 
-/** jsonpath `!`, with "unknown" (missing member, mismatched types) read as false. */
+/** jsonpath `!`, with "unknown" (missing member, a value of another shape, mismatched types) read as false. */
 function pathNot(pred: string): string {
   return `(${pred}) is unknown || !(${pred})`;
 }
@@ -160,12 +160,13 @@ function scalarPredicate(
       return { pred: `${acc} like_regex "${lit}"`, compound: false };
     }
     // isnull/isnotnull only reach here inside elemmatch (root conditions use
-    // the SQL fallback). Covers both a missing member and a JSON null, matching
-    // legacy `#>>` semantics.
+    // the SQL fallback). In a strict path a missing member is an error, which a
+    // predicate reads as unknown: `!= null` is true for a stored value, false for
+    // a JSON null and unknown for a missing one, matching legacy `#>>`.
     case 'isnull':
-      return { pred: `!exists (${acc}) || ${acc} == null`, compound: true };
+      return { pred: pathNot(`${acc} != null`), compound: true };
     case 'isnotnull':
-      return { pred: `exists (${acc}) && ${acc} != null`, compound: true };
+      return { pred: `${acc} != null`, compound: false };
     case 'icontains': {
       const lit = escapeJsonpathString(escapeRegexLiteral(String(assertScalarValue(operator, value))));
       return { pred: `${acc} like_regex "${lit}" flag "i"`, compound: false };
@@ -275,7 +276,8 @@ function conditionPredicate(node: JsonbCondition, sink: VarSink): string {
     const operator = (isNeq ? 'eq' : arr.operator) as JsonbScalarOperator;
     const { pred } = scalarPredicate('@', arr.elementType, operator, arr.value, sink);
     const existsPred = `exists (${acc}[*] ? (${pred}))`;
-    return isNeq ? `(!${existsPred})` : existsPred; // exists() is never unknown
+    // In a strict path exists() is unknown when the member is missing or not an array.
+    return isNeq ? `(${pathNot(existsPred)})` : existsPred;
   }
   if (node.dataType === 'object') {
     // Unreachable: object conditions force the SQL EXISTS fallback. Guard
@@ -333,7 +335,9 @@ export const jsonpathDialect: JsonbQueryDialect = {
     const isNeq = operator === 'neq';
     const sink = namedSink();
     const { pred } = scalarPredicate('@', elementType, isNeq ? 'eq' : operator, value, sink);
-    const exists = pathExists(column, `${memberAccessor('$', field)}[*] ? (${pred})`, sink.vars, params, sink.tz);
+    // strict: lax mode would wrap a stored scalar or object as a one-element
+    // array, and unwrap a nested array before comparing.
+    const exists = pathExists(column, `strict ${memberAccessor('$', field)}[*] ? (${pred})`, sink.vars, params, sink.tz);
     return isNeq ? sqlNot(exists) : exists;
   },
   renderElemMatch(column, condition, ctx) {
@@ -350,7 +354,7 @@ export const jsonpathDialect: JsonbQueryDialect = {
     }
     return pathExists(
       column,
-      `${memberAccessor('$', condition.field)}[*] ? (${pred})`,
+      `strict ${memberAccessor('$', condition.field)}[*] ? (${pred})`,
       sink.vars,
       ctx.params,
       sink.tz,

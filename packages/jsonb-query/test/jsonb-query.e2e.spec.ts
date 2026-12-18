@@ -251,12 +251,11 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
           );
         });
 
-        it('malformed shape divergence: scalar stored where an array is expected', async () => {
-          // id 4 stores tags: "a" (scalar). legacy's typeof guard treats it as
-          // an empty array; jsonpath lax mode auto-wraps it -> matches.
-          await expectPerDialect(
+        it('malformed shape: a scalar stored where an array is expected does not match', async () => {
+          // id 4 stores tags: "a" (scalar). Neither dialect reads it as an array.
+          await expectIds(
             one({ field: 'tags', dataType: 'array', elementType: 'string', operator: 'eq', value: 'a' }),
-            { legacy: [1], jsonpath: [1, 4] },
+            [1],
           );
         });
 
@@ -291,12 +290,11 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
 
         it('element neq = value not present (∀); missing/non-array match', async () => {
           // tags present on 1 (a,b) and 2 (b,c); 'a' present only on 1.
-          // not-present-'a' => everyone except id 1 (incl. missing tags + the
-          // malformed scalar "a" on id 4: legacy treats scalar as empty array;
-          // jsonpath lax-wraps "a" but "a" != ... wait it equals -> see note).
-          await expectPerDialect(
+          // not-present-'a' => everyone except id 1 (incl. missing tags and the
+          // malformed scalar "a" on id 4, which is not an array in either dialect).
+          await expectIds(
             { logic: 'and', filters: [{ field: 'tags', dataType: 'array', elementType: 'string', operator: 'neq', value: 'a' }] },
-            { legacy: [2, 3, 4, 5, 6, 7, 8], jsonpath: [2, 3, 5, 6, 7, 8] },
+            [2, 3, 4, 5, 6, 7, 8],
           );
         });
       });
@@ -368,10 +366,9 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
           );
         });
 
-        it('malformed shape divergence: object stored where an array is expected', async () => {
-          // id 4 stores items as a single object. legacy's guard -> no match;
-          // jsonpath lax mode wraps it into a one-element array -> matches.
-          await expectPerDialect(
+        it('malformed shape: an object stored where an array is expected does not match', async () => {
+          // id 4 stores items as a single object. Neither dialect reads it as a one-element array.
+          await expectIds(
             {
               logic: 'and',
               filters: [
@@ -387,7 +384,7 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
                 },
               ],
             },
-            { legacy: [], jsonpath: [4] },
+            [],
           );
         });
 

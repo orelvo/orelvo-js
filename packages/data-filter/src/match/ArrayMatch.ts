@@ -16,7 +16,8 @@ function toTimestamp(value: unknown): number {
 /** Strict, transform-aware per-element equality (∃ uses this for eq/containsall). */
 function eqElement(el: unknown, value: unknown, elementType: MatchQueryDataType): boolean {
   if (elementType === 'date') {
-    const a = toTimestamp(el);
+    // `new Date(['2026-01-15'])` would read a nested array as a date.
+    const a = Array.isArray(el) ? NaN : toTimestamp(el);
     return !Number.isNaN(a) && a === toTimestamp(value);
   }
   // `==`: the value may be a bigint, which equals the number it stands for.
