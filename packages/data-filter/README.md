@@ -124,6 +124,9 @@ engines do, so the in-memory engine agrees with them:
   `dataType: 'array'`.
 - Store numbers as numbers. `"30"` in a numeric field is silently left out of
   `gt` / `lt` / `eq` results, so convert on write (see `@orelvo/data-transform`).
+- Dates compare to the microsecond, as PostgreSQL does: the seventh to ninth
+  fraction digits are rounded to the nearest microsecond (`…00.9999999Z` is the
+  next second), for stored values and condition values alike.
 - A `date` condition value must be a valid `Date` or a string in the shape of
   the table above; anything else (`"garbage"`, `"2026/01/15"`, a number, a time
   without an offset) throws, as `@orelvo/jsonb-query` does when it builds a query.

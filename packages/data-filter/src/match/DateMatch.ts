@@ -6,10 +6,11 @@ import { dateValue, storedDate } from './dateShape';
 export class DateMatch {
   isMatch = false;
   validPath = true;
-  matchs: number[] = [];
+  /** Moments are microseconds since 1970, as BigInt (see dateShape.ts). */
+  matchs: bigint[] = [];
   private missing: boolean;
-  targets: number[];
-  values: number[];
+  targets: bigint[];
+  values: bigint[];
 
   constructor(
     private field: string,
@@ -26,16 +27,17 @@ export class DateMatch {
     const nullCheck = operator === 'isnull' || operator === 'isnotnull';
     this.values = nullCheck ? [] : (Array.isArray(value) ? value : [value]).map((i) => dateValue(i, operator, field));
 
-    // Only a stored string shaped like a date is one (NaN otherwise, which
-    // compares false with everything): not a number, not an array, not a Date.
+    // Only a stored string shaped like a date is one: not a number, not an
+    // array. Anything else leaves no target, so nothing compares with it.
     this.missing = target === null || target === undefined;
-    this.targets = this.missing ? [] : [storedDate(target)];
+    const stored = this.missing ? undefined : storedDate(target);
+    this.targets = stored === undefined ? [] : [stored];
     this.isMatch = this[this.operator as Exclude<typeof this.operator, 'exists'>]();
   }
 
   private eq() {
     this.matchs = this.values.filter(
-      (value) => !Number.isNaN(value) && this.targets.includes(value),
+      (value) => this.targets.includes(value),
     );
     return this.matchs.length === this.values.length;
   }
@@ -43,7 +45,7 @@ export class DateMatch {
   private neq() {
     // value-absent + NaN-safe: an unparseable (NaN) filter value never matches.
     this.matchs = this.values.filter(
-      (value) => !Number.isNaN(value) && !this.targets.includes(value),
+      (value) => !this.targets.includes(value),
     );
     return this.matchs.length === this.values.length;
   }
@@ -91,7 +93,7 @@ export class DateMatch {
 
   private terms() {
     this.matchs = this.values.filter(
-      (value) => !Number.isNaN(value) && this.targets.includes(value),
+      (value) => this.targets.includes(value),
     );
     return this.matchs.length > 0;
   }

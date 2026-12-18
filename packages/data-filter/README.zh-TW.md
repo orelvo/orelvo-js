@@ -114,6 +114,8 @@ resolvePath(data, 'user.missing', { fallbackOnEmpty: false }); // null instead o
   都是 false,`neq "a"` 是 true。要比對陣列裡的元素,請用 `dataType: 'array'`。
 - 數字請存成數字。數值欄位裡的 `"30"` 不會出現在 `gt` / `lt` / `eq` 的結果裡,也不會報錯,
   所以要在寫入時轉型(見 `@orelvo/data-transform`)。
+- 日期比到微秒,跟 PostgreSQL 一樣:小數秒的第 7 到第 9 位會四捨五入到最接近的微秒
+  (`…00.9999999Z` 就是下一秒),存的值與條件的值都一樣。
 - `date` 條件的值必須是有效的 `Date`,或上表寫法的字串;其他的(`"garbage"`、`"2026/01/15"`、數字、
   沒寫時區的時間)會拋錯,跟 `@orelvo/jsonb-query` 建構查詢時一樣。
 - 條件的值本身仍會轉型:數值條件給 `value: "100"` 可以用;給的不是數字(`""`、`"abc"`)會拋錯。

@@ -35,6 +35,7 @@ The three engines (jsonb-query `legacy`, jsonb-query `jsonpath`, data-filter) no
 ### data-filter
 
 - A `date` condition takes a stored value as a date only when it is a string in the shape jsonb-query reads (`YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM:SS` with an optional fraction and `Z` or `±HH:MM`) and a real date. Before, anything `new Date()` parses was a date: `"7"`, `"2026"`, `"Jan 15 2026"`, `"2026/01/15"`, numbers and booleans as milliseconds, and a time without an offset in the process time zone. Those no longer match; `neq` matches them. A `Date` object in memory is still read as the moment it is.
+- Dates compare to the microsecond, as PostgreSQL does. Before, `Date.parse` cut a value to the millisecond, so a stored `…00.0004Z` equalled `…00Z` and a stored `…00.9999999Z` did not equal the next second. The seventh to ninth fraction digits are now rounded to the nearest microsecond, with the carry. `DateMatch`'s `targets` / `values` / `matchs` are `bigint` microseconds instead of `number` milliseconds.
 - A `date` condition value that is not a valid `Date` or a string in that shape throws. It used to match nothing.
 - A scalar condition no longer looks inside a stored array. `tags: ["a", "b"]` under `dataType: 'string'` used to be compared element by element. Now every operator is false for it, and `neq` is true. Use `dataType: 'array'` to test elements.
 - `elemmatch` tests every element, not only objects. `neq` / `isnull` / `not` now hold for a scalar element, as they do in SQL.

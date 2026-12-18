@@ -23,21 +23,44 @@ export const DATE_SHAPE = `^${DAY}(${TIME}|)$`;
 const DATE_RE = /* @__PURE__ */ new RegExp(DATE_SHAPE);
 
 /**
- * The moment a stored value stands for, in milliseconds, or NaN when it is not
- * a date. Only a string in the shape above is one: a number, a boolean, or
- * any other text `new Date()` would happen to parse is not. A plain date is
- * midnight UTC. A `Date` object is taken too; JSON cannot hold one, so this
- * cannot disagree with the SQL engines.
+ * The moment a text in the shape above stands for, in microseconds since
+ * 1970, read as PostgreSQL reads it: a plain date is midnight UTC, and the
+ * fraction is rounded to the microsecond the way `::timestamptz` rounds it
+ * (the nearest one, a tie going to the even microsecond, computed on the same
+ * double), with the carry going into the next second, day or year. A BigInt:
+ * microseconds pass 2^53 after the year 2255.
  */
-export function storedDate(value: unknown): number {
-  if (value instanceof Date) return value.getTime(); // in memory only: JSON cannot hold one
-  return typeof value === 'string' && DATE_RE.test(value) ? Date.parse(value) : NaN;
+function micros(text: string): bigint {
+  // Whole seconds through Date.parse; `Z` or the offset follows the fraction.
+  const fraction = text.length > 19 && text[19] === '.' ? /^[.][0-9]+/.exec(text.slice(19))![0] : '';
+  const seconds = Date.parse(text.slice(0, 19) + text.slice(19 + fraction.length));
+  let rounded = 0;
+  if (fraction) {
+    const scaled = Number(fraction) * 1000000;
+    rounded = Math.round(scaled);
+    if (rounded - scaled === 0.5 && rounded % 2 === 1) rounded -= 1; // rint(): a tie goes to even
+  }
+  return BigInt(seconds) * 1000n + BigInt(rounded);
+}
+
+/**
+ * The moment a stored value stands for, in microseconds, or `undefined` when
+ * it is not a date. Only a string in the shape above is one: a number, a
+ * boolean, or any other text `new Date()` would happen to parse is not. A
+ * `Date` object is taken too; JSON cannot hold one, so this cannot disagree
+ * with the SQL engines.
+ */
+export function storedDate(value: unknown): bigint | undefined {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? undefined : BigInt(value.getTime()) * 1000n; // in memory only
+  }
+  return typeof value === 'string' && DATE_RE.test(value) ? micros(value) : undefined;
 }
 
 /** The moment a condition value stands for. A value that is not a valid `Date` or a string in the shape above is refused. */
-export function dateValue(value: unknown, operator: string, field: string): number {
+export function dateValue(value: unknown, operator: string, field: string): bigint {
   const time = storedDate(value);
-  if (Number.isNaN(time)) {
+  if (time === undefined) {
     throw new Error(
       `[data-filter] operator '${operator}' on '${field}' needs a date as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS with Z or ±HH:MM, or a Date`,
     );

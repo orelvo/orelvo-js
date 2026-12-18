@@ -10,7 +10,7 @@ import type { MatchQueryDataType, ObjectData } from '../types';
 
 /** Strict, transform-aware per-element equality (∃ uses this for eq/containsall). */
 function eqElement(el: unknown, value: unknown, elementType: MatchQueryDataType): boolean {
-  // NaN (an element that is not a date) equals nothing.
+  // An element that is not a date (undefined) equals nothing.
   if (elementType === 'date') return storedDate(el) === dateValue(value, 'eq', 'an array element');
   // `==`: the value may be a bigint, which equals the number it stands for.
   if (elementType === 'numeric') return typeof el === 'number' && el == typeTransfer(value, 'number');
