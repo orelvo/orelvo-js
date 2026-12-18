@@ -103,7 +103,18 @@ jobs:
         with:
           node-version: 24
       - run: pnpm install --frozen-lockfile
+      # A package that has never been published has no settings page on npm, so
+      # it cannot have a trusted publisher yet. Its first release uses a
+      # short-lived token; with the secret unset, publishing is tokenless again.
+      - name: Use the npm token for a first publish
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        if: env.NPM_TOKEN != ''
+        run: echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" >> "$HOME/.npmrc"
       - name: Publish packages
         uses: changesets/action/publish@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
+        env:
+          # Automatic with trusted publishing; a token publish has to ask for it.
+          NPM_CONFIG_PROVENANCE: true
         with:
           pack-dir-artifact-id: ${{ needs.pack.outputs.pack-dir-artifact-id }}
