@@ -1,5 +1,5 @@
 {
-  "description": "Date conditions on values that are not dates. The rule: a date condition compares only a stored string shaped as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS[.fff](Z|±HH:MM); any other stored value does not match and does not fail the query. Shared by jsonb-query (both dialects) and data-filter.",
+  "description": "Date conditions on values that are not dates. The rule: a date condition compares only a stored string shaped as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS[.fff](Z|±HH:MM); any other stored value does not match and does not fail the query. Shared by jsonb-query (both dialects) and data-filter. These are the answers of dateMode 'cast', which compares moments: a stored offset time or a time without milliseconds matches, and a plain date compares with a datetime. An engine that compares dates as fixed-width text (dateMode 'isoText', Funda) answers differently and does not run this file.",
   "requires": {
     "jsonb-query.jsonpath": {
       "postgres": ">=13"
