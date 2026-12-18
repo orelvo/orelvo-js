@@ -1,5 +1,18 @@
 # @rfjs/decision-table
 
+## 0.2.0
+
+### Minor Changes
+
+- 527263f: A rule whose `when` is invalid — the engine throws on it, the group is empty, or a condition has no field/operator — is now a rule error (`kind: "invalid"`) instead of being skipped as "no match" (#315) or matching every context (#316). Evaluation stops at that rule under both hit policies (no fall-through to later rules or `defaultOutputs`; `outputs` is `null` / `[]`), and `strict: true` throws. `decisionTableSchema` / `parseTable` now reject empty or incomplete `when` trees; express "always" with `defaultOutputs`.
+
+### Patch Changes
+
+- 5a22938: Require zod 4.6.6 or later, which fixes a memory exhaustion problem when validating large constrained collections.
+- Updated dependencies [c74a58b]
+  - @orelvo/data-expr@0.2.0
+  - @orelvo/filter-builder@0.2.1
+
 ## 0.1.1
 
 ### Patch Changes

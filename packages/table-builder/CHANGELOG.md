@@ -1,5 +1,14 @@
 # @rfjs/table-builder
 
+## 0.1.1
+
+### Patch Changes
+
+- 5a22938: Require zod 4.6.6 or later, which fixes a memory exhaustion problem when validating large constrained collections.
+- Updated dependencies [b3b17c3]
+- Updated dependencies [5a22938]
+  - @orelvo/data-schema@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

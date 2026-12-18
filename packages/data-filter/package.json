@@ -1,6 +1,6 @@
 {
   "name": "@orelvo/data-filter",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "In-memory data filtering and mapping — nested logic groups, typed operators, and computed expressions",
   "main": "dist/index.js",
