@@ -67,3 +67,55 @@ import { toDateString } from '@orelvo/data-transform';
 toDateString('2024-01-15');      // '2024-01-15T00:00:00.000Z'
 toDateString(1705276800000);     // '2024-01-15T00:00:00.000Z'
 ```
+
+`toDateString` goes through `new Date()`, which is lenient: it reads a date
+without a time zone in the machine's zone and turns `2026-02-30` into 2 March.
+For values that are stored and compared, use the strict functions below.
+
+### `toDateText(text)` / `toDateTimeText(value)`
+
+The stored form of a date and of a moment in time. Both throw on anything else.
+
+```typescript
+import { toDateText, toDateTimeText } from '@orelvo/data-transform';
+
+toDateText('2026-12-24');                          // '2026-12-24' (checked, unchanged)
+toDateText('2026-02-30');                          // throws: no such date
+
+toDateTimeText('2026-12-24T08:00:00+08:00');       // '2026-12-24T00:00:00.000Z'
+toDateTimeText('2026-12-24T00:00:00.1239Z');       // '2026-12-24T00:00:00.123Z' (cut, not rounded)
+toDateTimeText(new Date());                        // same 24-character UTC text
+toDateTimeText('2026-12-24');                      // throws: a date is not a moment
+toDateTimeText('2026-12-24T08:00:00');             // throws: no time zone
+```
+
+| Kind | Stored as | Length |
+|---|---|---|
+| date | `YYYY-MM-DD` | 10 |
+| moment | `YYYY-MM-DDTHH:mm:ss.sssZ`, always UTC | 24 |
+
+The length is fixed and the zone is always UTC, so text order equals time
+order in every language and database. A date has no time zone: keep it as
+text and never pass it through `Date`. The rule is pinned by
+`contract/date-values.json` (62 cases, shipped with the package), which
+servers in other languages run as well.
+
+### `dayRange(from, timeZone, to?)`
+
+A day in a time zone as two moments, for querying a field that stores moments.
+`start` is included and `end` is not: use `gte start` and `lt end`.
+
+```typescript
+import { dayRange } from '@orelvo/data-transform';
+
+dayRange('2026-12-18', 'Asia/Taipei');
+// { start: '2026-12-17T16:00:00.000Z', end: '2026-12-18T16:00:00.000Z' }
+
+dayRange('2026-12-01', 'Asia/Taipei', '2026-12-31');   // the whole month
+```
+
+- Time zones are IANA names. Days that are 23 or 25 hours long are handled.
+- Do not use it on a field that stores a plain date; compare that with the
+  date text itself.
+- Zone rules come from the runtime (`Intl`), so a zone whose rules changed
+  recently can give a different answer on an older runtime.

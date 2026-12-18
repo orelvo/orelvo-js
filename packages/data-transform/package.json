@@ -56,6 +56,7 @@
   "homepage": "https://js.orelvo.com/packages/data-transform",
   "files": [
     "dist",
+    "contract",
     "README.md",
     "README.zh-TW.md"
   ],

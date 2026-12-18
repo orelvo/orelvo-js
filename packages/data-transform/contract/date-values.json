@@ -1,0 +1,522 @@
+{
+  "docs": "Checks on a value written to a date or datetime field. type is the declared field format. expect.ok false means the value is refused; expect.value is the text that gets stored. Rule: match the strict shape first, then confirm the calendar date exists; datetime is converted to UTC and cut (not rounded) to milliseconds.",
+  "cases": [
+    {
+      "name": "datetime: canonical form is kept",
+      "type": "datetime",
+      "input": "2026-12-24T00:00:00.000Z",
+      "expect": {
+        "ok": true,
+        "value": "2026-12-24T00:00:00.000Z"
+      }
+    },
+    {
+      "name": "datetime: seconds only gets .000",
+      "type": "datetime",
+      "input": "2026-12-24T00:00:00Z",
+      "expect": {
+        "ok": true,
+        "value": "2026-12-24T00:00:00.000Z"
+      }
+    },
+    {
+      "name": "datetime: +08:00 is converted to UTC",
+      "type": "datetime",
+      "input": "2026-12-24T08:00:00+08:00",
+      "expect": {
+        "ok": true,
+        "value": "2026-12-24T00:00:00.000Z"
+      }
+    },
+    {
+      "name": "datetime: offset crossing the day",
+      "type": "datetime",
+      "input": "2026-12-24T00:00:00+08:00",
+      "expect": {
+        "ok": true,
+        "value": "2026-12-23T16:00:00.000Z"
+      }
+    },
+    {
+      "name": "datetime: negative offset",
+      "type": "datetime",
+      "input": "2026-12-24T20:00:00-05:00",
+      "expect": {
+        "ok": true,
+        "value": "2026-12-25T01:00:00.000Z"
+      }
+    },
+    {
+      "name": "datetime: half-hour offset",
+      "type": "datetime",
+      "input": "2026-12-24T05:30:00+05:30",
+      "expect": {
+        "ok": true,
+        "value": "2026-12-24T00:00:00.000Z"
+      }
+    },
+    {
+      "name": "datetime: one fraction digit is padded",
+      "type": "datetime",
+      "input": "2026-12-24T00:00:00.1Z",
+      "expect": {
+        "ok": true,
+        "value": "2026-12-24T00:00:00.100Z"
+      }
+    },
+    {
+      "name": "datetime: beyond milliseconds is cut, not rounded",
+      "type": "datetime",
+      "input": "2026-12-31T08:00:00.1239+08:00",
+      "expect": {
+        "ok": true,
+        "value": "2026-12-31T00:00:00.123Z"
+      }
+    },
+    {
+      "name": "datetime: .9999999 does not round up",
+      "type": "datetime",
+      "input": "2026-12-24T00:00:00.9999999Z",
+      "expect": {
+        "ok": true,
+        "value": "2026-12-24T00:00:00.999Z"
+      }
+    },
+    {
+      "name": "datetime: nanoseconds",
+      "type": "datetime",
+      "input": "2026-12-24T00:00:00.123456789Z",
+      "expect": {
+        "ok": true,
+        "value": "2026-12-24T00:00:00.123Z"
+      }
+    },
+    {
+      "name": "datetime: leap day",
+      "type": "datetime",
+      "input": "2024-02-29T12:00:00Z",
+      "expect": {
+        "ok": true,
+        "value": "2024-02-29T12:00:00.000Z"
+      }
+    },
+    {
+      "name": "datetime: year 0001",
+      "type": "datetime",
+      "input": "0001-01-01T00:00:00Z",
+      "expect": {
+        "ok": true,
+        "value": "0001-01-01T00:00:00.000Z"
+      }
+    },
+    {
+      "name": "datetime: year 9999",
+      "type": "datetime",
+      "input": "9999-12-31T23:59:59.999Z",
+      "expect": {
+        "ok": true,
+        "value": "9999-12-31T23:59:59.999Z"
+      }
+    },
+    {
+      "name": "datetime: date only",
+      "type": "datetime",
+      "input": "2026-12-24",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: no time zone",
+      "type": "datetime",
+      "input": "2026-12-24T00:00:00",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: no seconds",
+      "type": "datetime",
+      "input": "2026-12-24T00:00Z",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: space separator",
+      "type": "datetime",
+      "input": "2026-12-24 00:00:00Z",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: lowercase t",
+      "type": "datetime",
+      "input": "2026-12-24t00:00:00Z",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: lowercase z",
+      "type": "datetime",
+      "input": "2026-12-24T00:00:00z",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: offset without colon",
+      "type": "datetime",
+      "input": "2026-12-24T08:00:00+0800",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: hour-only offset",
+      "type": "datetime",
+      "input": "2026-12-24T08:00:00+08",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: offset with seconds",
+      "type": "datetime",
+      "input": "2026-12-24T08:00:00+08:00:00",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: offset hour 24",
+      "type": "datetime",
+      "input": "2026-12-24T08:00:00+24:00",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: offset 99:99",
+      "type": "datetime",
+      "input": "2026-12-24T08:00:00+99:99",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: offset minute 60",
+      "type": "datetime",
+      "input": "2026-12-24T08:00:00+08:60",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: largest positive offset",
+      "type": "datetime",
+      "input": "2026-12-24T23:59:00+23:59",
+      "expect": {
+        "ok": true,
+        "value": "2026-12-24T00:00:00.000Z"
+      }
+    },
+    {
+      "name": "datetime: largest negative offset",
+      "type": "datetime",
+      "input": "2026-12-24T00:01:00-23:59",
+      "expect": {
+        "ok": true,
+        "value": "2026-12-25T00:00:00.000Z"
+      }
+    },
+    {
+      "name": "datetime: -00:00 is the same as Z",
+      "type": "datetime",
+      "input": "2026-12-24T00:00:00-00:00",
+      "expect": {
+        "ok": true,
+        "value": "2026-12-24T00:00:00.000Z"
+      }
+    },
+    {
+      "name": "datetime: 24:00:00",
+      "type": "datetime",
+      "input": "2026-12-24T24:00:00Z",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: leap second",
+      "type": "datetime",
+      "input": "2026-12-31T23:59:60Z",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: minute 60",
+      "type": "datetime",
+      "input": "2026-12-24T00:60:00Z",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: comma fraction",
+      "type": "datetime",
+      "input": "2026-12-24T00:00:00,123Z",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: dot without digits",
+      "type": "datetime",
+      "input": "2026-12-24T00:00:00.Z",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: single-digit hour",
+      "type": "datetime",
+      "input": "2026-12-24T8:00:00Z",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: 30 February",
+      "type": "datetime",
+      "input": "2026-02-30T00:00:00Z",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: 29 February in a common year",
+      "type": "datetime",
+      "input": "2026-02-29T00:00:00Z",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: month 13",
+      "type": "datetime",
+      "input": "2026-13-01T00:00:00Z",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: year 0000",
+      "type": "datetime",
+      "input": "0000-01-01T00:00:00Z",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: five-digit year",
+      "type": "datetime",
+      "input": "10000-01-01T00:00:00Z",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: offset pushes the UTC year past 9999",
+      "type": "datetime",
+      "input": "9999-12-31T23:59:59-01:00",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: offset pushes the UTC year before 0001",
+      "type": "datetime",
+      "input": "0001-01-01T00:00:00+01:00",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: leading space",
+      "type": "datetime",
+      "input": " 2026-12-24T00:00:00Z",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: trailing space",
+      "type": "datetime",
+      "input": "2026-12-24T00:00:00Z ",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: slashes",
+      "type": "datetime",
+      "input": "2026/12/24T00:00:00Z",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: empty text",
+      "type": "datetime",
+      "input": "",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "date: canonical form is kept",
+      "type": "date",
+      "input": "2026-12-24",
+      "expect": {
+        "ok": true,
+        "value": "2026-12-24"
+      }
+    },
+    {
+      "name": "date: leap day",
+      "type": "date",
+      "input": "2024-02-29",
+      "expect": {
+        "ok": true,
+        "value": "2024-02-29"
+      }
+    },
+    {
+      "name": "date: leap day in 2000",
+      "type": "date",
+      "input": "2000-02-29",
+      "expect": {
+        "ok": true,
+        "value": "2000-02-29"
+      }
+    },
+    {
+      "name": "date: year 0001",
+      "type": "date",
+      "input": "0001-01-01",
+      "expect": {
+        "ok": true,
+        "value": "0001-01-01"
+      }
+    },
+    {
+      "name": "date: year 9999",
+      "type": "date",
+      "input": "9999-12-31",
+      "expect": {
+        "ok": true,
+        "value": "9999-12-31"
+      }
+    },
+    {
+      "name": "date: a moment in time",
+      "type": "date",
+      "input": "2026-12-24T00:00:00.000Z",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "date: 30 February",
+      "type": "date",
+      "input": "2026-02-30",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "date: 29 February 1900",
+      "type": "date",
+      "input": "1900-02-29",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "date: 31 April",
+      "type": "date",
+      "input": "2026-04-31",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "date: month 00",
+      "type": "date",
+      "input": "2026-00-10",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "date: day 00",
+      "type": "date",
+      "input": "2026-12-00",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "date: no zero padding",
+      "type": "date",
+      "input": "2026-2-3",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "date: slashes",
+      "type": "date",
+      "input": "2026/12/24",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "date: no separators",
+      "type": "date",
+      "input": "20261224",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "date: year 0000",
+      "type": "date",
+      "input": "0000-01-01",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "date: trailing space",
+      "type": "date",
+      "input": "2026-12-24 ",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "date: empty text",
+      "type": "date",
+      "input": "",
+      "expect": {
+        "ok": false
+      }
+    }
+  ]
+}
