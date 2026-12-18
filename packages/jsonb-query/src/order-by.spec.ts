@@ -10,7 +10,7 @@ describe('buildJsonbOrderBy', () => {
       values: [['age']],
     });
     expect(buildJsonbOrderBy('data', [{ field: 'name', dataType: 'string' }]).orderBy).toBe(
-      '("data" #>> $1) asc',
+      `(case when jsonb_typeof("data" #> $1) = 'string' then ("data" #>> $1) COLLATE "C" end) asc`,
     );
   });
 
@@ -32,7 +32,7 @@ describe('buildJsonbOrderBy', () => {
         { field: 'name', dataType: 'string' },
       ]),
     ).toEqual({
-      orderBy: `(case when jsonb_typeof("data" #> $1) = 'number' then ("data" #>> $1)::numeric end) desc, ("data" #>> $2) asc`,
+      orderBy: `(case when jsonb_typeof("data" #> $1) = 'number' then ("data" #>> $1)::numeric end) desc, (case when jsonb_typeof("data" #> $2) = 'string' then ("data" #>> $2) COLLATE "C" end) asc`,
       values: [['age'], ['name']],
     });
     expect(
@@ -42,7 +42,7 @@ describe('buildJsonbOrderBy', () => {
 
   it('supports dot paths (multi-element text[] param)', () => {
     expect(buildJsonbOrderBy('data', [{ field: 'a.b', dataType: 'string' }])).toEqual({
-      orderBy: '("data" #>> $1) asc',
+      orderBy: `(case when jsonb_typeof("data" #> $1) = 'string' then ("data" #>> $1) COLLATE "C" end) asc`,
       values: [['a', 'b']],
     });
   });

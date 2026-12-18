@@ -50,6 +50,9 @@ function renderSort(quoted: string, spec: JsonbSortSpec, params: ParamBuilder, i
   let key = text;
   if (spec.dataType === 'date') {
     key = isoText ? `${raw} COLLATE "C"` : `(case when ${dateGuard(jsonb, raw)} then ${text} end)`;
+  } else if (spec.dataType === 'string') {
+    // Code-point order, the same in every database locale and in JS and Go.
+    key = `(case when jsonb_typeof(${jsonb}) = 'string' then ${raw} COLLATE "C" end)`;
   } else if (jsonType) {
     key = `(case when jsonb_typeof(${jsonb}) = '${jsonType}' then ${text} end)`;
   }

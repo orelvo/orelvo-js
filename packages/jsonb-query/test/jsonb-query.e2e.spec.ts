@@ -703,6 +703,38 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
           }
         });
       });
+
+      it('orders text by code point, and a value that is not a string as NULL', async () => {
+        await client.query('create temp table if not exists sort_text_t (id int primary key, data jsonb)');
+        await client.query('truncate sort_text_t');
+        // id → s. U+FF5A (fullwidth z) is below the emoji U+1F600, which is past U+FFFF.
+        const rows: Array<[number, unknown]> = [
+          [1, { s: 'a' }],
+          [2, { s: 'B' }],
+          [3, { s: '9' }],
+          [4, { s: '10' }],
+          [5, { s: '\u{1F600}' }],
+          [6, { s: '\uFF5A' }],
+          [7, { s: 'é' }],
+          [8, { s: 'Z' }],
+          [9, { s: 5 }],
+          [10, { s: ['a'] }],
+          [11, { s: null }],
+          [12, {}],
+          [13, { s: '' }],
+        ];
+        for (const [id, data] of rows) {
+          await client.query('insert into sort_text_t values ($1, $2::jsonb)', [id, JSON.stringify(data)]);
+        }
+        const sorted = async (direction: 'asc' | 'desc', nulls: 'first' | 'last'): Promise<number[]> => {
+          const ob = buildJsonbOrderBy('data', [{ field: 's', dataType: 'string', direction, nulls }]);
+          const res = await client.query(`select id from sort_text_t order by ${ob.orderBy}, id`, ob.values);
+          return res.rows.map((r: { id: number }) => r.id);
+        };
+        // '' < '10' < '9' < 'B' < 'Z' < 'a' < 'é' < 'ｚ' < '😀', then the number, the array, null and missing.
+        expect(await sorted('asc', 'last')).toEqual([13, 4, 3, 2, 8, 1, 7, 6, 5, 9, 10, 11, 12]);
+        expect(await sorted('desc', 'first')).toEqual([9, 10, 11, 12, 5, 6, 7, 1, 8, 2, 3, 4, 13]);
+      });
     },
   );
 });
