@@ -234,6 +234,11 @@ matchQuery(data, wrap({ field: 'tags', dataType: 'array', elementType: 'string',
 matchQuery(data, wrap({ field: 'tags', dataType: 'array', elementType: 'string', operator: 'containsall', value: ['a', 'b'] }));
 
 // arrays of objects: elemmatch — the SAME element must satisfy all sub-conditions
+// Only an element that is an object is tested: null, a scalar or a nested array
+// never satisfies it, even with neq / isnull / not inside (a stray null in
+// `items` does not make `status neq "done"` match). A Date held in memory is not
+// an object either (it is a string once stored); any other object is read by
+// its own keys. not(elemmatch) holds for an array with no object in it.
 matchQuery(data, wrap({
   field: 'items', dataType: 'array', elementType: 'object', operator: 'elemmatch',
   filters: { logic: 'and', filters: [

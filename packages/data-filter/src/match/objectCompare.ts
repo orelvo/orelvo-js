@@ -4,7 +4,8 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
     typeof value === 'object' &&
     value !== null &&
     !Array.isArray(value) &&
-    !(value instanceof Date)
+    // Not `instanceof`: a Date from another realm (vm, iframe, worker) is still a Date.
+    Object.prototype.toString.call(value) !== '[object Date]'
   );
 }
 

@@ -422,6 +422,16 @@ boolean → `eq terms`.
 
 ### Arrays of objects (`elemmatch`)
 
+`elemmatch` means: the array has an element that **is an object** and satisfies
+every sub-condition. An element that is not an object (`null`, a string, a
+number, a nested array) never satisfies an `elemmatch`, whatever the
+sub-conditions are, and this holds for an `elemmatch` inside another one too.
+It is the same principle as elsewhere: a condition looks only at values of the
+right JSON type. Real arrays often hold a stray `null`, and
+`items elemmatch { status neq "done" }` must not return a document just because
+of that `null`. So `not(elemmatch …)` holds for an array with no object in it,
+as it does for a missing value, an empty array and a value that is not an array.
+
 All sub-conditions must hold on the **same element**. Sub-`field`s are relative
 to the element; nested `and`/`or` groups and nested `elemmatch` are supported.
 Object-valued and scalar-array conditions are supported inside `elemmatch`. In
@@ -446,10 +456,12 @@ either way.
 }
 // legacy:   (exists (select 1 from jsonb_array_elements(
 //             case when jsonb_typeof("data" #> $1) = 'array' then "data" #> $1 else '[]'::jsonb end) as e1
-//             where (((e1.value #>> $2) = $3) and jsonb_typeof(e1.value #> $2) = 'string')
+//             where case when jsonb_typeof(e1.value) = 'object' then
+//               (((e1.value #>> $2) = $3) and jsonb_typeof(e1.value #> $2) = 'string')
 //               and (case when jsonb_typeof(e1.value #> $4) = 'number'
-//                         then ((e1.value #>> $4)::numeric > $5) else false end)))
-// jsonpath: strict $."items"[*] ? (@."sku" == $v0 && @."qty" > $v1)
+//                         then ((e1.value #>> $4)::numeric > $5) else false end)
+//             else false end))
+// jsonpath: strict $."items"[*] ? (@.type() == "object" && (@."sku" == $v0 && @."qty" > $v1))
 ```
 
 ### Group logic (`and` / `or` / `nor` / `not`)
@@ -513,8 +525,11 @@ array. If you index such a path, index that expression.
 - An array condition (`dataType: 'array'`) and `elemmatch` match a stored array
   only, never a scalar, an object or `null`. An element test does not look
   into a nested array: `[["7"]]` does not contain `"7"`.
-- Inside `elemmatch` every element is tested as it is. An element that is not
-  an object has no keys, so `neq` / `isnull` / `not` hold for it.
+- Inside `elemmatch` only an element that is an object is tested. `null`, a
+  scalar or a nested array never satisfies it, not even with `neq` / `ineq` /
+  `isnull` / `not` / `nor` inside. `not(elemmatch …)` holds for an array with
+  no object in it. (Scalar-array conditions are about scalar elements and are
+  not affected.)
 - `neq`, `ineq`, `not` and `nor` match every such row (next section).
 
 ### Missing values and stored types

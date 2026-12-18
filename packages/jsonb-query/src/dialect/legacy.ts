@@ -187,7 +187,9 @@ function makeLegacyDialect(isoText: boolean): JsonbQueryDialect {
       if (sub.length === 0) {
         throw new JsonbQueryError('Operator "elemmatch" requires a filter group with at least one condition', 'EMPTY_FILTER_GROUP');
       }
-      return `(exists (select 1 from jsonb_array_elements(${guarded}) as ${alias} where ${sub}))`;
+      // Only an element that is an object is tested. CASE, not AND: AND does not
+      // promise to skip `sub` for an element of another type.
+      return `(exists (select 1 from jsonb_array_elements(${guarded}) as ${alias} where case when jsonb_typeof(${alias}.value) = 'object' then ${sub} else false end))`;
     },
   };
 }

@@ -368,6 +368,13 @@ boolean → `eq terms`。
 
 ### 物件陣列（`elemmatch`）
 
+`elemmatch` 的意思是：陣列裡有一個元素**是物件**，而且符合所有子條件。
+不是物件的元素（`null`、字串、數字、巢狀陣列）永遠不算符合，不管子條件是什麼；
+`elemmatch` 裡面再包一層 `elemmatch` 也一樣。道理跟其他地方相同：條件只看 JSON 型別對的值。
+實際資料的陣列裡常會混進一個 `null`，`items elemmatch { status neq "done" }`
+不應該只因為那個 `null` 就把整筆資料查出來。所以陣列裡如果一個物件都沒有，
+`not(elemmatch …)` 會成立；欄位不存在、空陣列、值不是陣列時也一樣成立。
+
 所有子條件必須在**同一個元素**上成立。子條件的 `field` 為相對於元素的路徑；
 支援巢狀 `and`/`or` 群組與巢狀 `elemmatch`。`elemmatch` 裡也可以放物件條件與純量陣列條件。
 在 `jsonpath` 方言裡，一個 `elemmatch` 就是一段 SQL/JSON 路徑述詞；但只要它裡面（不管第幾層）
@@ -388,10 +395,12 @@ boolean → `eq terms`。
 }
 // legacy:   (exists (select 1 from jsonb_array_elements(
 //             case when jsonb_typeof("data" #> $1) = 'array' then "data" #> $1 else '[]'::jsonb end) as e1
-//             where (((e1.value #>> $2) = $3) and jsonb_typeof(e1.value #> $2) = 'string')
+//             where case when jsonb_typeof(e1.value) = 'object' then
+//               (((e1.value #>> $2) = $3) and jsonb_typeof(e1.value #> $2) = 'string')
 //               and (case when jsonb_typeof(e1.value #> $4) = 'number'
-//                         then ((e1.value #>> $4)::numeric > $5) else false end)))
-// jsonpath: strict $."items"[*] ? (@."sku" == $v0 && @."qty" > $v1)
+//                         then ((e1.value #>> $4)::numeric > $5) else false end)
+//             else false end))
+// jsonpath: strict $."items"[*] ? (@.type() == "object" && (@."sku" == $v0 && @."qty" > $v1))
 ```
 
 ### 群組邏輯（`and` / `or` / `nor` / `not`）
@@ -444,7 +453,9 @@ legacy 方言把路徑寫成 `data #>> '{a,b}'`。PostgreSQL 在這種寫法裡�
 - 單值條件（`string`、`numeric`、`boolean`、`date`）不會符合存成陣列或物件的值。`eq "7"` 不符合 `["7"]`。
 - 陣列條件（`dataType: 'array'`）與 `elemmatch` 只符合存成陣列的值，不會符合單值、物件或 `null`。
   比對元素時不會往巢狀陣列裡看：`[["7"]]` 不算含有 `"7"`。
-- `elemmatch` 裡每個元素都照原樣比對。不是物件的元素沒有任何鍵，所以 `neq` / `isnull` / `not` 對它成立。
+- `elemmatch` 只比對是物件的元素。`null`、單值、巢狀陣列永遠不算符合，
+  就算裡面用的是 `neq` / `ineq` / `isnull` / `not` / `nor` 也一樣。陣列裡一個物件都沒有時，
+  `not(elemmatch …)` 成立。（純量陣列條件看的本來就是單值元素，不受影響。）
 - `neq`、`ineq`、`not`、`nor` 會符合這些資料（見下一節）。
 
 ### 缺值與儲存型別

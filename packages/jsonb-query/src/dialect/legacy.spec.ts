@@ -269,7 +269,7 @@ describe('legacyDialect.renderElemMatch', () => {
     });
     const where = legacyDialect.renderElemMatch('"data"', cond as never, ctx);
     expect(where).toBe(
-      `(exists (select 1 from jsonb_array_elements(${GUARD('"data"', '$1')}) as e1 where <<sub:e1.value>>))`,
+      `(exists (select 1 from jsonb_array_elements(${GUARD('"data"', '$1')}) as e1 where case when jsonb_typeof(e1.value) = 'object' then <<sub:e1.value>> else false end))`,
     );
     expect(seen).toEqual(['e1.value']);
     expect(p.values).toEqual([['items']]);
