@@ -1,0 +1,349 @@
+{
+  "description": "range takes its two bounds in the order given, like SQL BETWEEN: a reversed pair matches nothing. A stored empty array is a value, not null. Shared by jsonb-query (both dialects) and data-filter.",
+  "requires": {
+    "jsonb-query.jsonpath": {
+      "postgres": ">=13"
+    }
+  },
+  "docs": [
+    {
+      "id": 1,
+      "data": {
+        "n": 30,
+        "s": "m",
+        "b": true,
+        "d": "2026-01-15",
+        "ns": [
+          30
+        ],
+        "ds": [
+          "2026-01-15"
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "data": {
+        "n": [],
+        "s": [],
+        "b": [],
+        "d": [],
+        "ns": [],
+        "ds": []
+      }
+    },
+    {
+      "id": 3,
+      "data": {}
+    },
+    {
+      "id": 4,
+      "data": {
+        "n": null,
+        "s": null,
+        "b": null,
+        "d": null
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "numeric range in order",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "n",
+            "dataType": "numeric",
+            "operator": "range",
+            "value": [
+              1,
+              40
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          1
+        ]
+      }
+    },
+    {
+      "name": "numeric range with the bounds reversed matches nothing",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "n",
+            "dataType": "numeric",
+            "operator": "range",
+            "value": [
+              40,
+              1
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ids": []
+      }
+    },
+    {
+      "name": "date range in order",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "range",
+            "value": [
+              "2026-01-01",
+              "2026-01-31"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          1
+        ]
+      }
+    },
+    {
+      "name": "date range with the bounds reversed matches nothing",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "range",
+            "value": [
+              "2026-01-31",
+              "2026-01-01"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ids": []
+      }
+    },
+    {
+      "name": "string range with the bounds reversed matches nothing",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "s",
+            "dataType": "string",
+            "operator": "range",
+            "value": [
+              "z",
+              "a"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ids": []
+      }
+    },
+    {
+      "name": "numeric element range with the bounds reversed matches nothing",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "ns",
+            "dataType": "array",
+            "elementType": "numeric",
+            "operator": "range",
+            "value": [
+              40,
+              1
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ids": []
+      }
+    },
+    {
+      "name": "date element range with the bounds reversed matches nothing",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "ds",
+            "dataType": "array",
+            "elementType": "date",
+            "operator": "range",
+            "value": [
+              "2026-01-31",
+              "2026-01-01"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ids": []
+      }
+    },
+    {
+      "name": "string isnull is false for a stored empty array",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "s",
+            "dataType": "string",
+            "operator": "isnull"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "name": "string isnotnull is true for a stored empty array",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "s",
+            "dataType": "string",
+            "operator": "isnotnull"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "name": "numeric isnull is false for a stored empty array",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "n",
+            "dataType": "numeric",
+            "operator": "isnull"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "name": "numeric isnotnull is true for a stored empty array",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "n",
+            "dataType": "numeric",
+            "operator": "isnotnull"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "name": "boolean isnull is false for a stored empty array",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "b",
+            "dataType": "boolean",
+            "operator": "isnull"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "name": "boolean isnotnull is true for a stored empty array",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "b",
+            "dataType": "boolean",
+            "operator": "isnotnull"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "name": "date isnull is false for a stored empty array",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "isnull"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "name": "date isnotnull is true for a stored empty array",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "isnotnull"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          1,
+          2
+        ]
+      }
+    }
+  ]
+}

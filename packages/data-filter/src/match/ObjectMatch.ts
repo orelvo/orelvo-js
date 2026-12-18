@@ -1,6 +1,6 @@
 import { resolvePath } from '../path/resolve';
 import { assertOperator, OBJECT_OPERATORS } from './operators';
-import { contains, deepEqual } from './objectCompare';
+import { contains, deepEqual, isPlainObject } from './objectCompare';
 
 export class ObjectMatch {
   isMatch = false;
@@ -13,6 +13,11 @@ export class ObjectMatch {
     assertOperator('object', operator, OBJECT_OPERATORS);
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const target = resolvePath(data, field);
+    const needsValue = operator === 'eq' || operator === 'neq' || operator === 'contains';
+    // A missing value used to compare as {}; jsonb-query refuses it when it builds the query.
+    if (needsValue && !isPlainObject(value)) {
+      throw new Error(`[data-filter] operator '${operator}' on '${field}' needs a plain object value`);
+    }
     const expected = value ?? {};
     switch (operator) {
       case 'isnull':

@@ -156,7 +156,7 @@ describe('null, undefined object matchQueryArray', () => {
                                     field: 'cost',
                                     operator: 'range',
                                     dataType: 'numeric',
-                                    value: [-500, -1000],
+                                    value: [-1000, -500],
                                 },
                                 // 3, 4, 5
                                 {
@@ -196,7 +196,7 @@ describe('null, undefined object matchQueryArray', () => {
                                     field: 'cost',
                                     operator: 'range',
                                     dataType: 'numeric',
-                                    value: [-500, -1000],
+                                    value: [-1000, -500],
                                 },
                                 // 3, 4, 5
                                 {
@@ -347,7 +347,7 @@ describe('object matchQueryArray', () => {
                                     field: 'cost',
                                     operator: 'range',
                                     dataType: 'numeric',
-                                    value: [-500, -1000],
+                                    value: [-1000, -500],
                                 },
                                 // 3, 4, 5, 6
                                 {
@@ -387,7 +387,7 @@ describe('object matchQueryArray', () => {
                                     field: 'cost',
                                     operator: 'range',
                                     dataType: 'numeric',
-                                    value: [-500, -1000],
+                                    value: [-1000, -500],
                                 },
                                 // 3, 4, 5, 6
                                 {
@@ -419,7 +419,7 @@ describe('object matchQueryArray', () => {
                             field: 'cost',
                             operator: 'range',
                             dataType: 'numeric',
-                            value: [-500, -1000],
+                            value: [-1000, -500],
                         },
                         // 3, 4, 5, 6
                         {

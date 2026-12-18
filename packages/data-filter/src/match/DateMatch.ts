@@ -7,6 +7,7 @@ export class DateMatch {
   isMatch = false;
   validPath = true;
   matchs: number[] = [];
+  private missing: boolean;
   targets: number[];
   values: number[];
 
@@ -30,7 +31,8 @@ export class DateMatch {
       .map((i) => this.toTimestamp(i as string | number | boolean | Date));
     this.targets = targets;
 
-    if (target === null || target === undefined) {
+    this.missing = target === null || target === undefined;
+    if (this.missing) {
       this.targets = [];
     }
 
@@ -58,8 +60,9 @@ export class DateMatch {
     return this.matchs.length === this.values.length;
   }
 
+  // A stored [] is a value: only a missing key and null are null, as in SQL.
   private isnull() {
-    return this.targets.length == 0;
+    return this.missing;
   }
 
   private isnotnull() {
@@ -92,7 +95,8 @@ export class DateMatch {
         `[data-filter] range operator requires exactly 2 values, received ${this.values.length}`,
       );
     }
-    const [lo, hi] = [...this.values].sort((a, b) => a - b);
+    // The bounds are taken as given, like BETWEEN: a reversed pair matches nothing.
+    const [lo, hi] = this.values;
     this.matchs = this.targets.filter((target) => target >= lo && target <= hi);
     return this.matchs.length > 0;
   }

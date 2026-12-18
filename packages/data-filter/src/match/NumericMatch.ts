@@ -7,6 +7,7 @@ export class NumericMatch {
     isMatch = false;
     validPath = true;
     matchs: number[] = [];
+    private missing: boolean;
     targets: number[];
     values: number[];
     constructor(
@@ -28,7 +29,8 @@ export class NumericMatch {
         // A stored "30" is text, not a number: it never matches, and never throws.
         const targets = ([] as unknown[]).concat(target as never);
         this.targets = (nullCheck ? targets : targets.filter((i) => typeof i === 'number')) as number[];
-        if (target === null || target === undefined) {
+        this.missing = target === null || target === undefined;
+        if (this.missing) {
             this.targets = [];
         }
         assertOperator('numeric', this.operator, NUMERIC_OPERATORS);
@@ -62,13 +64,15 @@ export class NumericMatch {
         // NaN-safe (parity with DateMatch.neq): an unparseable filter value
         // never counts as "absent", so a garbage value does not silently match.
         this.matchs = this.values.filter(
-            (value) => !Number.isNaN(value) && !this.targets.includes(value),
+            // `==`, not includes(): a bigint value equals the number it stands for.
+            (value) => !Number.isNaN(value) && !this.targets.some((target) => target == value),
         );
         return this.matchs.length === this.values.length;
     }
 
+    // A stored [] is a value: only a missing key and null are null, as in SQL.
     private isnull() {
-        return this.targets.length == 0;
+        return this.missing;
     }
 
     private isnotnull() {
@@ -165,7 +169,8 @@ export class NumericMatch {
                 `[data-filter] range operator requires exactly 2 values, received ${this.values.length}`,
             );
         }
-        const [lo, hi] = [...this.values].sort((a, b) => a - b);
+        // The bounds are taken as given, like BETWEEN: [40, 1] matches nothing.
+        const [lo, hi] = this.values;
         this.matchs = this.targets.filter(
             (target) => target >= lo && target <= hi,
         );
