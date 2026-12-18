@@ -1,13 +1,24 @@
+const LEAP_YY = '(0[48]|[2468][048]|[13579][26])';
+/** 0001–9999: the cast refuses year 0000. */
+const YEAR = '([0-9]{3}[1-9]|[0-9]{2}[1-9][0-9]|[0-9][1-9][0-9]{2}|[1-9][0-9]{3})';
+/** Divisible by 4, and by 400 if by 100 (PostgreSQL and JS both count back with today's rule). */
+const LEAP_YEAR = `([0-9]{2}${LEAP_YY}|${LEAP_YY}00)`;
+const MONTH_DAY =
+  '((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|1[0-9]|2[0-8]))';
+const DAY = `(${YEAR}-${MONTH_DAY}|${LEAP_YEAR}-02-29)`;
+const TIME = 'T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,9}|)(Z|[+-](0[0-9]|1[0-5]):[0-5][0-9])';
+
 /**
  * What a date looks like: `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM:SS`, an optional
- * fraction, then `Z` or `±HH:MM`. This is a copy of `DATE_SHAPE` in
+ * fraction, then `Z` or `±HH:MM`, and only a date and time that exist (year
+ * 0001–9999, hour 00–23, minute and second 00–59, 1 to 9 fraction digits, an
+ * offset up to ±15:59). This is a copy of `DATE_SHAPE` in
  * @orelvo/jsonb-query (packages/jsonb-query/src/dialect/base.ts), so the
  * in-memory engine and the SQL engines take the same strings as dates. The
  * shared case file contract/date-dirty-values.json states the pattern as
  * `dateShape`, and a test in each package checks its copy against it.
  */
-export const DATE_SHAPE =
-  '^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+|)(Z|[+-][0-9]{2}:[0-9]{2})|)$';
+export const DATE_SHAPE = `^${DAY}(${TIME}|)$`;
 
 const DATE_RE = /* @__PURE__ */ new RegExp(DATE_SHAPE);
 

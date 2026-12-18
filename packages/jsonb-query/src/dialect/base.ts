@@ -20,18 +20,35 @@ export const SCALAR_CASTS: Record<JsonbScalarType, string> = {
   boolean: '::boolean',
 };
 
+const LEAP_YY = '(0[48]|[2468][048]|[13579][26])';
+/** 0001–9999: the cast refuses year 0000. */
+const YEAR = '([0-9]{3}[1-9]|[0-9]{2}[1-9][0-9]|[0-9][1-9][0-9]{2}|[1-9][0-9]{3})';
+/** Divisible by 4, and by 400 if by 100 (PostgreSQL and JS both count back with today's rule). */
+const LEAP_YEAR = `([0-9]{2}${LEAP_YY}|${LEAP_YY}00)`;
+const MONTH_DAY =
+  '((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|1[0-9]|2[0-8]))';
+const DAY = `(${YEAR}-${MONTH_DAY}|${LEAP_YEAR}-02-29)`;
+const TIME = 'T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,9}|)(Z|[+-](0[0-9]|1[0-5]):[0-5][0-9])';
+
 /**
  * The text a date cast may see, as a POSIX regex: `YYYY-MM-DD`, or
  * `YYYY-MM-DDTHH:MM:SS`, an optional fraction, then `Z` or `±HH:MM` — the two
  * shapes `toDateText` / `toDateTimeText` of @orelvo/data-transform write.
- * Only the shape is checked: a date that does not exist, such as
- * `2026-02-30T00:00:00Z`, still reaches the cast and PostgreSQL raises. A
- * calendar is not something to re-implement in SQL; validate dates on write.
+ *
+ * It takes real dates and times only, so that nothing it lets through makes
+ * `::timestamptz` raise (one such row would fail the whole query): year
+ * 0001–9999, a day that exists in that month and year (leap years included),
+ * hour 00–23, minute and second 00–59, 1 to 9 fraction digits, an offset up to
+ * ±15:59. test/date-shape.e2e.spec.ts walks the calendar and the clock against
+ * the real cast. `24:00:00` and a 60th second are refused although the cast
+ * would take them: JS does not read them the same way.
+ *
  * Written without `\`, `?` or `$n` so no string setting or placeholder rewrite
- * can change it.
+ * can change it. @orelvo/data-filter keeps a copy (src/match/dateShape.ts);
+ * contract/date-dirty-values.json states the pattern as `dateShape` and each
+ * package tests its copy against that file.
  */
-export const DATE_SHAPE =
-  '^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+|)(Z|[+-][0-9]{2}:[0-9]{2})|)$';
+export const DATE_SHAPE = `^${DAY}(${TIME}|)$`;
 
 const ISO_DATE = '[0-9]{4}-[0-9]{2}-[0-9]{2}';
 const ISO_TIME = 'T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z';

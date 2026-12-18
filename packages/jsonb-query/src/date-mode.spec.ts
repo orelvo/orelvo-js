@@ -223,11 +223,12 @@ describe('a date condition value must be shaped like a date', () => {
       field: 'items', dataType: 'array', elementType: 'object', operator: 'elemmatch',
       filters: date(operator, value),
     } as JsonbCondition);
-  const BAD = ['garbage', '', '2026-01-15 08:00:00+00', '2026-01-15T08:00:00', '2026-1-5', ' 2026-01-15', '20260115'];
+  const BAD = ['garbage', '', '2026-01-15 08:00:00+00', '2026-01-15T08:00:00', '2026-1-5', ' 2026-01-15', '20260115', '2026-01-15T24:00:00Z', '2026-01-15T08:00:00+16:00'];
   const GOOD = ['2026-01-15', '2026-01-15T08:00:00Z', '2026-01-15T08:00:00.123+08:00', new Date(0)];
 
   describe.each(['legacy', 'jsonpath'] as const)('%s, dateMode cast', (dialect) => {
-    it.each(BAD)('refuses %j', (value) => {
+    // isoText casts nothing, so it checks the form only; with a cast the day must exist.
+    it.each([...BAD, '2026-02-30', '2026-13-01'])('refuses %j', (value) => {
       expect(codeOf(() => buildJsonbQuery('data', date('gte', value), { dialect }))).toBe('INVALID_SCALAR_VALUE');
       expect(codeOf(() => buildJsonbQuery('data', date('range', ['2026-01-01', value]), { dialect }))).toBe('INVALID_ARRAY_VALUE');
       expect(codeOf(() => buildJsonbQuery('data', date('terms', [value]), { dialect }))).toBe('INVALID_ARRAY_VALUE');

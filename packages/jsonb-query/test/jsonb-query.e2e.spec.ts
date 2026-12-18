@@ -705,10 +705,10 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
           expect(res.rows.map((r: { id: number }) => r.id)).toEqual([1, 2]);
         });
 
-        it('still raises on a date that has the shape but does not exist (documented limit)', async () => {
+        it('a date that has the shape but does not exist is not a date: no error, no match', async () => {
           await client.query(`insert into dirty_date_t values (99, '{"d":"2026-02-30T00:00:00Z"}')`);
           try {
-            await expect(run(one({ field: 'd', dataType: 'date', operator: 'gt', value: '2026-01-01' }))).rejects.toThrow();
+            expect(await run(one({ field: 'd', dataType: 'date', operator: 'gt', value: '2026-01-01' }))).not.toContain(99);
           } finally {
             await client.query('delete from dirty_date_t where id = 99');
           }

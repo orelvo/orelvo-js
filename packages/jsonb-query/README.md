@@ -568,9 +568,20 @@ without a fraction) and what `to_jsonb(date)` writes (`2026-01-15`) still match,
 and so does `Date#toISOString()`. If your rows hold one of the spellings in the
 table, rewrite them before upgrading, or those rows drop out of date filters.
 
-Only the shape is checked. A date that has the shape but does not exist, such
-as `2026-02-30T00:00:00Z`, still makes PostgreSQL raise an error for the whole
-query. Validate dates when you write them.
+The date and the time must exist. These are not dates either: they do not
+match, sort as `NULL`, and never fail the query:
+
+| Stored text | Example |
+| --- | --- |
+| a day the month does not have | `2026-02-30`, `2026-04-31`, `2026-02-29` (2026 is not a leap year) |
+| month `00` or above `12`, day `00`, year `0000` | `2026-13-01`, `0000-01-01` |
+| hour above `23`, minute or second above `59` | `2026-01-15T24:00:00Z`, `2026-01-15T23:59:60Z` |
+| an offset beyond `±15:59` | `2026-01-15T08:00:00+16:00` |
+| more than 9 fraction digits | `2026-01-15T08:00:00.1234567890Z` |
+
+So no stored value can make a date condition or a date sort raise, in either
+dialect. This is tested against the real cast on PostgreSQL 11, 16 and 17 for
+every day of the years 0001–9999 and every hour, minute, second and offset.
 
 The condition value follows the same rule, in both dialects: a `date` value is
 a valid `Date` or a string in one of the two shapes above. Anything else
@@ -579,8 +590,8 @@ a valid `Date` or a string in one of the two shapes above. Anything else
 value must be a string in one of the two fixed-width forms (see
 [Date as ISO text](#date-as-iso-text)), and a `Date` is not taken.
 `validateJsonbFilter` checks the same thing; pass it `dateMode: 'isoText'` if
-you build with that mode. As with stored values, only the shape is checked: a
-value such as `2026-02-30` raises when the query runs, in both dialects.
+you build with that mode. A value that is not a real date, such as
+`2026-02-30`, is refused the same way.
 
 ### Semantics notes
 

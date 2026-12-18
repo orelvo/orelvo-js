@@ -1,6 +1,6 @@
 {
-  "description": "Date conditions on values that are not dates. The rule: a date condition compares only a stored string shaped as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS[.fff](Z|±HH:MM); any other stored value does not match and does not fail the query. A stored datetime ending in Z (what Date#toISOString and toDateTimeText write) matches in every engine and on every PostgreSQL version. Shared by jsonb-query (both dialects) and data-filter. These are the answers of dateMode 'cast', which compares moments: a stored offset time or a time without milliseconds matches, and a plain date compares with a datetime. An engine that compares dates as fixed-width text (dateMode 'isoText', Funda) answers differently and does not run this file.",
-  "dateShape": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+|)(Z|[+-][0-9]{2}:[0-9]{2})|)$",
+  "description": "Date conditions on values that are not dates. The rule: a date condition compares only a stored string shaped as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS[.fff](Z|±HH:MM) that is a real date and time (the pattern is `dateShape` below: year 0001-9999, a day that exists in that month and year, hour 00-23, minute and second 00-59, 1 to 9 fraction digits, offset up to ±15:59); any other stored value does not match and does not fail the query. A stored datetime ending in Z (what Date#toISOString and toDateTimeText write) matches in every engine and on every PostgreSQL version. Shared by jsonb-query (both dialects) and data-filter. These are the answers of dateMode 'cast', which compares moments: a stored offset time or a time without milliseconds matches, and a plain date compares with a datetime. An engine that compares dates as fixed-width text (dateMode 'isoText', Funda) answers differently and does not run this file.",
+  "dateShape": "^(([0-9]{3}[1-9]|[0-9]{2}[1-9][0-9]|[0-9][1-9][0-9]{2}|[1-9][0-9]{3})-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|1[0-9]|2[0-8]))|([0-9]{2}(0[48]|[2468][048]|[13579][26])|(0[48]|[2468][048]|[13579][26])00)-02-29)(T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,9}|)(Z|[+-](0[0-9]|1[0-5]):[0-5][0-9])|)$",
   "requires": {
     "jsonb-query.jsonpath": {
       "postgres": ">=12"
@@ -152,6 +152,109 @@
           }
         ]
       }
+    },
+    {
+      "id": 19,
+      "data": {
+        "d": "2026-02-30"
+      }
+    },
+    {
+      "id": 20,
+      "data": {
+        "d": "2026-02-29"
+      }
+    },
+    {
+      "id": 21,
+      "data": {
+        "d": "2026-04-31"
+      }
+    },
+    {
+      "id": 22,
+      "data": {
+        "d": "2026-13-01"
+      }
+    },
+    {
+      "id": 23,
+      "data": {
+        "d": "2026-01-00"
+      }
+    },
+    {
+      "id": 24,
+      "data": {
+        "d": "0000-01-01"
+      }
+    },
+    {
+      "id": 25,
+      "data": {
+        "d": "2026-01-15T24:00:00Z"
+      }
+    },
+    {
+      "id": 26,
+      "data": {
+        "d": "2026-01-15T23:59:60Z"
+      }
+    },
+    {
+      "id": 27,
+      "data": {
+        "d": "2026-01-15T25:61:00Z"
+      }
+    },
+    {
+      "id": 28,
+      "data": {
+        "d": "2026-01-15T08:00:00+16:00"
+      }
+    },
+    {
+      "id": 29,
+      "data": {
+        "d": "2026-01-15T08:00:00.1234567890Z"
+      }
+    },
+    {
+      "id": 30,
+      "data": {
+        "d": "2024-02-29"
+      }
+    },
+    {
+      "id": 31,
+      "data": {
+        "ds": [
+          "2026-02-30",
+          "2026-02-29",
+          "2026-04-31",
+          "2026-13-01",
+          "2026-01-00",
+          "0000-01-01",
+          "2026-01-15T24:00:00Z",
+          "2026-01-15T23:59:60Z",
+          "2026-01-15T25:61:00Z",
+          "2026-01-15T08:00:00+16:00",
+          "2026-01-15T08:00:00.1234567890Z"
+        ]
+      }
+    },
+    {
+      "id": 32,
+      "data": {
+        "items": [
+          {
+            "at": "2026-02-30"
+          },
+          {
+            "at": "2026-01-15T24:00:00Z"
+          }
+        ]
+      }
     }
   ],
   "cases": [
@@ -231,7 +334,8 @@
       "expect": {
         "ids": [
           1,
-          2
+          2,
+          30
         ]
       }
     },
@@ -333,7 +437,21 @@
           15,
           16,
           17,
-          18
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
         ]
       }
     },
@@ -365,7 +483,21 @@
           14,
           15,
           17,
-          18
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
         ]
       }
     },
@@ -390,7 +522,9 @@
           14,
           15,
           17,
-          18
+          18,
+          31,
+          32
         ]
       }
     },
@@ -417,7 +551,19 @@
           7,
           8,
           9,
-          16
+          16,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30
         ]
       }
     },
@@ -535,7 +681,21 @@
           15,
           16,
           17,
-          18
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
         ]
       },
       "skip": {
@@ -754,7 +914,21 @@
           14,
           15,
           17,
-          18
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
         ]
       }
     },
@@ -854,6 +1028,217 @@
       },
       "expect": {
         "ids": [
+          18
+        ]
+      }
+    },
+    {
+      "name": "a date that cannot exist does not match and does not fail: gte the first day",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "gte",
+            "value": "0001-01-01"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          1,
+          2,
+          3,
+          16,
+          30
+        ]
+      }
+    },
+    {
+      "name": "a date that cannot exist does not match and does not fail: lte the last day",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "lte",
+            "value": "9999-12-31T23:59:59Z"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          1,
+          2,
+          3,
+          16,
+          30
+        ]
+      }
+    },
+    {
+      "name": "a date that cannot exist: neq matches it",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "neq",
+            "value": "2024-02-29"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          31,
+          32
+        ]
+      }
+    },
+    {
+      "name": "a date that cannot exist: not(gte) matches it",
+      "query": {
+        "logic": "not",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "gte",
+            "value": "0001-01-01"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          31,
+          32
+        ]
+      }
+    },
+    {
+      "name": "a real leap day is a date: eq",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "eq",
+            "value": "2024-02-29"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          30
+        ]
+      }
+    },
+    {
+      "name": "a date that cannot exist as an array element does not match and does not fail",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "ds",
+            "dataType": "array",
+            "elementType": "date",
+            "operator": "gte",
+            "value": "0001-01-01"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          12,
+          17
+        ]
+      }
+    },
+    {
+      "name": "a date that cannot exist inside elemmatch does not match and does not fail",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "items",
+            "dataType": "array",
+            "elementType": "object",
+            "operator": "elemmatch",
+            "filters": {
+              "logic": "and",
+              "filters": [
+                {
+                  "field": "at",
+                  "dataType": "date",
+                  "operator": "gte",
+                  "value": "0001-01-01"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          14,
           18
         ]
       }

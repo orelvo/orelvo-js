@@ -43,8 +43,7 @@ function renderSort(quoted: string, spec: JsonbSortSpec, params: ParamBuilder, i
   const text = `${raw}${SCALAR_CASTS[spec.dataType]}`;
   const jsonType = SORT_JSON_TYPES[spec.dataType];
   // A value the cast would refuse sorts as NULL instead of failing the query.
-  // For a date that is anything but a date-shaped string (see DATE_SHAPE; a
-  // date that does not exist, such as 2026-02-30, still raises).
+  // For a date that is anything but a string holding a real date (see DATE_SHAPE).
   let key = text;
   if (spec.dataType === 'date') {
     // isoText: only a string in one of the two fixed forms is a date; anything else sorts as NULL.

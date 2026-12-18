@@ -22,6 +22,8 @@ The three engines (jsonb-query `legacy`, jsonb-query `jsonpath`, data-filter) no
 
 ### jsonb-query, both dialects
 
+- A stored string that has the shape of a date but is not a real one no longer fails the query; it is not a date, so it does not match and sorts as `NULL`. This covers a day the month does not have (`2026-02-30`, `2026-04-31`, `2026-02-29` in a non-leap year), month `00` or above `12`, day `00`, year `0000`, hour above `23`, minute or second above `59`, an offset beyond `±15:59`, and more than 9 fraction digits. `2026-01-15T24:00:00Z` and a 60th second, which the cast used to read as the next day or minute, are refused too. No stored value can make a date condition or a date sort raise any more; there is no remaining spelling.
+- A `date` condition value that is not a real date (`2026-02-30`) throws `INVALID_SCALAR_VALUE` / `INVALID_ARRAY_VALUE` when the query is built. It used to raise in PostgreSQL when the query ran.
 - An empty field or an empty path segment (`""`, `a..b`, `.a`, `a.`) throws `INVALID_FIELD`. `validateJsonbFilter` reports it as `invalid`.
 - `dateMode: 'isoText'`: a value is compared only with a stored string of its own form, a date `YYYY-MM-DD` or a datetime `YYYY-MM-DDTHH:MM:SS.sssZ`. Before, the raw text was compared, so `gt "2026-01-15"` also returned every datetime of that day, numbers, booleans, objects and any string that sorts after it. A date and a datetime never match each other now.
 - `dateMode: 'isoText'`: a condition value in neither form (an offset, no milliseconds, any other string) throws `INVALID_SCALAR_VALUE` / `INVALID_ARRAY_VALUE`. A `range` from a date to a datetime throws too.
@@ -29,6 +31,8 @@ The three engines (jsonb-query `legacy`, jsonb-query `jsonpath`, data-filter) no
 
 ### data-filter
 
+- A `date` condition takes a stored value as a date only when it is a string in the shape jsonb-query reads (`YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM:SS` with an optional fraction and `Z` or `±HH:MM`) and a real date. Before, anything `new Date()` parses was a date: `"7"`, `"2026"`, `"Jan 15 2026"`, `"2026/01/15"`, numbers and booleans as milliseconds, and a time without an offset in the process time zone. Those no longer match; `neq` matches them. A `Date` object in memory is still read as the moment it is.
+- A `date` condition value that is not a valid `Date` or a string in that shape throws. It used to match nothing.
 - A scalar condition no longer looks inside a stored array. `tags: ["a", "b"]` under `dataType: 'string'` used to be compared element by element. Now every operator is false for it, and `neq` is true. Use `dataType: 'array'` to test elements.
 - `elemmatch` tests every element, not only objects. `neq` / `isnull` / `not` now hold for a scalar element, as they do in SQL.
 - A field path is object keys separated by dots, and nothing else. `a.0` and `a[0]` no longer read an array element. `a.b` no longer finds a key literally named `a.b`. `name.length` and other inherited properties are missing.
