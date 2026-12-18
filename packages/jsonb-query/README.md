@@ -112,6 +112,11 @@ them: with no limits a filter of 100,000 conditions is accepted and builds megab
 allowlist is your job too: any path can be queried, so a caller can probe fields you did not mean to
 expose.
 
+With `dataTypeOptional: true` a condition may leave out `dataType` (and an array condition its
+`elementType`); the type is then read from the value (a string under a
+comparison such as `gt` counts as a date). That suits a client that does not know the field
+types and leaves them to a server. `buildJsonbQuery` itself always needs them.
+
 It is stricter than `buildJsonbQuery` about values: the value must have the type the condition
 declares (`numeric` takes a number, not `"30"`), and a text match may not be an empty string.
 

@@ -96,4 +96,51 @@ describe('validateJsonbFilter', () => {
       expect(validateJsonbFilter(and(and(and({ ...leaf, operator: 'terms', value: ['a', 'b'] }))), limits)).toEqual({ ok: true });
     });
   });
+
+  describe('dataTypeOptional', () => {
+    const untyped = (operator: string, value?: unknown, extra: object = {}) => and({ field: 'a', operator, value, ...extra });
+    const on = { dataTypeOptional: true };
+
+    it('is off by default', () => {
+      expect(first(untyped('eq', 'x'))).toBe('unsupported @ filters[0].dataType');
+    });
+
+    it.each([
+      untyped('eq', 'x'),
+      untyped('icontains', 'x'),
+      untyped('gt', 5),
+      untyped('eq', 10n),
+      untyped('eq', true),
+      untyped('range', [1, 2]),
+      untyped('gte', '2026-01-01'),
+      untyped('range', ['2026-01-01', '2026-06-30']),
+      untyped('lt', '2026-01-01', { dataType: 'array' }),
+      untyped('terms', ['a', 'b']),
+      untyped('isnull'),
+      untyped('isnotnull'),
+      untyped('contains', { k: 1 }),
+      untyped('haskey', 'k'),
+      untyped('isempty'),
+      untyped('containsall', [1, 2]),
+      untyped('gt', 5, { dataType: 'array' }),
+      and({ field: 'l', operator: 'elemmatch', filters: and({ field: 'q', operator: 'eq', value: 1 }) }),
+      and(leaf),
+    ])('accepts untyped condition %#', (filter) => {
+      expect(validateJsonbFilter(filter, on)).toEqual({ ok: true });
+    });
+
+    it.each([
+      ['unsupported @ filters[0].operator', untyped('gt', true)],
+      ['unsupported @ filters[0].operator', untyped('contains', 5)],
+      ['unsupported @ filters[0].operator', untyped('terms', [true])],
+      ['type_mismatch @ filters[0].value[1]', untyped('terms', ['a', 1])],
+      ['type_mismatch @ filters[0].value', untyped('eq', [['a']])],
+      ['invalid @ filters[0].value', untyped('eq')],
+      ['invalid @ filters[0].value', untyped('terms', [])],
+      ['invalid @ filters[0].filters', and({ field: 'l', operator: 'elemmatch' })],
+      ['type_mismatch @ filters[0].value', and({ ...leaf, dataType: 'numeric', value: '30' })],
+    ])('reports %s', (expected, filter) => {
+      expect(first(filter, on)).toBe(expected);
+    });
+  });
 });

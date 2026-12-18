@@ -100,6 +100,9 @@ const result = validateJsonbFilter(filter, {
 **所有上限預設都是關的。** 收外部條件的伺服器應該全部設定：沒有上限時，十萬個條件的過濾器會被接受，
 並產生數 MB 的 SQL。欄位白名單也要自己做：任何路徑都能查，呼叫端可以用條件去猜你沒打算公開的欄位。
 
+設 `dataTypeOptional: true` 時，條件可以不寫 `dataType`（陣列條件可以不寫 `elementType`），型別改從值
+推斷（字串配上 `gt` 這類比較運算子時視為日期）。適合不知道欄位型別、交給伺服器決定的用戶端。`buildJsonbQuery` 本身一定需要型別。
+
 它對值比 `buildJsonbQuery` 嚴格：值的型別必須符合條件宣告的型別（`numeric` 要給數字，不是 `"30"`），
 文字比對不能是空字串。
 

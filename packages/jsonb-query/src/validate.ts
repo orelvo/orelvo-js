@@ -35,6 +35,24 @@ export interface JsonbFilterLimits {
   fieldPattern?: RegExp;
   /** Refuse keys that are not part of the format. Off by default, so callers may annotate nodes. */
   rejectUnknownKeys?: boolean;
+  /**
+   * Allow a condition without `dataType` (and an array condition without
+   * `elementType`): the type is then read from the value. For clients that do
+   * not know the field types and leave them to a server. `buildJsonbQuery`
+   * itself always needs the types.
+   */
+  dataTypeOptional?: boolean;
+}
+
+const OBJECT_ONLY: ReadonlySet<unknown> = new Set(['haskey', 'hasanykey', 'hasallkeys']);
+const ARRAY_ONLY: ReadonlySet<unknown> = new Set(['isempty', 'isnotempty', 'containsall']);
+
+/** The type a value would be compared as, or `undefined` when it has no scalar type. */
+function inferScalarType(value: unknown): JsonbScalarType | undefined {
+  if (typeof value === 'string') return 'string';
+  if (typeof value === 'number' || typeof value === 'bigint') return 'numeric';
+  if (typeof value === 'boolean') return 'boolean';
+  return value instanceof Date ? 'date' : undefined;
 }
 
 const GROUP_KEYS: ReadonlySet<string> = new Set(['logic', 'filters']);
@@ -157,8 +175,30 @@ export function validateJsonbFilter(filter: unknown, limits: JsonbFilterLimits =
       return 1;
     }
     checkKeys(node, CONDITION_KEYS, path);
-    const { field, dataType, operator, value, elementType } = node;
+    const { field, operator, value } = node;
+    let { dataType, elementType } = node;
     const valuePath = at(path, 'value');
+    if (limits.dataTypeOptional) {
+      // Every scalar type accepts the operators that take no value, so 'string' stands in for "any".
+      const sample: unknown = Array.isArray(value) ? value[0] : value;
+      let inferred = sample === undefined || sample === null ? 'string' : inferScalarType(sample);
+      // JSON has no date type: a string under an operator only dates have is a date.
+      if (inferred === 'string' && typeof operator === 'string' && !OPERATORS_BY_TYPE.string.has(operator as never) && OPERATORS_BY_TYPE.date.has(operator as never)) {
+        inferred = 'date';
+      }
+      if (dataType === undefined) {
+        if (operator === 'elemmatch' || ARRAY_ONLY.has(operator)) dataType = 'array';
+        else if (OBJECT_ONLY.has(operator) || isRecord(value)) dataType = 'object';
+        else dataType = inferred;
+      }
+      if (dataType === 'array' && elementType === undefined) {
+        elementType = operator === 'elemmatch' ? 'object' : inferred;
+      }
+      if (dataType === undefined || (dataType === 'array' && elementType === undefined)) {
+        add('type_mismatch', valuePath, 'cannot tell the type from this value; state dataType');
+        return 1;
+      }
+    }
 
     if (typeof field !== 'string' || field === '') {
       add('invalid', at(path, 'field'), 'field must be a non-empty string');
