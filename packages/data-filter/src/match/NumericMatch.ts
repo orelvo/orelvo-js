@@ -25,13 +25,14 @@ export class NumericMatch {
             (nullCheck ? i : typeTransfer(i, 'number')),
         ) as number[];
         this.values = targetVals;
-        const targets = ([] as unknown[]).concat(target as never).map((i) => (nullCheck ? i : typeTransfer(i, 'number')));
-        this.targets = targets;
+        // A stored "30" is text, not a number: it never matches, and never throws.
+        const targets = ([] as unknown[]).concat(target as never);
+        this.targets = (nullCheck ? targets : targets.filter((i) => typeof i === 'number')) as number[];
         if (target === null || target === undefined) {
             this.targets = [];
         }
         assertOperator('numeric', this.operator, NUMERIC_OPERATORS);
-        this.isMatch = this[this.operator]();
+        this.isMatch = this[this.operator as Exclude<typeof this.operator, 'exists'>]();
     }
 
     private eq() {

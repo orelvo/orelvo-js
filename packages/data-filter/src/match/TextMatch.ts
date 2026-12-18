@@ -28,7 +28,7 @@ export class TextMatch {
             this.targets = [];
         }
         assertOperator('string', this.operator, STRING_OPERATORS);
-        this.isMatch = this[this.operator]();
+        this.isMatch = this[this.operator as Exclude<typeof this.operator, 'exists'>]();
     }
 
     private eq() {

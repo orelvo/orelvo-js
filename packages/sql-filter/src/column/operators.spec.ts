@@ -17,7 +17,7 @@ describe('renderColumnCondition', () => {
   it('renders comparison operators with a positional param', () => {
     expect(render('text', 'eq', 'x')).toEqual({ sql: '"name" = $1', values: ['x'] });
     expect(render('numeric', 'gte', 5)).toEqual({ sql: '"name" >= $1', values: [5] });
-    expect(render('text', 'neq', 'y')).toEqual({ sql: '"name" <> $1', values: ['y'] });
+    expect(render('text', 'neq', 'y')).toEqual({ sql: '"name" is distinct from $1', values: ['y'] });
   });
 
   it('renders text contains/startswith as case-sensitive escaped LIKE', () => {
@@ -48,7 +48,7 @@ describe('renderColumnCondition', () => {
   });
   it('renders the case-insensitive iX family', () => {
     expect(render('text', 'ieq', 'AB')).toEqual({ sql: 'lower("name") = lower($1)', values: ['AB'] });
-    expect(render('text', 'ineq', 'AB')).toEqual({ sql: 'lower("name") <> lower($1)', values: ['AB'] });
+    expect(render('text', 'ineq', 'AB')).toEqual({ sql: 'lower("name") is distinct from lower($1)', values: ['AB'] });
     expect(render('text', 'icontains', 'ab')).toEqual({ sql: "\"name\" ilike '%' || $1 || '%' escape '\\'", values: ['ab'] });
     expect(render('text', 'istartswith', 'ab')).toEqual({ sql: "\"name\" ilike $1 || '%' escape '\\'", values: ['ab'] });
     expect(render('text', 'iendswith', 'ab')).toEqual({ sql: "\"name\" ilike '%' || $1 escape '\\'", values: ['ab'] });

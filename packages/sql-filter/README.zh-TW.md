@@ -77,7 +77,7 @@ column 層是**純量**介面,但不僅限於單值相等:除了 `eq`/`neq`/比�
 | `uuid` | `eq` `neq` `isnull` `isnotnull` `terms` |
 | `boolean` | `eq` `neq` `isnull` `isnotnull` |
 
-`contains`/`startswith`/`endswith` 是**區分大小寫**的子字串/前綴/後綴比對(`LIKE`,並會跳脫 `%`/`_`/`\`,讓詞彙逐字比對而非當成萬用字元)。要不分大小寫請用 `iX` 家族:`icontains`/`istartswith`/`iendswith`(`ILIKE`,同樣的跳脫)與 `ieq`/`ineq`(`lower(欄位) = / <> lower($n)`)。`terms` 接受非空陣列,產生 `= ANY($n)`——整個陣列會綁定成**單一**參數,不是每個元素一個參數。`range` 接受 `[lo, hi]` 兩個值,產生 `BETWEEN $n AND $n+1`。
+`contains`/`startswith`/`endswith` 是**區分大小寫**的子字串/前綴/後綴比對(`LIKE`,並會跳脫 `%`/`_`/`\`,讓詞彙逐字比對而非當成萬用字元)。要不分大小寫請用 `iX` 家族:`icontains`/`istartswith`/`iendswith`(`ILIKE`,同樣的跳脫)與 `ieq`/`ineq`(`lower(欄位) = lower($n)` / `lower(欄位) is distinct from lower($n)`)。`neq` 產生 `is distinct from`,`not`/`nor` 群組產生 `not coalesce((…), false)`,所以欄位為 `NULL` 時算「不等於」,不會漏掉那筆 row。`terms` 接受非空陣列,產生 `= ANY($n)`——整個陣列會綁定成**單一**參數,不是每個元素一個參數。`range` 接受 `[lo, hi]` 兩個值,產生 `BETWEEN $n AND $n+1`。
 
 值都是單一值,除了 `terms`(陣列)與 `range`(兩個值);`isnull`/`isnotnull` 不帶值。未知欄位或型別不允許的 operator 會丟 `ColumnQueryError`(`UNKNOWN_COLUMN` / `UNSUPPORTED_OPERATOR`)。
 

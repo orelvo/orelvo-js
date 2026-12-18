@@ -29,6 +29,8 @@ export interface BuildJsonbOrderByOptions {
   dateMode?: JsonbDateMode;
 }
 
+const SORT_JSON_TYPES: Partial<Record<JsonbScalarType, string>> = { numeric: 'number', boolean: 'boolean' };
+
 function renderSort(quoted: string, spec: JsonbSortSpec, params: ParamBuilder, isoText: boolean): string {
   if (!Object.hasOwn(SCALAR_CASTS, spec.dataType)) {
     throw new JsonbQueryError(`Invalid sort dataType: ${JSON.stringify(spec.dataType)}`, 'INVALID_SORT');
@@ -38,7 +40,12 @@ function renderSort(quoted: string, spec: JsonbSortSpec, params: ParamBuilder, i
   if (direction !== 'asc' && direction !== 'desc') {
     throw new JsonbQueryError(`Invalid sort direction: ${JSON.stringify(direction)}`, 'INVALID_SORT');
   }
-  let sql = `(${quoted} #>> ${params.add(fieldSegments(assertField(spec.field)))})${cast} ${direction}`;
+  const fParam = params.add(fieldSegments(assertField(spec.field)));
+  const jsonType = SORT_JSON_TYPES[spec.dataType];
+  const text = `(${quoted} #>> ${fParam})${cast}`;
+  // A value of another type sorts as NULL instead of failing the cast.
+  const key = jsonType ? `(case when jsonb_typeof(${quoted} #> ${fParam}) = '${jsonType}' then ${text} end)` : text;
+  let sql = `${key} ${direction}`;
   if (spec.nulls !== undefined) {
     if (spec.nulls !== 'first' && spec.nulls !== 'last') {
       throw new JsonbQueryError(`Invalid sort nulls: ${JSON.stringify(spec.nulls)}`, 'INVALID_SORT');

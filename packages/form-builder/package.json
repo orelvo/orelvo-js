@@ -50,6 +50,7 @@
   "dependencies": {
     "@orelvo/data-expr": "workspace:*",
     "@orelvo/data-filter": "workspace:*",
+    "@orelvo/data-transform": "workspace:*",
     "@orelvo/object-utils": "workspace:*",
     "@orelvo/table-builder": "workspace:*",
     "zod": "^4.6.6"

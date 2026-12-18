@@ -22,9 +22,9 @@ export class BooleanMatch {
         if (target === undefined) {
             this.validPath = false;
         }
-        const targets = ([] as unknown[])
-            .concat(target as never)
-            .map((i) => (nullCheck ? i : typeTransfer(i, 'boolean')));
+        // A stored "true" is text, not a boolean: it never matches, and never throws.
+        const all = ([] as unknown[]).concat(target as never);
+        const targets = (nullCheck ? all : all.filter((i) => typeof i === 'boolean')) as boolean[];
         const transVals = (Array.isArray(value) ? value : [value]).map((i) =>
             (nullCheck ? i : typeTransfer(i, 'boolean')),
         );
@@ -34,7 +34,7 @@ export class BooleanMatch {
             this.targets = [];
         }
         assertOperator('boolean', this.operator, BOOLEAN_OPERATORS);
-        this.isMatch = this[this.operator]();
+        this.isMatch = this[this.operator as Exclude<typeof this.operator, 'exists'>]();
     }
 
     private eq() {

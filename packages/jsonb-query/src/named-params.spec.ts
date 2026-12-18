@@ -32,7 +32,7 @@ describe('toNamedParams', () => {
       { paramOffset: 2 },
     );
     expect(toNamedParams(r)).toEqual({
-      where: '(("data" #>> :p3)::numeric > :p4)',
+      where: `(case when jsonb_typeof("data" #> :p3) = 'number' then (("data" #>> :p3)::numeric > :p4) else false end)`,
       params: { p3: ['age'], p4: 18 },
     });
   });

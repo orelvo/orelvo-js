@@ -93,7 +93,7 @@ const ALLOWED: Record<ColumnType, ReadonlySet<ColumnOperator>> = {
 
 const COMPARATORS: Partial<Record<ColumnOperator, string>> = {
   eq: '=',
-  neq: '<>',
+  neq: 'is distinct from', // a NULL column is "not equal" to any value
   gt: '>',
   gte: '>=',
   lt: '<',
@@ -187,7 +187,7 @@ export function renderColumnCondition(
     return `lower(${quotedColumn}) = lower(${params.add(asText(value))})`;
   }
   if (operator === 'ineq') {
-    return `lower(${quotedColumn}) <> lower(${params.add(asText(value))})`;
+    return `lower(${quotedColumn}) is distinct from lower(${params.add(asText(value))})`;
   }
   if (operator === 'terms') {
     if (!Array.isArray(value) || value.length === 0) {

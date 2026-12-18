@@ -164,8 +164,8 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
 
         it('eq / neq string', async () => {
           await expectIds(one({ field: 'name', dataType: 'string', operator: 'eq', value: 'bob' }), [1]);
-          // neq: rows with a missing field yield SQL NULL and never match.
-          await expectIds(one({ field: 'name', dataType: 'string', operator: 'neq', value: 'bob' }), [2, 3, 4, 5, 6]);
+          // neq is "not eq", so rows without the field match too.
+          await expectIds(one({ field: 'name', dataType: 'string', operator: 'neq', value: 'bob' }), [2, 3, 4, 5, 6, 7, 8]);
         });
 
         it('numeric gt / range / terms', async () => {
@@ -504,24 +504,20 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
           );
         });
 
-        it('not over a scalar condition diverges on missing fields (three-valued logic)', async () => {
-          // id 7 has no name. legacy: not(NULL) is NULL -> excluded.
-          // jsonpath: jsonb_path_exists() returns false for the missing field,
-          // so not(false) -> included.
-          await expectPerDialect(
+        it('not over a scalar condition includes rows without the field', async () => {
+          // ids 7 and 8 have no name: the condition does not hold, so its negation does.
+          await expectIds(
             {
               logic: 'not',
               filters: [{ field: 'name', dataType: 'string', operator: 'eq', value: 'bob' }],
             },
-            { legacy: [2, 3, 4, 5, 6], jsonpath: [2, 3, 4, 5, 6, 7, 8] },
+            [2, 3, 4, 5, 6, 7, 8],
           );
         });
 
-        it('nor (NOT any) follows the same per-dialect null semantics', async () => {
-          // Matching rows must fail BOTH conditions. age is missing on 4,5,6,7
-          // and JSON null on 3: legacy NULL-poisons the disjunction; jsonpath
-          // just sees false.
-          await expectPerDialect(
+        it('nor (NOT any) includes rows where the field is missing or null', async () => {
+          // Matching rows must fail BOTH conditions; a missing or null age fails both.
+          await expectIds(
             {
               logic: 'nor',
               filters: [
@@ -529,7 +525,7 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
                 { field: 'age', dataType: 'numeric', operator: 'gt', value: 25 },
               ],
             },
-            { legacy: [2], jsonpath: [2, 3, 4, 5, 6, 7, 8] },
+            [2, 3, 4, 5, 6, 7, 8],
           );
         });
       });

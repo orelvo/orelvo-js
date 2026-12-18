@@ -13,6 +13,8 @@ export type JsonbObjectValue = Record<string, unknown>;
 /**
  * Group logic, aligned with `@orelvo/data-filter`'s `LogicalOperator`:
  * `and` = all children match; `or` = any child matches;
+ * A condition on a missing, null or wrongly typed value does not match, so `neq`
+ * / `ineq` and the two negating groups below do match it.
  * `not` = NOT(all children match); `nor` = NOT(any child matches).
  */
 export type JsonbLogicalOperator = 'and' | 'or' | 'nor' | 'not';
@@ -22,6 +24,7 @@ export type JsonbScalarOperator =
   | 'neq'
   | 'isnull'
   | 'isnotnull'
+  | 'exists'
   | 'contains'
   | 'startswith'
   | 'endswith'
@@ -43,6 +46,7 @@ export type JsonbObjectOperator =
   | 'contains'
   | 'isnull'
   | 'isnotnull'
+  | 'exists'
   | 'haskey'
   | 'hasanykey'
   | 'hasallkeys';

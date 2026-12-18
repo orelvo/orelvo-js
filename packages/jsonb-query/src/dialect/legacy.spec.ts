@@ -23,16 +23,16 @@ describe('legacyDialect', () => {
     });
   });
 
-  it('eq numeric casts', () => {
+  it('eq numeric casts behind a stored-type guard', () => {
     expect(run('age', 'numeric', 'eq', 18)).toEqual({
-      where: '(("data" #>> $1)::numeric = $2)',
+      where: `(case when jsonb_typeof("data" #> $1) = 'number' then (("data" #>> $1)::numeric = $2) else false end)`,
       values: [['age'], 18],
     });
   });
 
-  it('neq uses <> (not =)', () => {
+  it('neq is the null-safe negation of the guarded eq', () => {
     expect(run('age', 'numeric', 'neq', 18)).toEqual({
-      where: '(("data" #>> $1)::numeric <> $2)',
+      where: `(not coalesce((case when jsonb_typeof("data" #> $1) = 'number' then (("data" #>> $1)::numeric = $2) else false end), false))`,
       values: [['age'], 18],
     });
   });
@@ -46,7 +46,7 @@ describe('legacyDialect', () => {
 
   it('boolean eq emits valid SQL (no "= is")', () => {
     expect(run('active', 'boolean', 'eq', true)).toEqual({
-      where: '(("data" #>> $1)::boolean = $2)',
+      where: `(case when jsonb_typeof("data" #> $1) = 'boolean' then (("data" #>> $1)::boolean = $2) else false end)`,
       values: [['active'], true],
     });
   });
@@ -63,15 +63,15 @@ describe('legacyDialect', () => {
   });
 
   it('gt / gte / lt / lte', () => {
-    expect(run('age', 'numeric', 'gt', 1).where).toBe('(("data" #>> $1)::numeric > $2)');
-    expect(run('age', 'numeric', 'gte', 1).where).toBe('(("data" #>> $1)::numeric >= $2)');
-    expect(run('age', 'numeric', 'lt', 1).where).toBe('(("data" #>> $1)::numeric < $2)');
-    expect(run('age', 'numeric', 'lte', 1).where).toBe('(("data" #>> $1)::numeric <= $2)');
+    expect(run('age', 'numeric', 'gt', 1).where).toBe(`(case when jsonb_typeof("data" #> $1) = 'number' then (("data" #>> $1)::numeric > $2) else false end)`);
+    expect(run('age', 'numeric', 'gte', 1).where).toBe(`(case when jsonb_typeof("data" #> $1) = 'number' then (("data" #>> $1)::numeric >= $2) else false end)`);
+    expect(run('age', 'numeric', 'lt', 1).where).toBe(`(case when jsonb_typeof("data" #> $1) = 'number' then (("data" #>> $1)::numeric < $2) else false end)`);
+    expect(run('age', 'numeric', 'lte', 1).where).toBe(`(case when jsonb_typeof("data" #> $1) = 'number' then (("data" #>> $1)::numeric <= $2) else false end)`);
   });
 
   it('range', () => {
     expect(run('age', 'numeric', 'range', [1, 9])).toEqual({
-      where: '(("data" #>> $1)::numeric between $2 and $3)',
+      where: `(case when jsonb_typeof("data" #> $1) = 'number' then (("data" #>> $1)::numeric between $2 and $3) else false end)`,
       values: [['age'], 1, 9],
     });
   });
@@ -82,7 +82,7 @@ describe('legacyDialect', () => {
       values: [['tag'], ['a', 'b']],
     });
     expect(run('age', 'numeric', 'terms', [1, 2])).toEqual({
-      where: '(("data" #>> $1)::numeric = ANY($2::numeric[]))',
+      where: `(case when jsonb_typeof("data" #> $1) = 'number' then (("data" #>> $1)::numeric = ANY($2::numeric[])) else false end)`,
       values: [['age'], [1, 2]],
     });
     expect(run('d', 'date', 'terms', ['2020-01-01', '2021-01-01'])).toEqual({
@@ -125,7 +125,7 @@ describe('legacyDialect', () => {
       where: '(lower(("data" #>> $1)) = lower($2))',
       values: [['name'], 'Bob'],
     });
-    expect(run('name', 'string', 'ineq', 'Bob').where).toBe('(lower(("data" #>> $1)) <> lower($2))');
+    expect(run('name', 'string', 'ineq', 'Bob').where).toBe('(not coalesce((lower(("data" #>> $1)) = lower($2)), false))');
     expect(run('name', 'string', 'icontains', 'Bo').where).toBe(
       '(position(lower($2) in lower(("data" #>> $1))) > 0)',
     );
@@ -173,15 +173,15 @@ describe('legacyDialect.renderArray', () => {
     });
   });
 
-  it('element gt casts the element', () => {
+  it('element gt casts the element only when it is stored as a number', () => {
     expect(runArray({ field: 'nums', elementType: 'numeric', operator: 'gt', value: 5 }).where).toBe(
-      `(exists (select 1 from jsonb_array_elements_text(${GUARD('"data"', '$1')}) as e1(v) where (e1.v::numeric > $2)))`,
+      `(exists (select 1 from jsonb_array_elements(${GUARD('"data"', '$1')}) as e1(v) where (case when jsonb_typeof(e1.v) = 'number' then ((e1.v #>> '{}')::numeric > $2) else false end)))`,
     );
   });
 
   it('element range / terms / string ops reuse the scalar operator rendering', () => {
     expect(runArray({ field: 'nums', elementType: 'numeric', operator: 'range', value: [1, 9] }).where).toContain(
-      '(e1.v::numeric between $2 and $3)',
+      "(case when jsonb_typeof(e1.v) = 'number' then ((e1.v #>> '{}')::numeric between $2 and $3) else false end)",
     );
     expect(runArray({ field: 'tags', elementType: 'string', operator: 'terms', value: ['a', 'b'] }).where).toContain(
       '(e1.v = ANY($2::text[]))',
@@ -203,7 +203,7 @@ describe('legacyDialect.renderArray', () => {
 
   it('element neq negates the existence (value not present)', () => {
     expect(runArray({ field: 'tags', elementType: 'string', operator: 'neq', value: 'a' })).toMatchObject({
-      where: `(not (exists (select 1 from jsonb_array_elements_text(${GUARD('"data"', '$1')}) as e1(v) where (e1.v = $2))))`,
+      where: `(not coalesce((exists (select 1 from jsonb_array_elements_text(${GUARD('"data"', '$1')}) as e1(v) where (e1.v = $2))), false))`,
       values: [['tags'], 'a'],
     });
   });

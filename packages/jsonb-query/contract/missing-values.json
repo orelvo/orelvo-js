@@ -1,0 +1,581 @@
+{
+  "description": "Conditions on missing, null and mistyped values. Shared by jsonb-query (both dialects) and data-filter.",
+  "requires": {
+    "jsonb-query.jsonpath": {
+      "postgres": ">=12"
+    }
+  },
+  "docs": [
+    {
+      "id": 1,
+      "data": {
+        "status": "open",
+        "n": 30,
+        "b": true
+      }
+    },
+    {
+      "id": 2,
+      "data": {
+        "status": "done",
+        "n": 5,
+        "b": false
+      }
+    },
+    {
+      "id": 3,
+      "data": {}
+    },
+    {
+      "id": 4,
+      "data": {
+        "status": null,
+        "n": null,
+        "b": null
+      }
+    },
+    {
+      "id": 5,
+      "data": {
+        "status": "OPEN",
+        "n": "30",
+        "b": "true"
+      }
+    },
+    {
+      "id": 6,
+      "data": {
+        "status": "closed",
+        "n": "abc"
+      }
+    },
+    {
+      "id": 7,
+      "data": {
+        "items": [
+          {
+            "q": 1
+          },
+          {
+            "q": "1"
+          },
+          {}
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "data": {
+        "items": [
+          {
+            "q": 1
+          }
+        ]
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "eq matches only the equal value",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "status",
+            "dataType": "string",
+            "operator": "eq",
+            "value": "open"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [1]
+      }
+    },
+    {
+      "name": "neq matches missing, null and other values",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "status",
+            "dataType": "string",
+            "operator": "neq",
+            "value": "open"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [2, 3, 4, 5, 6, 7, 8]
+      }
+    },
+    {
+      "name": "not(eq) equals neq",
+      "query": {
+        "logic": "not",
+        "filters": [
+          {
+            "field": "status",
+            "dataType": "string",
+            "operator": "eq",
+            "value": "open"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [2, 3, 4, 5, 6, 7, 8]
+      }
+    },
+    {
+      "name": "nor matches rows that fail every condition, missing included",
+      "query": {
+        "logic": "nor",
+        "filters": [
+          {
+            "field": "status",
+            "dataType": "string",
+            "operator": "eq",
+            "value": "open"
+          },
+          {
+            "field": "status",
+            "dataType": "string",
+            "operator": "eq",
+            "value": "done"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [3, 4, 5, 6, 7, 8]
+      }
+    },
+    {
+      "name": "ieq ignores case",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "status",
+            "dataType": "string",
+            "operator": "ieq",
+            "value": "open"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [1, 5]
+      }
+    },
+    {
+      "name": "ineq matches missing and null",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "status",
+            "dataType": "string",
+            "operator": "ineq",
+            "value": "open"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [2, 3, 4, 6, 7, 8]
+      }
+    },
+    {
+      "name": "isnull matches missing and null",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "status",
+            "dataType": "string",
+            "operator": "isnull"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [3, 4, 7, 8]
+      }
+    },
+    {
+      "name": "exists matches a present key, null included",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "status",
+            "dataType": "string",
+            "operator": "exists"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [1, 2, 4, 5, 6]
+      }
+    },
+    {
+      "name": "not(exists) matches only a missing key",
+      "query": {
+        "logic": "not",
+        "filters": [
+          {
+            "field": "status",
+            "dataType": "string",
+            "operator": "exists"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [3, 7, 8]
+      }
+    },
+    {
+      "name": "numeric gt ignores numeric text and does not fail on other text",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "n",
+            "dataType": "numeric",
+            "operator": "gt",
+            "value": 20
+          }
+        ]
+      },
+      "expect": {
+        "ids": [1]
+      }
+    },
+    {
+      "name": "numeric eq does not match numeric text",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "n",
+            "dataType": "numeric",
+            "operator": "eq",
+            "value": 30
+          }
+        ]
+      },
+      "expect": {
+        "ids": [1]
+      }
+    },
+    {
+      "name": "numeric neq matches text, null and missing",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "n",
+            "dataType": "numeric",
+            "operator": "neq",
+            "value": 30
+          }
+        ]
+      },
+      "expect": {
+        "ids": [2, 3, 4, 5, 6, 7, 8]
+      }
+    },
+    {
+      "name": "numeric terms",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "n",
+            "dataType": "numeric",
+            "operator": "terms",
+            "value": [30, 5]
+          }
+        ]
+      },
+      "expect": {
+        "ids": [1, 2]
+      }
+    },
+    {
+      "name": "numeric range",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "n",
+            "dataType": "numeric",
+            "operator": "range",
+            "value": [0, 10]
+          }
+        ]
+      },
+      "expect": {
+        "ids": [2]
+      }
+    },
+    {
+      "name": "not(gt) matches everything gt does not",
+      "query": {
+        "logic": "not",
+        "filters": [
+          {
+            "field": "n",
+            "dataType": "numeric",
+            "operator": "gt",
+            "value": 20
+          }
+        ]
+      },
+      "expect": {
+        "ids": [2, 3, 4, 5, 6, 7, 8]
+      }
+    },
+    {
+      "name": "boolean eq does not match boolean text",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "b",
+            "dataType": "boolean",
+            "operator": "eq",
+            "value": true
+          }
+        ]
+      },
+      "expect": {
+        "ids": [1]
+      }
+    },
+    {
+      "name": "boolean neq matches text, null and missing",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "b",
+            "dataType": "boolean",
+            "operator": "neq",
+            "value": true
+          }
+        ]
+      },
+      "expect": {
+        "ids": [2, 3, 4, 5, 6, 7, 8]
+      }
+    },
+    {
+      "name": "neq combined with a comparison",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "status",
+            "dataType": "string",
+            "operator": "neq",
+            "value": "open"
+          },
+          {
+            "field": "n",
+            "dataType": "numeric",
+            "operator": "gt",
+            "value": 1
+          }
+        ]
+      },
+      "expect": {
+        "ids": [2]
+      }
+    },
+    {
+      "name": "double negation",
+      "query": {
+        "logic": "not",
+        "filters": [
+          {
+            "logic": "not",
+            "filters": [
+              {
+                "field": "status",
+                "dataType": "string",
+                "operator": "eq",
+                "value": "open"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ids": [1]
+      }
+    },
+    {
+      "name": "or with a negated group",
+      "query": {
+        "logic": "or",
+        "filters": [
+          {
+            "field": "status",
+            "dataType": "string",
+            "operator": "eq",
+            "value": "done"
+          },
+          {
+            "logic": "nor",
+            "filters": [
+              {
+                "field": "n",
+                "dataType": "numeric",
+                "operator": "exists"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ids": [2, 3, 7, 8]
+      }
+    },
+    {
+      "name": "elemmatch neq matches an element with a missing or mistyped value",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "items",
+            "dataType": "array",
+            "elementType": "object",
+            "operator": "elemmatch",
+            "filters": {
+              "logic": "and",
+              "filters": [
+                {
+                  "field": "q",
+                  "dataType": "numeric",
+                  "operator": "neq",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ids": [7]
+      }
+    },
+    {
+      "name": "elemmatch not(eq) equals elemmatch neq",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "items",
+            "dataType": "array",
+            "elementType": "object",
+            "operator": "elemmatch",
+            "filters": {
+              "logic": "not",
+              "filters": [
+                {
+                  "field": "q",
+                  "dataType": "numeric",
+                  "operator": "eq",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ids": [7]
+      }
+    },
+    {
+      "name": "elemmatch exists",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "items",
+            "dataType": "array",
+            "elementType": "object",
+            "operator": "elemmatch",
+            "filters": {
+              "logic": "and",
+              "filters": [
+                {
+                  "field": "q",
+                  "dataType": "numeric",
+                  "operator": "exists"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ids": [7, 8]
+      }
+    },
+    {
+      "name": "elemmatch not(exists)",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "items",
+            "dataType": "array",
+            "elementType": "object",
+            "operator": "elemmatch",
+            "filters": {
+              "logic": "not",
+              "filters": [
+                {
+                  "field": "q",
+                  "dataType": "numeric",
+                  "operator": "exists"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ids": [7]
+      }
+    },
+    {
+      "name": "not(elemmatch) matches rows without the array",
+      "query": {
+        "logic": "not",
+        "filters": [
+          {
+            "field": "items",
+            "dataType": "array",
+            "elementType": "object",
+            "operator": "elemmatch",
+            "filters": {
+              "logic": "and",
+              "filters": [
+                {
+                  "field": "q",
+                  "dataType": "numeric",
+                  "operator": "eq",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ids": [1, 2, 3, 4, 5, 6]
+      }
+    }
+  ]
+}

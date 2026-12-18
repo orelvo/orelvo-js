@@ -7,6 +7,7 @@ export const STRING_OPERATORS = [
   'ineq',
   'isnull',
   'isnotnull',
+  'exists',
   'contains',
   'icontains',
   'startswith',
@@ -21,6 +22,7 @@ export const NUMERIC_OPERATORS = [
   'neq',
   'isnull',
   'isnotnull',
+  'exists',
   'gt',
   'gte',
   'lt',
@@ -36,6 +38,7 @@ export const BOOLEAN_OPERATORS = [
   'neq',
   'isnull',
   'isnotnull',
+  'exists',
 ] as const;
 
 export const OBJECT_OPERATORS = [
@@ -44,17 +47,18 @@ export const OBJECT_OPERATORS = [
   'contains',
   'isnull',
   'isnotnull',
+  'exists',
 ] as const;
 
 export const STRING_ARRAY_OPERATORS = [
   'eq', 'contains', 'icontains', 'startswith', 'istartswith', 'endswith', 'iendswith',
-  'terms', 'containsall', 'isnull', 'isnotnull',
+  'terms', 'containsall', 'isnull', 'isnotnull', 'exists',
 ] as const;
 export const NUMERIC_ARRAY_OPERATORS = [
-  'eq', 'gt', 'gte', 'lt', 'lte', 'range', 'terms', 'containsall', 'isnull', 'isnotnull',
+  'eq', 'gt', 'gte', 'lt', 'lte', 'range', 'terms', 'containsall', 'isnull', 'isnotnull', 'exists',
 ] as const;
 export const DATE_ARRAY_OPERATORS = NUMERIC_ARRAY_OPERATORS;
-export const BOOLEAN_ARRAY_OPERATORS = ['eq', 'isnull', 'isnotnull'] as const;
+export const BOOLEAN_ARRAY_OPERATORS = ['eq', 'isnull', 'isnotnull', 'exists'] as const;
 
 /**
  * Operator allowlist per **scalar** array `elementType`. Keyed by

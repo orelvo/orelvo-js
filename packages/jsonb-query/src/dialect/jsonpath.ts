@@ -14,7 +14,9 @@ import {
   assertGroup,
   isFilterGroup,
   renderNullCheck,
+  renderExists,
   renderJsonbContains,
+  sqlNot,
   renderArrayEmptiness,
   groupNeedsSqlFallback,
 } from './base';
@@ -33,9 +35,13 @@ function memberAccessor(root: '$' | '@', field: string): string {
   );
 }
 
+/** jsonpath `!`, with "unknown" (missing member, mismatched types) read as false. */
+function pathNot(pred: string): string {
+  return `(${pred}) is unknown || !(${pred})`;
+}
+
 const COMPARATORS: Partial<Record<JsonbScalarOperator, string>> = {
   eq: '==',
-  neq: '!=',
   gt: '>',
   gte: '>=',
   lt: '<',
@@ -110,6 +116,10 @@ function scalarPredicate(
   const lhs = isDate ? `${acc}.datetime()` : acc;
   const rhs = (name: string) => (isDate ? `$${name}.datetime()` : `$${name}`);
 
+  if (operator === 'neq' || operator === 'ineq') {
+    const positive = scalarPredicate(acc, dataType, operator === 'neq' ? 'eq' : 'ieq', value, sink);
+    return { pred: pathNot(positive.pred), compound: true };
+  }
   const comparator = COMPARATORS[operator];
   if (comparator) {
     const name = sink.one(norm(assertScalarValue(operator, value)));
@@ -169,10 +179,8 @@ function scalarPredicate(
       const lit = escapeJsonpathString('^' + escapeRegexLiteral(String(assertScalarValue(operator, value))) + '$');
       return { pred: `${acc} like_regex "${lit}" flag "i"`, compound: false };
     }
-    case 'ineq': {
-      const lit = escapeJsonpathString('^' + escapeRegexLiteral(String(assertScalarValue(operator, value))) + '$');
-      return { pred: `!(${acc} like_regex "${lit}" flag "i")`, compound: true };
-    }
+    case 'exists':
+      return { pred: `exists (${acc})`, compound: false };
     default:
       throw new JsonbQueryError(`Unsupported operator "${operator as string}"`, 'UNSUPPORTED_OPERATOR');
   }
@@ -241,7 +249,7 @@ function groupPredicate(group: JsonbFilterGroup, sink: VarSink): string {
     return JSONPATH_EMPTY_IDENTITY[group.logic];
   }
   const joined = parts.join(group.logic === 'or' || group.logic === 'nor' ? ' || ' : ' && ');
-  return group.logic === 'not' || group.logic === 'nor' ? `!(${joined})` : joined;
+  return group.logic === 'not' || group.logic === 'nor' ? pathNot(joined) : joined;
 }
 
 function conditionPredicate(node: JsonbCondition, sink: VarSink): string {
@@ -257,7 +265,7 @@ function conditionPredicate(node: JsonbCondition, sink: VarSink): string {
     // scalar-element array nested inside elemmatch.
     const arr = node;
     const acc = memberAccessor('@', arr.field);
-    if (arr.operator === 'isnull' || arr.operator === 'isnotnull') {
+    if (arr.operator === 'isnull' || arr.operator === 'isnotnull' || arr.operator === 'exists') {
       const { pred } = scalarPredicate(acc, 'string', arr.operator, undefined, sink);
       return `(${pred})`;
     }
@@ -267,7 +275,7 @@ function conditionPredicate(node: JsonbCondition, sink: VarSink): string {
     const operator = (isNeq ? 'eq' : arr.operator) as JsonbScalarOperator;
     const { pred } = scalarPredicate('@', arr.elementType, operator, arr.value, sink);
     const existsPred = `exists (${acc}[*] ? (${pred}))`;
-    return isNeq ? `(!${existsPred})` : existsPred;
+    return isNeq ? `(!${existsPred})` : existsPred; // exists() is never unknown
   }
   if (node.dataType === 'object') {
     // Unreachable: object conditions force the SQL EXISTS fallback. Guard
@@ -295,15 +303,25 @@ export const jsonpathDialect: JsonbQueryDialect = {
     if (operator === 'isnull' || operator === 'isnotnull') {
       return renderNullCheck(column, field, operator, params);
     }
+    if (operator === 'exists') {
+      return renderExists(column, field, params);
+    }
+    // "Not equal" is the negation of "equal", so it also holds for a missing value.
+    const negated = operator === 'neq' || operator === 'ineq';
+    const positive = operator === 'neq' ? 'eq' : operator === 'ineq' ? 'ieq' : operator;
     const sink = namedSink();
-    const { pred } = scalarPredicate('@', dataType, operator, value, sink);
-    return pathExists(column, `${memberAccessor('$', field)} ? (${pred})`, sink.vars, params, sink.tz);
+    const { pred } = scalarPredicate('@', dataType, positive, value, sink);
+    const exists = pathExists(column, `${memberAccessor('$', field)} ? (${pred})`, sink.vars, params, sink.tz);
+    return negated ? sqlNot(exists) : exists;
   },
   renderArray(column, condition, ctx) {
     const { params } = ctx;
     const { field, elementType, operator, value } = condition;
     if (operator === 'isnull' || operator === 'isnotnull') {
       return renderNullCheck(column, field, operator, params);
+    }
+    if (operator === 'exists') {
+      return renderExists(column, field, params);
     }
     if (operator === 'isempty' || operator === 'isnotempty') {
       return renderArrayEmptiness(column, field, operator, params);
@@ -315,7 +333,7 @@ export const jsonpathDialect: JsonbQueryDialect = {
     const sink = namedSink();
     const { pred } = scalarPredicate('@', elementType, isNeq ? 'eq' : operator, value, sink);
     const exists = pathExists(column, `${memberAccessor('$', field)}[*] ? (${pred})`, sink.vars, params, sink.tz);
-    return isNeq ? `(not ${exists})` : exists;
+    return isNeq ? sqlNot(exists) : exists;
   },
   renderElemMatch(column, condition, ctx) {
     if (groupNeedsSqlFallback(condition.filters)) {

@@ -5,7 +5,9 @@ import {
   assertScalarValue,
   assertArrayValue,
   renderNullCheck,
+  renderExists,
   renderJsonbContains,
+  sqlNot,
   renderArrayEmptiness,
   SCALAR_CASTS,
 } from './base';
@@ -18,6 +20,9 @@ const ARRAY_CASTS: Record<JsonbScalarType, string> = {
   date: '::timestamptz[]',
   boolean: '::boolean[]',
 };
+
+/** jsonb_typeof() of the stored value a typed comparison accepts. Strings and dates compare as text. */
+const JSON_TYPES: Partial<Record<JsonbScalarType, string>> = { numeric: 'number', boolean: 'boolean' };
 
 /** isoText date values are compared bytewise, so only strings are accepted (never normalized). */
 function isoTextValue(operator: string, value: JsonbValue | JsonbValue[] | undefined): JsonbValue | JsonbValue[] {
@@ -53,7 +58,7 @@ function renderScalarOp(
     case 'eq':
       return `(${Fc} = ${params.add(assertScalarValue(operator, value))})`;
     case 'neq':
-      return `(${Fc} <> ${params.add(assertScalarValue(operator, value))})`;
+      return sqlNot(`(${Fc} = ${params.add(assertScalarValue(operator, value))})`);
     case 'gt':
       return `(${Fc} > ${params.add(assertScalarValue(operator, value))})`;
     case 'gte':
@@ -81,7 +86,7 @@ function renderScalarOp(
     case 'ieq':
       return `(lower(${F}) = lower(${params.add(assertScalarValue(operator, value))}))`;
     case 'ineq':
-      return `(lower(${F}) <> lower(${params.add(assertScalarValue(operator, value))}))`;
+      return sqlNot(`(lower(${F}) = lower(${params.add(assertScalarValue(operator, value))}))`);
     case 'icontains':
       return `(position(lower(${params.add(assertScalarValue(operator, value))}) in lower(${F})) > 0)`;
     case 'istartswith': {
@@ -103,14 +108,30 @@ function makeLegacyDialect(isoText: boolean): JsonbQueryDialect {
       if (operator === 'isnull' || operator === 'isnotnull') {
         return renderNullCheck(column, field, operator, params);
       }
-      const F = `(${column} #>> ${params.add(fieldSegments(field))})`;
-      return renderScalarOp(F, dataType, operator, value, params, isoText);
+      if (operator === 'exists') {
+        return renderExists(column, field, params);
+      }
+      const fParam = params.add(fieldSegments(field));
+      const F = `(${column} #>> ${fParam})`;
+      const jsonType = JSON_TYPES[dataType];
+      if (jsonType === undefined) {
+        return renderScalarOp(F, dataType, operator, value, params, isoText);
+      }
+      // A string such as "30" is not a number: check the stored type before the
+      // cast, which would otherwise fail the whole query on "abc". CASE, because
+      // AND does not promise to skip the cast.
+      const positive = operator === 'neq' ? 'eq' : operator;
+      const guarded = `(case when jsonb_typeof(${column} #> ${fParam}) = '${jsonType}' then ${renderScalarOp(F, dataType, positive, value, params, isoText)} else false end)`;
+      return operator === 'neq' ? sqlNot(guarded) : guarded;
     },
     renderArray(column, condition, ctx) {
       const { params } = ctx;
       const { field, elementType, operator, value } = condition;
       if (operator === 'isnull' || operator === 'isnotnull') {
         return renderNullCheck(column, field, operator, params);
+      }
+      if (operator === 'exists') {
+        return renderExists(column, field, params);
       }
       if (operator === 'isempty' || operator === 'isnotempty') {
         return renderArrayEmptiness(column, field, operator, params);
@@ -123,9 +144,15 @@ function makeLegacyDialect(isoText: boolean): JsonbQueryDialect {
       const alias = ctx.nextAlias();
       // neq = "value not present" = NOT(exists element == value).
       const isNeq = operator === 'neq';
-      const predicate = renderScalarOp(`${alias}.v`, elementType, isNeq ? 'eq' : operator, value, params, isoText);
-      const exists = `(exists (select 1 from jsonb_array_elements_text(${guarded}) as ${alias}(v) where ${predicate}))`;
-      return isNeq ? `(not ${exists})` : exists;
+      const positive = isNeq ? 'eq' : operator;
+      const jsonType = JSON_TYPES[elementType];
+      // Same stored-type check as a scalar field: a text element such as "30" or
+      // "abc" is skipped, not cast.
+      const exists =
+        jsonType === undefined
+          ? `(exists (select 1 from jsonb_array_elements_text(${guarded}) as ${alias}(v) where ${renderScalarOp(`${alias}.v`, elementType, positive, value, params, isoText)}))`
+          : `(exists (select 1 from jsonb_array_elements(${guarded}) as ${alias}(v) where (case when jsonb_typeof(${alias}.v) = '${jsonType}' then ${renderScalarOp(`(${alias}.v #>> '{}')`, elementType, positive, value, params, isoText)} else false end)))`;
+      return isNeq ? sqlNot(exists) : exists;
     },
     renderElemMatch(column, condition, ctx) {
       const fParam = ctx.params.add(fieldSegments(condition.field));

@@ -91,23 +91,25 @@ resolvePath(data, 'user.missing', { fallbackOnEmpty: false }); // null instead o
 
 ### 型別轉換
 
-值的轉換方式跟 legacy SQL dialect 相同(`#>>` 先把欄位取成文字,再依 `dataType` 轉型),
-所以記憶體引擎的結果和 SQL 引擎一致:
+條件看的是值實際存成什麼型別,跟 SQL 引擎相同,所以記憶體引擎的結果和 SQL 引擎一致:
 
 | dataType | 規則 | 範例 |
 |----------|------|------|
 | `string` | 比對文字形式 | `{ n: 1 }` `eq "1"` → true,`neq "1"` → false |
-| `numeric` | 照 `::numeric` 轉型;PG 轉不了的文字會**拋錯** | `amount: ""` 或 `"abc"` 配 `lt 100` → `Error: [data-filter] cannot cast "" to numeric` |
-| `boolean` | 接受 `::boolean` 接受的值:真正的布林,以及 `true/false/t/f/yes/no/y/n/on/off/1/0`(去空白、不分大小寫);其他值**拋錯** | `ok: "否"` 配 `eq true` → 拋錯 |
+| `numeric` | 只比對存成數字的值。文字、布林等其他型別一律不符合,也不拋錯 | `amount: "30"` 配 `lt 100` → false,配 `neq 100` → true |
+| `boolean` | 只比對存成 `true` / `false` 的值。`"true"`、`1`、`"yes"` 一律不符合,也不拋錯 | `ok: "true"` 配 `eq true` → false,配 `neq true` → true |
 | `date` | 用 `new Date(...)` 解析;解析不了的日期不會符合任何條件(行為不變) | |
 
 - 單值欄位上,`neq` 永遠是 `eq` 的相反。欄位值是陣列時(例如 `dataType: 'string'` 配
   `tags: ["a", "b"]`)兩者刻意不互為相反:`eq` 是每個元素都等於該值,`neq` 是該值不存在。
   所以 `["a", "b"]` 對 `"a"` 兩者都是 false。
-- `numeric` 只接受十進位文字(`" 42 "`、`"-.5"`、`"1e2"`)。`"NaN"` 和 `"Infinity"` 會被拒絕,
-  雖然 PG 接受。數值欄位裡的 `Date` 物件也會拋錯;以前會被當成 epoch 毫秒比對。
-- `isnull` / `isnotnull` 不轉型,所以不會拋錯。
-- 欄位不存在或為 `null` 時行為不變:`eq` 為 false,`neq` 為 true。
+- 數字請存成數字。數值欄位裡的 `"30"` 不會出現在 `gt` / `lt` / `eq` 的結果裡,也不會報錯,
+  所以要在寫入時轉型(見 `@orelvo/data-transform`)。
+- 條件的值本身仍會轉型:數值條件給 `value: "100"` 可以用;給的不是數字(`""`、`"abc"`)會拋錯。
+- `isnull` / `isnotnull` 不看型別。
+- 欄位不存在或為 `null` 時:`eq` 為 false,`neq` 為 true。`not` 與 `nor` 照同一條規則,
+  所以 `not(eq)` 一定等於 `neq`。
+- `exists` 在鍵存在時為 true,值是 `null` 也算;`isnull` 則是鍵不存在或值為 `null` 都為 true。
 - 不做四捨五入:`0.1 + 0.2` `eq 0.3` 為 false,跟 SQL 一樣。
 
 ### 條件詞彙——求值前先驗證

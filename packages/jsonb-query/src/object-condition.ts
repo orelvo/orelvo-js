@@ -6,7 +6,9 @@ import {
   assertKeyValue,
   assertKeyArray,
   renderNullCheck,
+  renderExists,
   renderJsonbContains,
+  sqlNot,
 } from './dialect';
 import { JsonbQueryError } from './errors';
 
@@ -26,13 +28,16 @@ export function renderObjectCondition(
     case 'isnull':
     case 'isnotnull':
       return renderNullCheck(column, field, operator, params);
+    case 'exists':
+      return renderExists(column, field, params);
     case 'contains':
       return renderJsonbContains(column, field, assertObjectValue(operator, value), params);
     case 'eq':
     case 'neq': {
       const obj = assertObjectValue(operator, value);
       const F = `(${column} #> ${params.add(fieldSegments(field))})`;
-      return `(${F} ${operator === 'eq' ? '=' : '<>'} ${params.add(JSON.stringify(obj))}::jsonb)`;
+      const eq = `(${F} = ${params.add(JSON.stringify(obj))}::jsonb)`;
+      return operator === 'eq' ? eq : sqlNot(eq);
     }
     case 'haskey': {
       const key = assertKeyValue(operator, value);

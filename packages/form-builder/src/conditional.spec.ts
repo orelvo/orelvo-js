@@ -61,8 +61,8 @@ describe('evaluateConditional', () => {
     });
 
     // Regression guard: at runtime RHF numeric inputs yield STRING values (e.g. "30").
-    // Conditional show/hide relies on data-filter's NumericMatch coercing both sides —
-    // lock that in so a future refactor can't silently break numeric conditions.
+    // data-filter compares a numeric condition only with a stored number, so
+    // evaluateConditional reads the input as a number first — lock that in.
     it('matches a numeric condition when the form value is a string (real RHF output)', () => {
       expect(evaluateConditional(rule, { age: '30' } as never)).toBe(true);
       expect(evaluateConditional(rule, { age: '10' } as never)).toBe(false);
@@ -84,11 +84,29 @@ describe('evaluateConditional', () => {
     expect(evaluateConditional(lt, { amount: '50' })).toBe(true);
   });
 
-  it('surfaces a rule data-filter cannot evaluate instead of hiding it', () => {
-    const rule: ConditionalRule = {
+  it('text that is not a number matches nothing and does not throw; a cleared input counts as missing', () => {
+    const lt: ConditionalRule = {
       logic: 'and',
       filters: [{ field: 'amount', dataType: 'numeric', operator: 'lt', value: 100 }],
     };
-    expect(() => evaluateConditional(rule, { amount: 'abc' })).toThrow(/cannot cast/);
+    const neq: ConditionalRule = { logic: 'and', filters: [{ ...lt.filters[0], operator: 'neq' } as never] };
+    const isnull: ConditionalRule = { logic: 'and', filters: [{ field: 'amount', dataType: 'numeric', operator: 'isnull' }] };
+    expect(evaluateConditional(lt, { amount: 'abc' })).toBe(false);
+    expect(evaluateConditional(neq, { amount: 'abc' })).toBe(true);
+    expect(evaluateConditional(lt, { amount: '' })).toBe(false);
+    expect(evaluateConditional(isnull, { amount: '' })).toBe(true);
+  });
+
+  it('reads numeric inputs inside nested groups and leaves the caller\'s values untouched', () => {
+    const rule: ConditionalRule = {
+      logic: 'or',
+      filters: [
+        { logic: 'not', filters: [{ field: 'age', dataType: 'numeric', operator: 'lt', value: 18 }] },
+        { field: 'name', dataType: 'string', operator: 'eq', value: '7' },
+      ],
+    } as never;
+    const values = { age: '30', name: '7' };
+    expect(evaluateConditional(rule, values)).toBe(true);
+    expect(values).toEqual({ age: '30', name: '7' });
   });
 });

@@ -60,6 +60,7 @@
   "homepage": "https://js.orelvo.com/packages/jsonb-query",
   "files": [
     "dist",
+    "contract",
     "README.md",
     "README.zh-TW.md"
   ],

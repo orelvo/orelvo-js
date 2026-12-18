@@ -46,7 +46,7 @@ describe("jsonbEngine.compile", () => {
     const out = jsonbEngine.compile(treeToFilterGroup(tree), { fields: [] });
     expect(out).toEqual({
       ok: true,
-      primary: '(("data" #>> $1)::numeric > $2)',
+      primary: `(case when jsonb_typeof("data" #> $1) = 'number' then (("data" #>> $1)::numeric > $2) else false end)`,
       secondary: '[\n  [\n    "age"\n  ],\n  18\n]',
     });
   });

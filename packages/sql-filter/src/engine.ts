@@ -25,7 +25,8 @@ function isFilterGroup<L>(node: L | FilterGroup<L>): node is FilterGroup<L> {
 function joinLogic(parts: string[], logic: LogicalOperator): string {
   if (parts.length === 0) return EMPTY_GROUP_IDENTITY[logic];
   const joined = parts.join(logic === 'or' || logic === 'nor' ? ' or ' : ' and ');
-  return logic === 'not' || logic === 'nor' ? `not (${joined})` : joined;
+  // NULL ("unknown") counts as no match, so a negated group matches rows with NULL columns.
+  return logic === 'not' || logic === 'nor' ? `not coalesce((${joined}), false)` : joined;
 }
 
 function wrap(sql: string): string {
