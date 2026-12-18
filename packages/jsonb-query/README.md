@@ -492,6 +492,24 @@ or without an offset — does not match a date condition, matches `neq` / `not`,
 sorts as `NULL`, and does not fail the query. Array elements of
 `elementType: 'date'` follow the same rule.
 
+Stored spellings the bare `::timestamptz` cast used to read and this rule does
+not (they no longer match and sort as `NULL`):
+
+| Stored text | Example | Where it comes from |
+| --- | --- | --- |
+| a space instead of `T` | `2026-01-15 13:30:00+05:30` | `timestamptz::text`, `now()::text` |
+| no offset | `2026-01-15T08:00:00` | `to_jsonb(timestamp)`, a local time |
+| offset without a colon, or hours only | `…+0800`, `…+08` | other languages' formatters |
+| no seconds | `2026-01-15T08:00Z` | |
+| lowercase `t` / `z` | `2026-01-15t08:00:00z` | |
+| spaces around the text | `" 2026-01-15 "` | |
+| a year of five digits, `infinity`, a `BC` date | `12026-01-15T08:00:00Z` | |
+
+What `to_jsonb(timestamptz)` writes (`2026-01-15T08:00:00+00:00`, with or
+without a fraction) and what `to_jsonb(date)` writes (`2026-01-15`) still match,
+and so does `Date#toISOString()`. If your rows hold one of the spellings in the
+table, rewrite them before upgrading, or those rows drop out of date filters.
+
 Only the shape is checked. A date that has the shape but does not exist, such
 as `2026-02-30T00:00:00Z`, still makes PostgreSQL raise an error for the whole
 query. Validate dates when you write them.

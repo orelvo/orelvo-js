@@ -708,6 +708,21 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
           expect(res2.rows.map((r: { id: number }) => r.id)).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12, 3, 1, 2]);
         });
 
+        it('reads what to_jsonb writes for timestamptz and date, not the other spellings PostgreSQL prints', async () => {
+          await client.query('create temp table if not exists pg_date_t (id int primary key, data jsonb)');
+          await client.query('truncate pg_date_t');
+          // 1-2 are read; 3-5 were read by the bare cast before and are not any more.
+          await client.query(`insert into pg_date_t values
+            (1, jsonb_build_object('d', to_jsonb('2026-01-15 08:00:00.5+00'::timestamptz))),
+            (2, jsonb_build_object('d', to_jsonb('2026-01-15'::date))),
+            (3, jsonb_build_object('d', to_jsonb('2026-01-15 08:00:00'::timestamp))),
+            (4, jsonb_build_object('d', '2026-01-15 08:00:00+00'::timestamptz::text)),
+            (5, jsonb_build_object('d', '2026-01-15T08:00:00+0800'))`);
+          const { where, values } = buildJsonbQuery('data', one({ field: 'd', dataType: 'date', operator: 'gte', value: '2026-01-01' }));
+          const res = await client.query(`select id from pg_date_t where ${where} order by id`, values);
+          expect(res.rows.map((r: { id: number }) => r.id)).toEqual([1, 2]);
+        });
+
         it('still raises on a date that has the shape but does not exist (documented limit)', async () => {
           await client.query(`insert into dirty_date_t values (99, '{"d":"2026-02-30T00:00:00Z"}')`);
           try {
