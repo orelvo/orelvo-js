@@ -92,6 +92,14 @@
       }
     },
     {
+      "name": "datetime: ten fraction digits",
+      "type": "datetime",
+      "input": "2026-12-24T00:00:00.1234567890Z",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
       "name": "datetime: leap day",
       "type": "datetime",
       "input": "2024-02-29T12:00:00Z",
@@ -217,7 +225,7 @@
     {
       "name": "datetime: largest positive offset",
       "type": "datetime",
-      "input": "2026-12-24T23:59:00+23:59",
+      "input": "2026-12-24T15:59:00+15:59",
       "expect": {
         "ok": true,
         "value": "2026-12-24T00:00:00.000Z"
@@ -226,10 +234,34 @@
     {
       "name": "datetime: largest negative offset",
       "type": "datetime",
-      "input": "2026-12-24T00:01:00-23:59",
+      "input": "2026-12-24T00:01:00-15:59",
       "expect": {
         "ok": true,
-        "value": "2026-12-25T00:00:00.000Z"
+        "value": "2026-12-24T16:00:00.000Z"
+      }
+    },
+    {
+      "name": "datetime: offset +16:00 is beyond what a database reads",
+      "type": "datetime",
+      "input": "2026-12-24T08:00:00+16:00",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: offset -16:00",
+      "type": "datetime",
+      "input": "2026-12-24T08:00:00-16:00",
+      "expect": {
+        "ok": false
+      }
+    },
+    {
+      "name": "datetime: offset +23:59",
+      "type": "datetime",
+      "input": "2026-12-24T23:59:00+23:59",
+      "expect": {
+        "ok": false
       }
     },
     {

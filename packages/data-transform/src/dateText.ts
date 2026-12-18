@@ -43,7 +43,8 @@ export const toDateText = (text: string): string => {
  * Returns a moment in time as 24 characters of UTC text, `YYYY-MM-DDTHH:mm:ss.sssZ`,
  * so that text order equals time order.
  *
- * Text must be `YYYY-MM-DDTHH:MM:SS`, optional `.` and digits, then `Z` or `±HH:MM`.
+ * Text must be `YYYY-MM-DDTHH:MM:SS`, optional `.` and 1 to 9 digits, then `Z` or `±HH:MM`
+ * (up to ±15:59). The same form a `date` condition of `@orelvo/jsonb-query` takes.
  * Anything finer than a millisecond is cut, not rounded. Throws on a missing
  * time zone, a date without a time, and a date that does not exist — `new Date()`
  * accepts all three.
@@ -56,12 +57,14 @@ export const toDateTimeText = (value: string | Date): string => {
   };
   if (!m) return fail();
   const [year, month, day, hour, minute, second] = m.slice(1, 7).map(Number);
-  if (!isDay(year, month, day) || hour > 23 || minute > 59 || second > 59) return fail();
+  // Nine fraction digits (nanoseconds) is the most any common writer produces, and the most a query takes.
+  if (!isDay(year, month, day) || hour > 23 || minute > 59 || second > 59 || (m[7] ?? '').length > 9) return fail();
   let offset = 0;
   if (m[8] !== 'Z') {
     const offsetHour = +m[8].slice(1, 3);
     const offsetMinute = +m[8].slice(4, 6);
-    if (offsetHour > 23 || offsetMinute > 59) return fail();
+    // ±15:59 is the widest offset PostgreSQL reads; no real zone is beyond ±14:00.
+    if (offsetHour > 15 || offsetMinute > 59) return fail();
     offset = (m[8][0] === '-' ? -1 : 1) * (offsetHour * 60 + offsetMinute);
   }
   const ms = +`${m[7] ?? ''}000`.slice(0, 3);
