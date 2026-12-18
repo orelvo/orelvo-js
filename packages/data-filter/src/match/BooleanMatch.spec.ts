@@ -26,7 +26,7 @@ describe('arrayQuery', () => {
                 const query = new BooleanMatch(
                     'a2.number',
                     'isnotnull',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.isMatch).toEqual(false);
@@ -36,7 +36,7 @@ describe('arrayQuery', () => {
                 const query = new BooleanMatch(
                     'a1.nullText',
                     'isnotnull',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.isMatch).toEqual(false);
@@ -46,7 +46,7 @@ describe('arrayQuery', () => {
                 const query = new BooleanMatch(
                     'a1.number',
                     'isnotnull',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.isMatch).toEqual(true);
@@ -68,7 +68,7 @@ describe('arrayQuery', () => {
                 const query = new BooleanMatch(
                     'a1.nullText',
                     'isnull',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.isMatch).toEqual(true);
@@ -193,7 +193,7 @@ describe('arrayQuery', () => {
                 const query = new BooleanMatch(
                     'a2.number',
                     'eq',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.validPath).toEqual(false);

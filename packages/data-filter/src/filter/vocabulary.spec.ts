@@ -80,7 +80,7 @@ function vocabularyErrorFrom(condition: MatchQueryMetadata): string | null {
 
 /** Every (dataType, elementType) pair the exported vocabulary claims is evaluable. */
 const TYPE_PAIRS: { dataType: string; elementType?: string }[] =
-  MATCH_QUERY_DATA_TYPES.flatMap((dataType) =>
+  MATCH_QUERY_DATA_TYPES.flatMap<{ dataType: string; elementType?: string }>((dataType) =>
     dataType === 'array'
       ? MATCH_QUERY_ELEMENT_TYPES.map((elementType) => ({ dataType, elementType }))
       : [{ dataType }],

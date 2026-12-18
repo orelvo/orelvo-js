@@ -252,7 +252,8 @@ export function jsonbText(value: unknown, code: JsonbQueryErrorCode): string {
 
 export function assertField(field: string): string {
   if (typeof field !== 'string') {
-    throw new JsonbQueryError(`Invalid field: ${JSON.stringify(field)}`, 'INVALID_FIELD');
+    // Not JSON.stringify: it throws on a bigint or a cycle, and a filter off the wire may hold anything.
+    throw new JsonbQueryError(`Invalid field: expected a string, got ${field === null ? 'null' : typeof field}`, 'INVALID_FIELD');
   }
   if (!isStorableText(field)) {
     throw new JsonbQueryError(`Invalid field: ${JSON.stringify(field)} ${UNSTORABLE}`, 'INVALID_FIELD');

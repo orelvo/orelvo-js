@@ -24,7 +24,7 @@ describe('arrayQuery', () => {
                 const query = new TextMatch(
                     'a2.string',
                     'isnotnull',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.isMatch).toEqual(false);
@@ -34,7 +34,7 @@ describe('arrayQuery', () => {
                 const query = new TextMatch(
                     'a1.nullText',
                     'isnotnull',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.isMatch).toEqual(false);
@@ -44,7 +44,7 @@ describe('arrayQuery', () => {
                 const query = new TextMatch(
                     'a1.string',
                     'isnotnull',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.isMatch).toEqual(true);
@@ -56,7 +56,7 @@ describe('arrayQuery', () => {
                 const query = new TextMatch(
                     'a2.number',
                     'isnull',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.isMatch).toEqual(true);
@@ -66,7 +66,7 @@ describe('arrayQuery', () => {
                 const query = new TextMatch(
                     'a1.nullText',
                     'isnull',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.isMatch).toEqual(true);

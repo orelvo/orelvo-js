@@ -1,0 +1,7 @@
+{
+  "$comment": "Type-checks the sources together with their spec and e2e files, which tsconfig.json leaves out of the build. `typecheck` / `check-types` use this, so a spec that imports something removed fails.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "rootDir": ".", "noEmit": true },
+  "include": ["src/**/*.ts", "test/**/*.ts"],
+  "exclude": ["node_modules", "dist*", "types", "*.config.*"]
+}

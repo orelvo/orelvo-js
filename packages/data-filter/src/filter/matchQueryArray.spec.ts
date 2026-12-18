@@ -51,7 +51,7 @@ describe('null, undefined object matchQueryArray', () => {
     describe('empty filter', () => {
         it('empty filterQueries', () => {
             const filterQueries: FilterMatchQuery[] = [];
-            const data = matchQueryArray(testData, filterQueries);
+            const data = matchQueryArray(testData as never, filterQueries);
             const result = data.map((i) => i['id']);
 
             expect(result).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
@@ -63,7 +63,7 @@ describe('null, undefined object matchQueryArray', () => {
                     filters: [],
                 },
             ];
-            const data = matchQueryArray(testData, filterQueries);
+            const data = matchQueryArray(testData as never, filterQueries);
             const result = data.map((i) => i['id']);
 
             expect(result).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
@@ -98,7 +98,7 @@ describe('null, undefined object matchQueryArray', () => {
                     ],
                 },
             ];
-            const data = matchQueryArray(testData, filterQueries);
+            const data = matchQueryArray(testData as never, filterQueries);
             const result = data.map((i) => i['id']);
 
             expect(result).toEqual([1, 2, 4, 6, 7, 8]);
@@ -129,7 +129,7 @@ describe('null, undefined object matchQueryArray', () => {
                     ],
                 },
             ];
-            const data = matchQueryArray(testData, filterQueries);
+            const data = matchQueryArray(testData as never, filterQueries);
             const result = data.map((i) => i['id']);
 
             expect(result).toEqual([1, 2, 6, 7, 8]);
@@ -170,7 +170,7 @@ describe('null, undefined object matchQueryArray', () => {
                     ],
                 },
             ];
-            const data = matchQueryArray(testData, filterQueries);
+            const data = matchQueryArray(testData as never, filterQueries);
             const result = data.map((i) => i['id']);
 
             expect(result).toEqual([]);
@@ -210,7 +210,7 @@ describe('null, undefined object matchQueryArray', () => {
                     ],
                 },
             ];
-            const data = matchQueryArray(testData, filterQueries);
+            const data = matchQueryArray(testData as never, filterQueries);
             const result = data.map((i) => i['id']);
 
             expect(result).toEqual([1, 2, 5, 6, 7]);

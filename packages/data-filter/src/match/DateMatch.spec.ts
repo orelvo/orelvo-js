@@ -73,19 +73,19 @@ describe('DateMatch', () => {
 
   describe('isnull', () => {
     it('should match null field', () => {
-      const q = new DateMatch('missingField', 'isnull', null, data);
+      const q = new DateMatch('missingField', 'isnull', null as never, data);
       expect(q.isMatch).toBe(true);
     });
 
     it('should not match existing field', () => {
-      const q = new DateMatch('createdAt', 'isnull', null, data);
+      const q = new DateMatch('createdAt', 'isnull', null as never, data);
       expect(q.isMatch).toBe(false);
     });
   });
 
   describe('isnotnull', () => {
     it('should match existing field', () => {
-      const q = new DateMatch('createdAt', 'isnotnull', null, data);
+      const q = new DateMatch('createdAt', 'isnotnull', null as never, data);
       expect(q.isMatch).toBe(true);
     });
   });

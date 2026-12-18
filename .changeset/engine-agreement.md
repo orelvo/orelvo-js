@@ -33,6 +33,7 @@ The three engines (jsonb-query `legacy`, jsonb-query `jsonpath`, data-filter) no
   - a 60th second, `…T23:59:60Z` (it used to be read as the next minute);
   - more than nine fraction digits (they used to be rounded).
 - An empty field or an empty path segment (`""`, `a..b`, `.a`, `a.`) throws `INVALID_FIELD`. `validateJsonbFilter` reports it as `invalid`.
+- A field that is not a string always throws `INVALID_FIELD`. A `bigint` field used to throw a raw `TypeError`.
 - `dateMode: 'isoText'`: a value is compared only with a stored string of its own form, a date `YYYY-MM-DD` or a datetime `YYYY-MM-DDTHH:MM:SS.sssZ`. Before, the raw text was compared, so `gt "2026-01-15"` also returned every datetime of that day, numbers, booleans, objects and any string that sorts after it. A date and a datetime never match each other now.
 - `dateMode: 'isoText'`: a condition value in neither form (an offset, no milliseconds, any other string) throws `INVALID_SCALAR_VALUE` / `INVALID_ARRAY_VALUE`. A `range` from a date to a datetime throws too.
 - `dateMode: 'isoText'`: a sort treats a stored value in neither form as `NULL`. The sort key is now a `CASE` expression, so an index on `(data #>> '{d}') COLLATE "C"` still serves the filter but no longer the `ORDER BY`.
@@ -50,7 +51,8 @@ The three engines (jsonb-query `legacy`, jsonb-query `jsonpath`, data-filter) no
 - `elemmatch` tests every element, not only objects. `neq` / `isnull` / `not` now hold for a scalar element, as they do in SQL.
 - A field path is object keys separated by dots, and nothing else. `a.0` and `a[0]` no longer read an array element. `a.b` no longer finds a key literally named `a.b`. `name.length` and other inherited properties are missing.
 - `$a` is an ordinary key. It used to throw.
-- `*`, `[1,2]`, `[1:2]`, `[?(@)]` and `[(1)]` in a field are ordinary characters of a key name, as in SQL. They used to throw "unsupported path syntax". The `hasWildcardSyntax` export is removed.
+- `*`, `[1,2]`, `[1:2]`, `[?(@)]` and `[(1)]` in a field are ordinary characters of a key name, as in SQL. They used to throw "unsupported path syntax". **Check filters that still use the old wildcard-looking syntax**: a field such as `items[*].sku` no longer throws, it is read as the key `sku` inside a key literally named `items[*]`. That key does not exist in ordinary data, so a positive condition on it matches nothing and `neq` / `not` on it match every row. Use `dataType: 'array'` or `elemmatch` to test elements.
+- **Removed export:** `hasWildcardSyntax`. There is no wildcard syntax left to detect.
 - A field that is not a string throws the package's own error (`condition field must be a string`) instead of a `TypeError`.
 - An empty field or an empty path segment throws.
 

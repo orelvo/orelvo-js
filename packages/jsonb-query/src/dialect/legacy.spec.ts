@@ -267,7 +267,7 @@ describe('legacyDialect.renderElemMatch', () => {
       seen.push(col);
       return `<<sub:${col}>>`;
     });
-    const where = legacyDialect.renderElemMatch('"data"', cond, ctx);
+    const where = legacyDialect.renderElemMatch('"data"', cond as never, ctx);
     expect(where).toBe(
       `(exists (select 1 from jsonb_array_elements(${GUARD('"data"', '$1')}) as e1 where <<sub:e1.value>>))`,
     );
@@ -278,7 +278,7 @@ describe('legacyDialect.renderElemMatch', () => {
   it('throws when the sub-group renders empty', () => {
     const p = new ParamBuilder();
     const ctx = makeCtx(p, () => '');
-    expect(() => legacyDialect.renderElemMatch('"data"', cond, ctx)).toThrow(
+    expect(() => legacyDialect.renderElemMatch('"data"', cond as never, ctx)).toThrow(
       /requires a filter group with at least one condition/i,
     );
   });

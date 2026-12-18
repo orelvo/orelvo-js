@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { hasWildcardSyntax } from '../path/resolve';
 import { typeTransfer } from './matchQuery';
 
 // With the old quadratic patterns these took minutes, far beyond the test timeout.

@@ -39,7 +39,7 @@ describe('createMatchQuery dataType validation', () => {
 // #318: coercion follows the legacy SQL dialect (`#>>` text, then cast by dataType).
 describe('type coercion (#318)', () => {
   const m = (row: Record<string, unknown>, f: Record<string, unknown>) =>
-    matchQuery(row, { logic: 'and', filters: [f as never] });
+    matchQuery(row as never, { logic: 'and', filters: [f as never] });
 
   describe('string only matches values stored as strings; neq is the complement of eq', () => {
     it.each([

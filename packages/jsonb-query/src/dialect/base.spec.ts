@@ -292,6 +292,13 @@ describe('assertField — an empty path or segment is refused', () => {
   it.each(['', '.', 'a..b', '.a', 'a.'])('refuses %j', (field) => {
     expect(() => assertField(field)).toThrow(expect.objectContaining({ code: 'INVALID_FIELD' }));
   });
+  it('refuses a field that is not a string with INVALID_FIELD, whatever it is', () => {
+    const cyclic: Record<string, unknown> = {};
+    cyclic.self = cyclic;
+    for (const field of [7n, 7, null, undefined, {}, ['a'], Symbol('f'), cyclic, () => 'a']) {
+      expect(() => assertField(field as never)).toThrow(expect.objectContaining({ code: 'INVALID_FIELD' }));
+    }
+  });
   it.each(['a', 'a.b', '$a', 'a[0]', 'a.0', ' '])('takes %j', (field) => {
     expect(assertField(field)).toBe(field);
   });
