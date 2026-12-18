@@ -233,6 +233,16 @@ await client.query(
 
 排序用的是一個 `CASE` 運算式，所以單純建在 `data #>> '{name}'` 上的索引幫不到這個 `ORDER BY`。
 
+`buildJsonbOrderBy` 不分方言，所以日期排序一律照 legacy 方言的規則，不管 `WHERE` 是用哪個方言建的。
+用 `dialect: 'jsonpath'` 時，一筆資料可能符合日期條件，排序時卻被當成 `NULL`，因為 jsonpath 的
+`.datetime()` 讀得懂一些排序不收的存法：
+
+- 用空格而不是 `T`：`2026-01-15 08:00:00+00:00`
+- 沒寫時區：`2026-01-15T08:00:00`
+- 只有一個元素的陣列：`["2026-01-15"]`（jsonpath 會把它拆開）
+
+日期照[日期的值](#日期的值)的兩種寫法存，條件與排序的結果就會一致。
+
 對具名綁定的查詢層（TypeORM QueryBuilder、Knex），用 `buildNamedJsonbOrderBy`
 （`:pN` 輸出）—— 即 `buildNamedJsonbQuery` 的 ORDER BY 對應版：
 

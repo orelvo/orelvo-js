@@ -260,6 +260,18 @@ sorts as `NULL` and never fails the query:
 The sort key is a `CASE` expression, so a plain index on `data #>> '{name}'`
 does not serve the `ORDER BY`.
 
+`buildJsonbOrderBy` has no dialect, so a date sort always follows the rule of
+the legacy dialect, whichever dialect built the `WHERE`. With
+`dialect: 'jsonpath'` a row can therefore match a date condition and still sort
+as `NULL`, because jsonpath's `.datetime()` reads spellings the sort does not:
+
+- a space instead of `T`: `2026-01-15 08:00:00+00:00`
+- no offset: `2026-01-15T08:00:00`
+- a one-element array: `["2026-01-15"]` (jsonpath unwraps it)
+
+Store dates in the two shapes of [Date values](#date-values) and the filter and
+the sort agree.
+
 For named-binding query layers (TypeORM QueryBuilder, Knex), use
 `buildNamedJsonbOrderBy` (`:pN` output) — the ORDER BY counterpart to
 `buildNamedJsonbQuery`:

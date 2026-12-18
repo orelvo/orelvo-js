@@ -764,6 +764,29 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
         expect(await sorted('asc', 'last')).toEqual([13, 4, 3, 2, 8, 1, 7, 6, 5, 9, 10, 11, 12]);
         expect(await sorted('desc', 'first')).toEqual([9, 10, 11, 12, 5, 6, 7, 1, 8, 2, 3, 4, 13]);
       });
+
+      it('a date sort follows the legacy rule even after a jsonpath WHERE (README: Sorting)', async () => {
+        if (version < 130000) return; // jsonpath .datetime() needs PG 13
+        await client.query('create temp table if not exists jp_sort_t (id int primary key, data jsonb)');
+        await client.query('truncate jp_sort_t');
+        const stored = ['2026-01-15 08:00:00+00:00', '2026-01-15T08:00:00', ['2026-01-15'], '2026-01-15'];
+        for (const [i, d] of stored.entries()) {
+          await client.query('insert into jp_sort_t values ($1, $2::jsonb)', [i + 1, JSON.stringify({ d })]);
+        }
+        const { where, values } = buildJsonbQuery(
+          'data',
+          { logic: 'and', filters: [{ field: 'd', dataType: 'date', operator: 'gte', value: '2026-01-01' }] },
+          { dialect: 'jsonpath' },
+        );
+        const ob = buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date', nulls: 'first' }], { paramOffset: values.length });
+        const res = await client.query(`select id from jp_sort_t where ${where} order by ${ob.orderBy}, id`, [...values, ...ob.values]);
+        // All four match under jsonpath; only the last is a date to the sort.
+        expect(res.rows.map((r: { id: number }) => r.id)).toEqual([1, 2, 3, 4]);
+        const alone = buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date' }]);
+        const key = alone.orderBy.replace(/ asc$/, '');
+        const nulls = await client.query(`select id from jp_sort_t where (${key}) is null order by id`, alone.values);
+        expect(nulls.rows.map((r: { id: number }) => r.id)).toEqual([1, 2, 3]);
+      });
     },
   );
 });
