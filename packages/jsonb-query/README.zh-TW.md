@@ -146,15 +146,30 @@ try {
 
 ## 索引
 
-| 運算子 | 有幫助的索引 |
-| --- | --- |
-| 物件 `contains`/`containsall`（`@>`）、`haskey`/`hasanykey`/`hasallkeys`（`?`/`?\|`/`?&`） | 預設 `GIN (col jsonb_ops)` |
-| `jsonpath` 方言述詞（`jsonb_path_exists(...)`） | 無：GIN 只服務 `@?` / `@@` 運算子，不服務函式呼叫，所以會全表掃描 |
-| 熱路徑上的 `legacy` 純量比較 | b-tree **expression** 索引，例如 `CREATE INDEX ON t ((data #>> '{status}'))` |
-| `dateMode: 'isoText'` 下的 `legacy` `date` 比較 / 排序 | `CREATE INDEX ON t (((data #>> '{d}') COLLATE "C"))`（見 [日期以 ISO 文字比較](#日期以-iso-文字比較)） |
+legacy 方言把路徑當成參數綁定（`data #>> $1`）。PostgreSQL 要在規劃查詢時就知道參數的值，
+才對得上 expression 索引；一般的參數化查詢就是這樣規劃的。**用通用計畫（generic plan）時**
+（伺服器端的 prepared statement 執行幾次之後，或 `plan_cache_mode = force_generic_plan`），
+規劃時不知道路徑，下表所有條件都是循序掃描。
 
-`contains` / `icontains` / `startswith` / `istartswith` / `endswith` /
-`iendswith` **不**走索引（全表掃描）；大量子字串搜尋請改用 `pg_trgm` GIN 索引。
+以下是在 PostgreSQL 17 上用 `EXPLAIN` 實際看到的結果（20 萬筆資料、本套件產生的 SQL、
+規劃時知道參數的值）：
+
+| 條件（legacy 方言） | 索引 | 有沒有用到 |
+| --- | --- | --- |
+| `string` 的 `eq`、`terms` | `CREATE INDEX ON t ((data #>> '{status}'))` | 有 |
+| `string` 的 `gt` `gte` `lt` `lte` `range` | 上面那個索引 | 沒有：這些是用 `COLLATE "C"` 比較 |
+| `string` 的 `gt` `gte` `lt` `lte` `range` | `CREATE INDEX ON t (((data #>> '{status}') COLLATE "C"))` | 有 |
+| `isnull` | 上面的 `COLLATE "C"` 索引（兩個都在時，規劃器選的是它） | 有 |
+| `string` 的 `neq`、`ineq`、`ieq`、`contains`、`startswith`、`endswith` 與 `i…` 開頭的幾個 | — | 沒有，循序掃描 |
+| `numeric`、`boolean` 的比較，`date` 的比較（預設 `dateMode`） | — | 沒有：轉型包在先檢查儲存型別的 `CASE` 裡 |
+| `dateMode: 'isoText'` 的 `date` 比較 | `CREATE INDEX ON t (((data #>> '{d}') COLLATE "C"))`（見 [日期以 ISO 文字比較](#日期以-iso-文字比較)） | 有 |
+| 陣列 `containsall`、物件 `contains`、`haskey` / `hasanykey` / `hasallkeys` | `CREATE INDEX ON t USING gin ((data #> '{tags}'))`——建在同一個路徑上的 GIN 索引 | 有 |
+| 同上三種 | 建在整個欄位上的 `USING gin (data)` | 沒有：條件是對 `data #> '{tags}'`，不是對 `data` |
+| 陣列元素條件（`eq`、`gt`…）、`elemmatch` | — | 沒有，循序掃描 |
+| `buildJsonbOrderBy` 產生的任何 `ORDER BY` | 上面的索引 | 沒有：排序用的是 `CASE` 運算式 |
+| `jsonpath` 方言的所有述詞（`jsonb_path_exists(...)`） | — | 沒有：GIN 只服務 `@?` / `@@` 運算子，不服務函式呼叫 |
+
+大量的子字串搜尋，請用 `pg_trgm` GIN 索引搭配自己寫的 SQL。
 
 ## 日期以 ISO 文字比較
 
@@ -332,11 +347,15 @@ false）。兩種方言產生相同 SQL。
 宣告 `dataType: 'array'` 並以 `elementType` 指定元素型別。純量運算子採
 **「任一元素符合」**（∃）語意；`isnull`/`isnotnull` 檢查陣列欄位本身；
 `containsall`（限 string/numeric 元素）要求所有列出的值皆存在。
-元素不支援 `neq`（存在 ∃ 與全稱 ∀ 語意混淆）。
+
+`neq` 的意思是**「這個值不在裡面」**（每個元素都不等於它），也就是 `eq` 的相反，
+等於把 `eq` 包在 `not` 群組裡。欄位不存在、或存的不是陣列，都算「不在裡面」，兩種方言都一樣。
 
 ```typescript
 { field: 'tags', dataType: 'array', elementType: 'string', operator: 'eq', value: 'a' }
-// legacy:   (exists (select 1 from jsonb_array_elements_text(...) as e1(v) where (e1.v = $2)))
+// legacy:   (exists (select 1 from jsonb_array_elements(
+//             case when jsonb_typeof("data" #> $1) = 'array' then "data" #> $1 else '[]'::jsonb end) as e1(v)
+//             where (((e1.v #>> '{}') = $2) and jsonb_typeof(e1.v) = 'string')))
 // jsonpath: strict $."tags"[*] ? (@ == $v)
 
 { field: 'tags', dataType: 'array', elementType: 'string', operator: 'containsall', value: ['a', 'b'] }
@@ -350,8 +369,11 @@ boolean → `eq terms`。
 ### 物件陣列（`elemmatch`）
 
 所有子條件必須在**同一個元素**上成立。子條件的 `field` 為相對於元素的路徑；
-支援巢狀 `and`/`or` 群組與巢狀 `elemmatch`。`elemmatch` 內尚不支援物件條件與
-純量陣列條件（兩種方言皆會拒絕）。
+支援巢狀 `and`/`or` 群組與巢狀 `elemmatch`。`elemmatch` 裡也可以放物件條件與純量陣列條件。
+在 `jsonpath` 方言裡，一個 `elemmatch` 就是一段 SQL/JSON 路徑述詞；但只要它裡面（不管第幾層）
+有路徑述詞寫不出來的條件——任何 `object` 條件、任何 `date` 條件（單值或陣列元素）、
+陣列的 `containsall` / `isempty` / `isnotempty`——這個 `elemmatch` 就改成對元素做 SQL `EXISTS`
+子查詢，跟 legacy 方言一樣，裡面的每個條件仍由 jsonpath 方言產生。兩種寫法查到的資料相同。
 
 ```typescript
 {
@@ -364,8 +386,11 @@ boolean → `eq terms`。
     ],
   },
 }
-// legacy:   (exists (select 1 from jsonb_array_elements(...) as e1
-//             where ((e1.value #>> $2) = $3) and ((e1.value #>> $4)::numeric > $5)))
+// legacy:   (exists (select 1 from jsonb_array_elements(
+//             case when jsonb_typeof("data" #> $1) = 'array' then "data" #> $1 else '[]'::jsonb end) as e1
+//             where (((e1.value #>> $2) = $3) and jsonb_typeof(e1.value #> $2) = 'string')
+//               and (case when jsonb_typeof(e1.value #> $4) = 'number'
+//                         then ((e1.value #>> $4)::numeric > $5) else false end)))
 // jsonpath: strict $."items"[*] ? (@."sku" == $v0 && @."qty" > $v1)
 ```
 
@@ -389,8 +414,10 @@ boolean → `eq terms`。
     { field: 'tags', dataType: 'array', elementType: 'string', operator: 'eq', value: 'a' },
   ],
 }
-// legacy:   (not coalesce((exists (select 1 from jsonb_array_elements_text(...) where (e1.v = $2))), false))
-// jsonpath: (not coalesce(jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true), false))
+// legacy:   (not coalesce(((exists (select 1 from jsonb_array_elements(
+//             case when jsonb_typeof("data" #> $1) = 'array' then "data" #> $1 else '[]'::jsonb end) as e1(v)
+//             where (((e1.v #>> '{}') = $2) and jsonb_typeof(e1.v) = 'string')))), false))
+// jsonpath: (not coalesce((jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)), false))
 // 欄位缺失或非陣列值在兩種方言都視為「不包含」（符合條件）。
 ```
 

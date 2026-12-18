@@ -168,16 +168,32 @@ try {
 
 ## Indexing
 
-| Operators | Index that helps |
-| --- | --- |
-| object `contains`/`containsall` (`@>`), `haskey`/`hasanykey`/`hasallkeys` (`?`/`?|`/`?&`) | default `GIN (col jsonb_ops)` |
-| `jsonpath` dialect predicates (`jsonb_path_exists(...)`) | none: GIN serves the `@?` / `@@` operators, not function calls, so these scan |
-| `legacy` scalar comparisons on a hot path | b-tree **expression** index, e.g. `CREATE INDEX ON t ((data #>> '{status}'))` |
-| `legacy` `date` comparisons / sorts with `dateMode: 'isoText'` | `CREATE INDEX ON t (((data #>> '{d}') COLLATE "C"))` (see [Date as ISO text](#date-as-iso-text)) |
+The legacy dialect binds the path as a parameter (`data #>> $1`). PostgreSQL
+can match that to an expression index only when it plans the statement with
+the parameter values in hand, which is what it does for an ordinary
+parameterized query. **Under a generic plan** (a server-side prepared statement
+after its first executions, or `plan_cache_mode = force_generic_plan`) the path
+is unknown at planning time and every condition below is a sequential scan.
 
-`contains` / `icontains` / `startswith` / `istartswith` / `endswith` /
-`iendswith` are **not** index-served (they scan); for heavy substring search use
-a `pg_trgm` GIN index.
+What was observed with `EXPLAIN` on PostgreSQL 17 (200,000 rows, the SQL this
+package emits, parameter values known to the planner):
+
+| Condition (legacy dialect) | Index | Used? |
+| --- | --- | --- |
+| `string` `eq`, `terms` | `CREATE INDEX ON t ((data #>> '{status}'))` | yes |
+| `string` `gt` `gte` `lt` `lte` `range` | the index above | no: they compare under `COLLATE "C"` |
+| `string` `gt` `gte` `lt` `lte` `range` | `CREATE INDEX ON t (((data #>> '{status}') COLLATE "C"))` | yes |
+| `isnull` | the `COLLATE "C"` index above (the one the planner chose with both present) | yes |
+| `string` `neq`, `ineq`, `ieq`, `contains`, `startswith`, `endswith` and the `i…` forms | — | no, sequential scan |
+| `numeric` and `boolean` comparisons, `date` comparisons (default `dateMode`) | — | no: the cast sits inside a `CASE` that checks the stored type first |
+| `date` comparisons with `dateMode: 'isoText'` | `CREATE INDEX ON t (((data #>> '{d}') COLLATE "C"))` (see [Date as ISO text](#date-as-iso-text)) | yes |
+| array `containsall`, object `contains`, `haskey` / `hasanykey` / `hasallkeys` | `CREATE INDEX ON t USING gin ((data #> '{tags}'))` — a GIN index on the same path | yes |
+| the same three | `USING gin (data)` on the whole column | no: the condition is on `data #> '{tags}'`, not on `data` |
+| array element conditions (`eq`, `gt`, …), `elemmatch` | — | no, sequential scan |
+| any `ORDER BY` from `buildJsonbOrderBy` | the indexes above | no: the sort key is a `CASE` expression |
+| every `jsonpath` dialect predicate (`jsonb_path_exists(...)`) | — | no: GIN serves the `@?` / `@@` operators, not function calls |
+
+For heavy substring search use a `pg_trgm` GIN index and your own SQL.
 
 ## Date as ISO text
 
@@ -386,12 +402,14 @@ requires every listed value to be present.
 
 `neq` means **"value not present"** (∀ element ≠ value) — the negation of `eq`'s
 "some element matches"; a missing field counts as not-present and matches. It is
-the inline equivalent of wrapping `eq` in a `not` group. (A *non-array* stored
-value diverges between dialects — see the Semantics notes below.)
+the inline equivalent of wrapping `eq` in a `not` group. A stored value that is
+not an array counts as not-present too, in both dialects.
 
 ```typescript
 { field: 'tags', dataType: 'array', elementType: 'string', operator: 'eq', value: 'a' }
-// legacy:   (exists (select 1 from jsonb_array_elements_text(...) as e1(v) where (e1.v = $2)))
+// legacy:   (exists (select 1 from jsonb_array_elements(
+//             case when jsonb_typeof("data" #> $1) = 'array' then "data" #> $1 else '[]'::jsonb end) as e1(v)
+//             where (((e1.v #>> '{}') = $2) and jsonb_typeof(e1.v) = 'string')))
 // jsonpath: strict $."tags"[*] ? (@ == $v)
 
 { field: 'tags', dataType: 'array', elementType: 'string', operator: 'containsall', value: ['a', 'b'] }
@@ -407,9 +425,13 @@ boolean → `eq terms`.
 All sub-conditions must hold on the **same element**. Sub-`field`s are relative
 to the element; nested `and`/`or` groups and nested `elemmatch` are supported.
 Object-valued and scalar-array conditions are supported inside `elemmatch`. In
-the `jsonpath` dialect, an `elemmatch` whose body contains an object condition or
-a scalar-array `containsall` (neither expressible as a SQL/JSON path predicate)
-falls back to a SQL `EXISTS` sub-select for that fragment, with the same results.
+the `jsonpath` dialect an `elemmatch` is one SQL/JSON path predicate, unless its
+body (at any depth) holds a condition a path predicate cannot express: any
+`object` condition, any `date` condition (scalar or array element), or an array
+`containsall` / `isempty` / `isnotempty`. Then the `elemmatch` is a SQL `EXISTS`
+sub-select over the elements, as in the legacy dialect, and each condition
+inside it is still rendered by the jsonpath dialect. The rows are the same
+either way.
 
 ```typescript
 {
@@ -422,8 +444,11 @@ falls back to a SQL `EXISTS` sub-select for that fragment, with the same results
     ],
   },
 }
-// legacy:   (exists (select 1 from jsonb_array_elements(...) as e1
-//             where ((e1.value #>> $2) = $3) and ((e1.value #>> $4)::numeric > $5)))
+// legacy:   (exists (select 1 from jsonb_array_elements(
+//             case when jsonb_typeof("data" #> $1) = 'array' then "data" #> $1 else '[]'::jsonb end) as e1
+//             where (((e1.value #>> $2) = $3) and jsonb_typeof(e1.value #> $2) = 'string')
+//               and (case when jsonb_typeof(e1.value #> $4) = 'number'
+//                         then ((e1.value #>> $4)::numeric > $5) else false end)))
 // jsonpath: strict $."items"[*] ? (@."sku" == $v0 && @."qty" > $v1)
 ```
 
@@ -448,8 +473,10 @@ Group `logic` is aligned with `@orelvo/data-filter`'s `LogicalOperator`:
     { field: 'tags', dataType: 'array', elementType: 'string', operator: 'eq', value: 'a' },
   ],
 }
-// legacy:   (not coalesce((exists (select 1 from jsonb_array_elements_text(...) where (e1.v = $2))), false))
-// jsonpath: (not coalesce(jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true), false))
+// legacy:   (not coalesce(((exists (select 1 from jsonb_array_elements(
+//             case when jsonb_typeof("data" #> $1) = 'array' then "data" #> $1 else '[]'::jsonb end) as e1(v)
+//             where (((e1.v #>> '{}') = $2) and jsonb_typeof(e1.v) = 'string')))), false))
+// jsonpath: (not coalesce((jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)), false))
 // A missing field and a stored value that is not an array both count as
 // "does not contain", in both dialects.
 ```
