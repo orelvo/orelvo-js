@@ -241,10 +241,10 @@ qb.addOrderBy(orderBy).setParameters(params);
 
 | dataType                          | operators                                                                  |
 | --------------------------------- | -------------------------------------------------------------------------- |
-| `string`                          | `eq` `neq` `isnull` `isnotnull` `exists` `contains` `startswith` `endswith` `terms` `icontains` `istartswith` `iendswith` `ieq` `ineq` |
+| `string`                          | `eq` `neq` `isnull` `isnotnull` `exists` `gt` `gte` `lt` `lte` `range` `contains` `startswith` `endswith` `terms` `icontains` `istartswith` `iendswith` `ieq` `ineq` |
 | `numeric`                         | `eq` `neq` `isnull` `isnotnull` `exists` `gt` `gte` `lt` `lte` `range` `terms`      |
 | `date`                            | `eq` `neq` `isnull` `isnotnull` `exists` `gt` `gte` `lt` `lte` `range` `terms`      |
-| `boolean`                         | `eq` `neq` `isnull` `isnotnull` `exists`                                            |
+| `boolean`                         | `eq` `neq` `isnull` `isnotnull` `exists` `terms`                                    |
 | `object`                          | `eq` `neq` `contains` `isnull` `isnotnull` `exists` `haskey` `hasanykey` `hasallkeys` |
 | `array` + 純量 `elementType`      | 元素運算子（見下方，`neq` = 值不存在）+ `containsall` + `isempty` `isnotempty` + `isnull` `isnotnull` `exists` |
 | `array` + `elementType: 'object'` | `elemmatch`                                                                |
@@ -268,7 +268,8 @@ qb.addOrderBy(orderBy).setParameters(params);
 
 `haskey` / `hasanykey` / `hasallkeys` 測試物件**鍵**是否存在（jsonb `?` / `?|`
 / `?&`），不論該鍵的值 —— 與測試「值」的 `isnotnull` 不同（鍵存在但值為 JSON
-`null` 時，`haskey: true` 但 `isnotnull: false`）。三者皆可用 GIN 索引。
+`null` 時，`haskey: true` 但 `isnotnull: false`）。三者**只對物件成立**：內含 `"vip"` 的
+陣列或單一字串 `"vip"` 不算有 `vip` 這個鍵，雖然 jsonb 原本的運算子會說有。
 
 ```typescript
 { field: 'profile', dataType: 'object', operator: 'haskey', value: 'vip' }
@@ -314,9 +315,9 @@ false）。兩種方言產生相同 SQL。
 // 兩種方言皆為: (("data" #> $1) @> $2::jsonb)
 ```
 
-元素運算子：string → `eq contains startswith endswith terms`；
+元素運算子：string → `eq gt gte lt lte range contains startswith endswith terms`；
 numeric → `eq gt gte lt lte range terms`；date → `eq gt gte lt lte range terms`；
-boolean → `eq`。
+boolean → `eq terms`。
 
 ### 物件陣列（`elemmatch`）
 
@@ -383,6 +384,12 @@ boolean → `eq`。
 - `numeric` 與 `boolean` 條件只比對存成 JSON 數字／布林的值。`"30"`、`"true"` 這類文字
   不會符合正向條件，也不會讓查詢失敗——legacy 方言轉型前會先檢查 `jsonb_typeof`。
   數字請存成數字。
+- `string` 條件只比對存成 JSON 字串的值：存成數字的 `7` 不是文字 `"7"`。這裡不需要轉型，
+  所以 legacy 方言是加上 `and jsonb_typeof(…) = 'string'`，建在 `#>>` 運算式上的索引仍然可用。
+- 文字的 `gt` / `gte` / `lt` / `lte` / `range` 照字元編號（code point）排序（legacy 方言用
+  `COLLATE "C"`）：`"B"` 在 `"a"` 前面，`"10"` 在 `"9"` 前面。不論資料庫的語系設定，
+  PostgreSQL、JavaScript、Go 的順序都相同；照語言習慣的排序三邊做不到一致。
+  固定寬度的代號與 ISO 日期用這個順序剛好正確。
 - `exists` 用來分辨「鍵不存在」與「存了 `null`」；`isnull` 兩者都為 true。
 - 套件內附的 `contract/missing-values.json` 是共用案例，兩種方言與 `@orelvo/data-filter` 都要通過。
 - 陣列條件遇到**非陣列的儲存值**時，兩種方言仍不同（jsonpath lax 模式會把純量包成陣列——見語意注意事項）。

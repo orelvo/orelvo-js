@@ -4,6 +4,7 @@ import { assertOperator, operatorsForArrayElement } from './operators';
 import { TextMatch } from './TextMatch';
 import { NumericMatch } from './NumericMatch';
 import { DateMatch } from './DateMatch';
+import { BooleanMatch } from './BooleanMatch';
 import type { MatchQueryDataType, ObjectData } from '../types';
 
 function toTimestamp(value: unknown): number {
@@ -20,7 +21,7 @@ function eqElement(el: unknown, value: unknown, elementType: MatchQueryDataType)
   }
   if (elementType === 'numeric') return typeof el === 'number' && el === typeTransfer(value, 'number');
   if (elementType === 'boolean') return typeof el === 'boolean' && el === typeTransfer(value, 'boolean');
-  return typeTransfer(el, 'string') === typeTransfer(value, 'string');
+  return typeof el === 'string' && el === typeTransfer(value, 'string');
 }
 
 /** Reuse a scalar matcher over the resolved elements for the ∃ comparison ops. */
@@ -38,8 +39,10 @@ function scalarElementMatch(
       return new NumericMatch('__el__', operator as never, value as never, data);
     case 'date':
       return new DateMatch('__el__', operator as never, value as never, data);
+    case 'boolean':
+      return new BooleanMatch('__el__', operator as never, value as never, data);
     default:
-      return { isMatch: false }; // boolean has no comparison ops (only eq, handled earlier)
+      return { isMatch: false };
   }
 }
 

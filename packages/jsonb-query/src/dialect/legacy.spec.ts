@@ -18,7 +18,7 @@ function run(
 describe('legacyDialect', () => {
   it('eq string', () => {
     expect(run('name', 'string', 'eq', 'bob')).toEqual({
-      where: '(("data" #>> $1) = $2)',
+      where: `((("data" #>> $1) = $2) and jsonb_typeof("data" #> $1) = 'string')`,
       values: [['name'], 'bob'],
     });
   });
@@ -78,7 +78,7 @@ describe('legacyDialect', () => {
 
   it('terms uses = ANY with a type-cast array param', () => {
     expect(run('tag', 'string', 'terms', ['a', 'b'])).toEqual({
-      where: '(("data" #>> $1) = ANY($2::text[]))',
+      where: `((("data" #>> $1) = ANY($2::text[])) and jsonb_typeof("data" #> $1) = 'string')`,
       values: [['tag'], ['a', 'b']],
     });
     expect(run('age', 'numeric', 'terms', [1, 2])).toEqual({
@@ -93,16 +93,30 @@ describe('legacyDialect', () => {
 
   it('contains / startswith / endswith match literally', () => {
     expect(run('s', 'string', 'contains', 'x')).toEqual({
-      where: '(position($2 in ("data" #>> $1)) > 0)',
+      where: `((position($2 in ("data" #>> $1)) > 0) and jsonb_typeof("data" #> $1) = 'string')`,
       values: [['s'], 'x'],
     });
     expect(run('s', 'string', 'startswith', 'x')).toEqual({
-      where: '(left(("data" #>> $1), char_length($2)) = $2)',
+      where: `((left(("data" #>> $1), char_length($2)) = $2) and jsonb_typeof("data" #> $1) = 'string')`,
       values: [['s'], 'x'],
     });
     expect(run('s', 'string', 'endswith', 'x')).toEqual({
-      where: '(right(("data" #>> $1), char_length($2)) = $2)',
+      where: `((right(("data" #>> $1), char_length($2)) = $2) and jsonb_typeof("data" #> $1) = 'string')`,
       values: [['s'], 'x'],
+    });
+  });
+
+  it('string gt orders by code point (COLLATE "C") behind the stored-string guard', () => {
+    expect(run('name', 'string', 'gt', 'm')).toEqual({
+      where: `((("data" #>> $1) COLLATE "C" > $2) and jsonb_typeof("data" #> $1) = 'string')`,
+      values: [['name'], 'm'],
+    });
+  });
+
+  it('boolean terms uses = ANY behind the stored-boolean guard', () => {
+    expect(run('active', 'boolean', 'terms', [true, false])).toEqual({
+      where: `(case when jsonb_typeof("data" #> $1) = 'boolean' then (("data" #>> $1)::boolean = ANY($2::boolean[])) else false end)`,
+      values: [['active'], [true, false]],
     });
   });
 
@@ -112,7 +126,7 @@ describe('legacyDialect', () => {
 
   it('keeps an injection payload in values, never in the SQL', () => {
     const { where, values } = run('name', 'string', 'eq', "x'; DROP TABLE t; --");
-    expect(where).toBe('(("data" #>> $1) = $2)');
+    expect(where).toBe(`((("data" #>> $1) = $2) and jsonb_typeof("data" #> $1) = 'string')`);
     expect(values[1]).toBe("x'; DROP TABLE t; --");
   });
 
@@ -122,18 +136,18 @@ describe('legacyDialect', () => {
 
   it('case-insensitive operators lower() both sides (literal, no LIKE)', () => {
     expect(run('name', 'string', 'ieq', 'Bob')).toEqual({
-      where: '(lower(("data" #>> $1)) = lower($2))',
+      where: `((lower(("data" #>> $1)) = lower($2)) and jsonb_typeof("data" #> $1) = 'string')`,
       values: [['name'], 'Bob'],
     });
-    expect(run('name', 'string', 'ineq', 'Bob').where).toBe('(not coalesce((lower(("data" #>> $1)) = lower($2)), false))');
+    expect(run('name', 'string', 'ineq', 'Bob').where).toBe(`(not coalesce(((lower(("data" #>> $1)) = lower($2)) and jsonb_typeof("data" #> $1) = 'string'), false))`);
     expect(run('name', 'string', 'icontains', 'Bo').where).toBe(
-      '(position(lower($2) in lower(("data" #>> $1))) > 0)',
+      `((position(lower($2) in lower(("data" #>> $1))) > 0) and jsonb_typeof("data" #> $1) = 'string')`,
     );
     expect(run('name', 'string', 'istartswith', 'Bo').where).toBe(
-      '(left(lower(("data" #>> $1)), char_length(lower($2))) = lower($2))',
+      `((left(lower(("data" #>> $1)), char_length(lower($2))) = lower($2)) and jsonb_typeof("data" #> $1) = 'string')`,
     );
     expect(run('name', 'string', 'iendswith', 'ob').where).toBe(
-      '(right(lower(("data" #>> $1)), char_length(lower($2))) = lower($2))',
+      `((right(lower(("data" #>> $1)), char_length(lower($2))) = lower($2)) and jsonb_typeof("data" #> $1) = 'string')`,
     );
   });
 });
@@ -166,9 +180,9 @@ describe('legacyDialect.renderArray', () => {
     return { where, values: p.values, ctx };
   }
 
-  it('element eq uses EXISTS over jsonb_array_elements_text with a typeof guard', () => {
+  it('element eq uses EXISTS over jsonb_array_elements with a stored-string guard', () => {
     expect(runArray({ field: 'tags', elementType: 'string', operator: 'eq', value: 'a' })).toMatchObject({
-      where: `(exists (select 1 from jsonb_array_elements_text(${GUARD('"data"', '$1')}) as e1(v) where (e1.v = $2)))`,
+      where: `(exists (select 1 from jsonb_array_elements(${GUARD('"data"', '$1')}) as e1(v) where (((e1.v #>> '{}') = $2) and jsonb_typeof(e1.v) = 'string')))`,
       values: [['tags'], 'a'],
     });
   });
@@ -184,10 +198,10 @@ describe('legacyDialect.renderArray', () => {
       "(case when jsonb_typeof(e1.v) = 'number' then ((e1.v #>> '{}')::numeric between $2 and $3) else false end)",
     );
     expect(runArray({ field: 'tags', elementType: 'string', operator: 'terms', value: ['a', 'b'] }).where).toContain(
-      '(e1.v = ANY($2::text[]))',
+      "(((e1.v #>> '{}') = ANY($2::text[])) and jsonb_typeof(e1.v) = 'string')",
     );
     expect(runArray({ field: 'tags', elementType: 'string', operator: 'startswith', value: 'x' }).where).toContain(
-      '(left(e1.v, char_length($2)) = $2)',
+      "((left((e1.v #>> '{}'), char_length($2)) = $2) and jsonb_typeof(e1.v) = 'string')",
     );
     expect(runArray({ field: 'dates', elementType: 'date', operator: 'gt', value: '2020-01-01' }).where).toContain(
       '(e1.v::timestamptz > $2)',
@@ -203,7 +217,7 @@ describe('legacyDialect.renderArray', () => {
 
   it('element neq negates the existence (value not present)', () => {
     expect(runArray({ field: 'tags', elementType: 'string', operator: 'neq', value: 'a' })).toMatchObject({
-      where: `(not coalesce((exists (select 1 from jsonb_array_elements_text(${GUARD('"data"', '$1')}) as e1(v) where (e1.v = $2))), false))`,
+      where: `(not coalesce((exists (select 1 from jsonb_array_elements(${GUARD('"data"', '$1')}) as e1(v) where (((e1.v #>> '{}') = $2) and jsonb_typeof(e1.v) = 'string'))), false))`,
       values: [['tags'], 'a'],
     });
   });

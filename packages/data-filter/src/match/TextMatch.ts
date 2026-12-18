@@ -3,6 +3,17 @@ import type { TextFilterOperator, ValueType, ObjectData } from '../types';
 import { resolvePath } from '../path/resolve';
 import { STRING_OPERATORS, assertOperator } from './operators';
 
+/** JS `<` compares UTF-16 units, which puts an emoji before U+FFFF; code points do not. */
+export function compareCodePoints(a: string, b: string): number {
+    for (let i = 0; ; ) {
+        const x = a.codePointAt(i);
+        const y = b.codePointAt(i);
+        if (x === undefined || y === undefined) return (x === undefined ? 0 : 1) - (y === undefined ? 0 : 1);
+        if (x !== y) return x - y;
+        i += x > 0xffff ? 2 : 1;
+    }
+}
+
 export class TextMatch {
     isMatch = false;
     validPath = true;
@@ -22,13 +33,52 @@ export class TextMatch {
         }
         const targetVals: string[] = (Array.isArray(value) ? value : [value]).map((i) => typeTransfer(i, 'string') as string);
         this.values = targetVals;
-        const targets: string[] = (Array.isArray(target) ? target : [target]).map((i) => typeTransfer(i, 'string') as string);
-        this.targets = targets;
+        // A stored 7 is a number, not text: it never matches, and never throws.
+        // isnull / isnotnull look at whatever is stored.
+        const nullCheck = operator === 'isnull' || operator === 'isnotnull';
+        const targets = (Array.isArray(target) ? target : [target]) as unknown[];
+        this.targets = (nullCheck ? targets : targets.filter((i) => typeof i === 'string')) as string[];
         if (target === null || target === undefined) {
             this.targets = [];
         }
         assertOperator('string', this.operator, STRING_OPERATORS);
         this.isMatch = this[this.operator as Exclude<typeof this.operator, 'exists'>]();
+    }
+
+    // Text orders by code point, like PostgreSQL under COLLATE "C" and like Go.
+    private some(test: (order: number) => boolean) {
+        const [value] = this.values;
+        this.matchs = this.targets.filter((target) => test(compareCodePoints(target, value)));
+        return this.matchs.length > 0;
+    }
+
+    private gt() {
+        return this.some((order) => order > 0);
+    }
+
+    private gte() {
+        return this.some((order) => order >= 0);
+    }
+
+    private lt() {
+        return this.some((order) => order < 0);
+    }
+
+    private lte() {
+        return this.some((order) => order <= 0);
+    }
+
+    private range() {
+        if (this.values.length !== 2) {
+            throw new Error(
+                `[data-filter] range operator requires exactly 2 values, received ${this.values.length}`,
+            );
+        }
+        const [lo, hi] = this.values;
+        this.matchs = this.targets.filter(
+            (target) => compareCodePoints(target, lo) >= 0 && compareCodePoints(target, hi) <= 0,
+        );
+        return this.matchs.length > 0;
     }
 
     private eq() {

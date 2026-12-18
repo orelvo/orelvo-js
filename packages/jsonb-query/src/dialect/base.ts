@@ -170,10 +170,10 @@ export function assertArrayValue(
 
 /** Operators a scalar condition of each type accepts. */
 export const OPERATORS_BY_TYPE: Record<JsonbScalarType, ReadonlySet<JsonbScalarOperator>> = {
-  string: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'exists', 'contains', 'startswith', 'endswith', 'terms', 'icontains', 'istartswith', 'iendswith', 'ieq', 'ineq']),
+  string: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'exists', 'gt', 'gte', 'lt', 'lte', 'range', 'contains', 'startswith', 'endswith', 'terms', 'icontains', 'istartswith', 'iendswith', 'ieq', 'ineq']),
   numeric: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'exists', 'gt', 'gte', 'lt', 'lte', 'range', 'terms']),
   date: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'exists', 'gt', 'gte', 'lt', 'lte', 'range', 'terms']),
-  boolean: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'exists']),
+  boolean: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'exists', 'terms']),
 };
 
 export function assertOperatorForType(
@@ -221,10 +221,10 @@ export const OBJECT_OPERATORS: ReadonlySet<JsonbObjectOperator> = new Set([
 
 /** Operators an array-of-scalars condition accepts, by element type. */
 export const ARRAY_OPERATORS_BY_ELEMENT: Record<JsonbScalarType, ReadonlySet<string>> = {
-  string: new Set(['eq', 'neq', 'contains', 'startswith', 'endswith', 'terms', 'containsall', 'isnull', 'isnotnull', 'exists', 'isempty', 'isnotempty']),
+  string: new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'range', 'contains', 'startswith', 'endswith', 'terms', 'containsall', 'isnull', 'isnotnull', 'exists', 'isempty', 'isnotempty']),
   numeric: new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'range', 'terms', 'containsall', 'isnull', 'isnotnull', 'exists', 'isempty', 'isnotempty']),
   date: new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'range', 'terms', 'isnull', 'isnotnull', 'exists', 'isempty', 'isnotempty']),
-  boolean: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'exists', 'isempty', 'isnotempty']),
+  boolean: new Set(['eq', 'neq', 'terms', 'isnull', 'isnotnull', 'exists', 'isempty', 'isnotempty']),
 };
 
 export function assertCondition(node: JsonbCondition): void {

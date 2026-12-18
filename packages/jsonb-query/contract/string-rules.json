@@ -1,0 +1,591 @@
+{
+ "description": "Text is text and a number is a number, key tests hold for objects only, text orders by code point. Shared by jsonb-query (both dialects) and data-filter.",
+ "requires": {
+  "jsonb-query.jsonpath": {
+   "postgres": ">=12"
+  }
+ },
+ "docs": [
+  {
+   "id": 1,
+   "data": {
+    "code": "B",
+    "s": "7",
+    "profile": {
+     "vip": 1
+    },
+    "flag": true,
+    "tags": [
+     "A01",
+     "K20"
+    ],
+    "flags": [
+     true
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "data": {
+    "code": "a",
+    "s": 7,
+    "profile": [
+     "vip"
+    ],
+    "flag": false,
+    "tags": [
+     "B"
+    ],
+    "flags": [
+     false
+    ]
+   }
+  },
+  {
+   "id": 3,
+   "data": {
+    "code": "10",
+    "s": "x",
+    "profile": "vip",
+    "flag": "true",
+    "tags": [
+     5,
+     "Z"
+    ],
+    "flags": [
+     "false"
+    ]
+   }
+  },
+  {
+   "id": 4,
+   "data": {
+    "code": "9",
+    "profile": {
+     "other": 1
+    },
+    "tags": []
+   }
+  },
+  {
+   "id": 5,
+   "data": {
+    "code": "中"
+   }
+  },
+  {
+   "id": 6,
+   "data": {
+    "code": "\uffff"
+   }
+  },
+  {
+   "id": 7,
+   "data": {
+    "code": "😀"
+   }
+  },
+  {
+   "id": 8,
+   "data": {}
+  },
+  {
+   "id": 9,
+   "data": {
+    "code": 5,
+    "s": null
+   }
+  }
+ ],
+ "cases": [
+  {
+   "name": "string eq does not match a stored number",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "s",
+      "dataType": "string",
+      "operator": "eq",
+      "value": "7"
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "string neq matches a stored number, null and a missing value",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "s",
+      "dataType": "string",
+      "operator": "neq",
+      "value": "7"
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "name": "string contains skips a stored number",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "s",
+      "dataType": "string",
+      "operator": "contains",
+      "value": "7"
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "string ieq skips a stored number",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "s",
+      "dataType": "string",
+      "operator": "ieq",
+      "value": "X"
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     3
+    ]
+   }
+  },
+  {
+   "name": "string ineq matches everything but the text",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "s",
+      "dataType": "string",
+      "operator": "ineq",
+      "value": "X"
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     1,
+     2,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "name": "string terms skips a stored number",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "s",
+      "dataType": "string",
+      "operator": "terms",
+      "value": [
+       "7",
+       "x"
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "name": "string gt: upper case sorts before lower case, a stored number is skipped",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "code",
+      "dataType": "string",
+      "operator": "gt",
+      "value": "B"
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     2,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "name": "string lt compares character by character, so \"10\" is before \"9\"",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "code",
+      "dataType": "string",
+      "operator": "lt",
+      "value": "9"
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     3
+    ]
+   }
+  },
+  {
+   "name": "string lte",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "code",
+      "dataType": "string",
+      "operator": "lte",
+      "value": "a"
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "name": "string gte",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "code",
+      "dataType": "string",
+      "operator": "gte",
+      "value": "中"
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "name": "string range includes both ends",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "code",
+      "dataType": "string",
+      "operator": "range",
+      "value": [
+       "10",
+       "B"
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "name": "string gt orders by code point: an emoji is after U+FFFF",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "code",
+      "dataType": "string",
+      "operator": "gt",
+      "value": "\uffff"
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     7
+    ]
+   }
+  },
+  {
+   "name": "haskey holds for objects only, not an array element or a bare string",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "profile",
+      "dataType": "object",
+      "operator": "haskey",
+      "value": "vip"
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     1
+    ]
+   },
+   "skip": {
+    "data-filter": "key tests are not implemented in data-filter yet"
+   }
+  },
+  {
+   "name": "hasanykey holds for objects only",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "profile",
+      "dataType": "object",
+      "operator": "hasanykey",
+      "value": [
+       "vip",
+       "x"
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     1
+    ]
+   },
+   "skip": {
+    "data-filter": "key tests are not implemented in data-filter yet"
+   }
+  },
+  {
+   "name": "hasallkeys holds for objects only",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "profile",
+      "dataType": "object",
+      "operator": "hasallkeys",
+      "value": [
+       "vip"
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     1
+    ]
+   },
+   "skip": {
+    "data-filter": "key tests are not implemented in data-filter yet"
+   }
+  },
+  {
+   "name": "boolean terms with one value",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "flag",
+      "dataType": "boolean",
+      "operator": "terms",
+      "value": [
+       true
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     1
+    ]
+   }
+  },
+  {
+   "name": "boolean terms with both values skips boolean text",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "flag",
+      "dataType": "boolean",
+      "operator": "terms",
+      "value": [
+       true,
+       false
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "name": "string element gt",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "tags",
+      "dataType": "array",
+      "elementType": "string",
+      "operator": "gt",
+      "value": "J"
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "name": "string element range",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "tags",
+      "dataType": "array",
+      "elementType": "string",
+      "operator": "range",
+      "value": [
+       "A",
+       "B"
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "name": "string element eq does not match a number element",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "tags",
+      "dataType": "array",
+      "elementType": "string",
+      "operator": "eq",
+      "value": "5"
+     }
+    ]
+   },
+   "expect": {
+    "ids": []
+   }
+  },
+  {
+   "name": "string element neq means the text is absent",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "tags",
+      "dataType": "array",
+      "elementType": "string",
+      "operator": "neq",
+      "value": "Z"
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     1,
+     2,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "skip": {
+    "data-filter": "array neq is not implemented in data-filter yet"
+   }
+  },
+  {
+   "name": "boolean element terms skips boolean text",
+   "query": {
+    "logic": "and",
+    "filters": [
+     {
+      "field": "flags",
+      "dataType": "array",
+      "elementType": "boolean",
+      "operator": "terms",
+      "value": [
+       false
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "ids": [
+     2
+    ]
+   }
+  }
+ ]
+}

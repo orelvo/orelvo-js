@@ -99,7 +99,7 @@ engines do, so the in-memory engine agrees with them:
 
 | dataType | Rule | Example |
 |----------|------|---------|
-| `string` | Compare the text form | `{ n: 1 }` `eq "1"` → true, `neq "1"` → false |
+| `string` | Only a stored string is compared. A stored number or boolean never matches and never throws. `gt` / `lt` / `range` order by code point | `{ n: 1 }` `eq "1"` → false, `neq "1"` → true |
 | `numeric` | Only a stored number is compared. Text, booleans and anything else never match and never throw | `amount: "30"` with `lt 100` → false, `neq 100` → true |
 | `boolean` | Only a stored `true` / `false` is compared. `"true"`, `1`, `"yes"` never match and never throw | `ok: "true"` with `eq true` → false, `neq true` → true |
 | `date` | Parsed with `new Date(...)`; an unparseable date matches nothing (unchanged) | |

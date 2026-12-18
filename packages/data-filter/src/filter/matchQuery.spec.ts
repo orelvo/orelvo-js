@@ -41,11 +41,11 @@ describe('type coercion (#318)', () => {
   const m = (row: Record<string, unknown>, f: Record<string, unknown>) =>
     matchQuery(row, { logic: 'and', filters: [f as never] });
 
-  describe('string compares the text form; neq is the complement of eq', () => {
+  describe('string only matches values stored as strings; neq is the complement of eq', () => {
     it.each([
-      [{ n: 1 }, '1', true],
+      [{ n: 1 }, '1', false],
       [{ n: 1 }, '2', false],
-      [{ n: true }, 'true', true],
+      [{ n: true }, 'true', false],
       [{ n: '1' }, 1, true],
       [{ n: 'a' }, 'a', true],
     ])('%o eq %o → %s, neq → opposite', (row, value, expected) => {
@@ -54,8 +54,9 @@ describe('type coercion (#318)', () => {
       expect(m(row, { ...f, operator: 'neq' })).toBe(!expected);
     });
 
-    it('terms uses the same text comparison', () => {
-      expect(m({ n: 1 }, { field: 'n', dataType: 'string', operator: 'terms', value: ['1', '2'] })).toBe(true);
+    it('terms uses the same stored-string rule', () => {
+      expect(m({ n: 1 }, { field: 'n', dataType: 'string', operator: 'terms', value: ['1', '2'] })).toBe(false);
+      expect(m({ n: '1' }, { field: 'n', dataType: 'string', operator: 'terms', value: ['1', '2'] })).toBe(true);
     });
 
     it('ieq/ineq stay complements', () => {
