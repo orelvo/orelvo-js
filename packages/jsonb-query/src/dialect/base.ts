@@ -68,6 +68,21 @@ export const ISO_TEXT_SHAPES: Readonly<Record<number, string>> = {
 /** Either form of ISO_TEXT_SHAPES; what an isoText sort takes as a date. */
 export const ISO_TEXT_SHAPE = `^${ISO_DATE}(${ISO_TIME}|)$`;
 
+/**
+ * `text::timestamptz` for a text `dateGuard` has let through. A plain date (10
+ * characters) is midnight UTC: left alone, the cast would read it as midnight
+ * in the session TimeZone, so the same row would match in one connection and
+ * not in another. A datetime states its own offset.
+ */
+export function dateCast(text: string): string {
+  return `(case when char_length(${text}) = 10 then ${text} || 'T00:00:00Z' else ${text} end)::timestamptz`;
+}
+
+/** The same for a condition value: a plain date is sent as midnight UTC. A `Date` is a moment already. */
+export function dateParam<T>(value: T): T | string {
+  return typeof value === 'string' && value.length === 10 ? `${value}T00:00:00Z` : value;
+}
+
 /** True where the stored value is a string shaped like a date; use it as a CASE condition before `::timestamptz`. */
 export function dateGuard(jsonb: string, text: string): string {
   return `jsonb_typeof(${jsonb}) = 'string' and ${text} ~ '${DATE_SHAPE}'`;

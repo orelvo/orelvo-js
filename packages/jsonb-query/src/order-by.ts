@@ -1,7 +1,7 @@
 import type { JsonbDateMode, JsonbScalarType } from './types';
 import { ParamBuilder } from './param-builder';
 import { quoteJsonbColumn } from './column';
-import { assertField, dateGuard, fieldAccess, ISO_TEXT_SHAPE, SCALAR_CASTS } from './dialect';
+import { assertField, dateCast, dateGuard, fieldAccess, ISO_TEXT_SHAPE, SCALAR_CASTS } from './dialect';
 import { JsonbQueryError } from './errors';
 import { positionalToNamed } from './named-params';
 
@@ -49,7 +49,7 @@ function renderSort(quoted: string, spec: JsonbSortSpec, params: ParamBuilder, i
     // isoText: only a string in one of the two fixed forms is a date; anything else sorts as NULL.
     key = isoText
       ? `(case when jsonb_typeof(${jsonb}) = 'string' and ${raw} ~ '${ISO_TEXT_SHAPE}' then ${raw} COLLATE "C" end)`
-      : `(case when ${dateGuard(jsonb, raw)} then ${text} end)`;
+      : `(case when ${dateGuard(jsonb, raw)} then ${dateCast(raw)} end)`;
   } else if (spec.dataType === 'string') {
     // Code-point order, the same in every database locale and in JS and Go.
     key = `(case when jsonb_typeof(${jsonb}) = 'string' then ${raw} COLLATE "C" end)`;

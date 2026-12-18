@@ -11,7 +11,9 @@ import {
   renderArrayEmptiness,
   SCALAR_CASTS,
   ISO_TEXT_SHAPES,
+  dateCast,
   dateGuard,
+  dateParam,
 } from './base';
 import type { ParamBuilder } from '../param-builder';
 import { JsonbQueryError } from '../errors';
@@ -78,7 +80,10 @@ function renderScalarOp(
   isoText: boolean,
 ): string {
   const isoDate = isoText && dataType === 'date';
-  const Fc = isoDate ? `${F} COLLATE "C"` : `${F}${SCALAR_CASTS[dataType]}`;
+  if (dataType === 'date' && !isoText && value !== undefined) {
+    value = Array.isArray(value) ? value.map(dateParam) : dateParam(value);
+  }
+  const Fc = isoDate ? `${F} COLLATE "C"` : dataType === 'date' ? dateCast(F) : `${F}${SCALAR_CASTS[dataType]}`;
   const arrayCast = isoDate ? '::text[]' : ARRAY_CASTS[dataType];
   // Text orders by code point, the same in every database locale and in JS and Go.
   const Fo = dataType === 'string' ? `${F} COLLATE "C"` : Fc;

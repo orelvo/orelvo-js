@@ -747,6 +747,45 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
         expect(await sorted('desc', 'first')).toEqual([9, 10, 11, 12, 5, 6, 7, 1, 8, 2, 3, 4, 13]);
       });
 
+      it('a plain date is midnight UTC to a filter and to a sort, whatever the session TimeZone', async () => {
+        await client.query('create temp table if not exists tz_date_t (id int primary key, data jsonb)');
+        await client.query('truncate tz_date_t');
+        // In UTC order: 3 (14th 23:00Z), 1 (15th 00:00Z), 4 (15th 01:00Z = 09:00+08), 2 (15th 07:00Z), 5 (16th).
+        const stored = ['2026-01-15', '2026-01-15T07:00:00Z', '2026-01-14T23:00:00Z', '2026-01-15T09:00:00+08:00', '2026-01-16'];
+        for (const [i, d] of stored.entries()) {
+          await client.query('insert into tz_date_t values ($1, $2::jsonb)', [i + 1, JSON.stringify({ d })]);
+        }
+        const sort = buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date' }]);
+        try {
+          for (const zone of ['UTC', 'Asia/Taipei', 'America/Los_Angeles', 'Pacific/Kiritimati']) {
+            await client.query(`set timezone to '${zone}'`);
+            const sorted = await client.query(`select id from tz_date_t order by ${sort.orderBy}`, sort.values);
+            expect(sorted.rows.map((r: { id: number }) => r.id), `sort, TimeZone ${zone}`).toEqual([3, 1, 4, 2, 5]);
+            for (const dialect of dialects()) {
+              const ids = async (operator: string, value: unknown) => {
+                const { where, values } = buildJsonbQuery(
+                  'data',
+                  { logic: 'and', filters: [{ field: 'd', dataType: 'date', operator, value } as never] },
+                  { dialect },
+                );
+                const res = await client.query(`select id from tz_date_t where ${where} order by id`, values);
+                return res.rows.map((r: { id: number }) => r.id);
+              };
+              const label = `${dialect}, TimeZone ${zone}`;
+              // The stored date against a datetime value, and a date value against stored datetimes.
+              expect(await ids('eq', '2026-01-15T00:00:00Z'), label).toEqual([1]);
+              expect(await ids('gte', '2026-01-15'), label).toEqual([1, 2, 4, 5]);
+              expect(await ids('lt', '2026-01-15'), label).toEqual([3]);
+              expect(await ids('range', ['2026-01-15', '2026-01-16']), label).toEqual([1, 2, 4, 5]);
+              expect(await ids('terms', ['2026-01-16', '2026-01-15T00:00:00+00:00']), label).toEqual([1, 5]);
+              expect(await ids('eq', new Date('2026-01-15T00:00:00Z')), label).toEqual([1]);
+            }
+          }
+        } finally {
+          await client.query('reset timezone');
+        }
+      });
+
       it('a date filter and a date sort read the same values as dates, in both dialects (README: Sorting)', async () => {
         await client.query('create temp table if not exists jp_sort_t (id int primary key, data jsonb)');
         await client.query('truncate jp_sort_t');

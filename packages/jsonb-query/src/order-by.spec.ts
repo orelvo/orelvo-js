@@ -21,7 +21,7 @@ describe('buildJsonbOrderBy', () => {
     expect(
       buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date', direction: 'asc', nulls: 'first' }]).orderBy,
     ).toBe(
-      `(case when jsonb_typeof("data" #> $1) = 'string' and ("data" #>> $1) ~ '${DATE_SHAPE}' then ("data" #>> $1)::timestamptz end) asc nulls first`,
+      `(case when jsonb_typeof("data" #> $1) = 'string' and ("data" #>> $1) ~ '${DATE_SHAPE}' then (case when char_length(("data" #>> $1)) = 10 then ("data" #>> $1) || 'T00:00:00Z' else ("data" #>> $1) end)::timestamptz end) asc nulls first`,
     );
   });
 

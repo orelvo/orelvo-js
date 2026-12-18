@@ -550,6 +550,13 @@ or without an offset — does not match a date condition, matches `neq` / `not`,
 sorts as `NULL`, and does not fail the query. Array elements of
 `elementType: 'date'` follow the same rule.
 
+**A plain date is midnight UTC**, both as a stored value and as a condition
+value: `2026-01-15` means `2026-01-15T00:00:00Z`. The session `TimeZone`
+setting does not change which rows match or how they sort, and
+`@orelvo/data-filter` reads a plain date the same way. A datetime states its
+own offset. To filter a local calendar day, pass its two ends as datetimes
+(`dayRange` of `@orelvo/data-transform` computes them).
+
 Stored spellings the bare `::timestamptz` cast used to read and this rule does
 not (they no longer match and sort as `NULL`):
 

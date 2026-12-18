@@ -49,6 +49,12 @@ function dialectsFor(requires: CaseFile['requires'], version: number): JsonbDial
   return version >= Number(min[1]) * 10000 ? ['legacy', 'jsonpath'] : ['legacy'];
 }
 
+/**
+ * Every case runs under each of these session time zones and must give the
+ * same ids: an answer may not depend on the connection's TimeZone setting.
+ */
+const ZONES = ['UTC', 'Asia/Taipei', 'America/Los_Angeles'];
+
 const load = (file: string): CaseFile => JSON.parse(readFileSync(join(DIR, file), 'utf8')) as CaseFile;
 
 // Needs no server: the runner must read each file's own requirement.
@@ -105,11 +111,18 @@ describe.skipIf(URLS.length === 0)('shared cases', () => {
       });
 
       it.each(cases)('$name', async ({ query, expect: expected }) => {
-        for (const dialect of dialectsFor(requires, version)) {
-          const { where, values } = buildJsonbQuery('data', query, { ...options, dialect });
-          const res = await client.query(`select id from ${table} where ${where} order by id`, values);
-          const want = expected.by?.[`jsonb-query.${dialect}`]?.ids ?? expected.ids;
-          expect(res.rows.map((r: { id: number }) => r.id), dialect).toEqual(want);
+        try {
+          for (const zone of ZONES) {
+            await client.query(`set timezone to '${zone}'`);
+            for (const dialect of dialectsFor(requires, version)) {
+              const { where, values } = buildJsonbQuery('data', query, { ...options, dialect });
+              const res = await client.query(`select id from ${table} where ${where} order by id`, values);
+              const want = expected.by?.[`jsonb-query.${dialect}`]?.ids ?? expected.ids;
+              expect(res.rows.map((r: { id: number }) => r.id), `${dialect}, TimeZone ${zone}`).toEqual(want);
+            }
+          }
+        } finally {
+          await client.query('reset timezone');
         }
       });
     });

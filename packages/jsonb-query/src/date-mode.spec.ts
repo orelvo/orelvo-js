@@ -173,7 +173,12 @@ describe('dateMode: isoText (legacy)', () => {
     const f = date('range', [new Date('2024-01-01'), '2024-12-31']);
     expect(buildJsonbQuery('data', f, { dateMode: 'cast' })).toEqual(buildJsonbQuery('data', f));
     expect(buildJsonbQuery('data', f).where).toBe(
-      `(case when jsonb_typeof("data" #> $1) = 'string' and ("data" #>> $1) ~ '${DATE_SHAPE}' then (("data" #>> $1)::timestamptz between $2 and $3) else false end)`,
+      `(case when jsonb_typeof("data" #> $1) = 'string' and ("data" #>> $1) ~ '${DATE_SHAPE}' then ((case when char_length(("data" #>> $1)) = 10 then ("data" #>> $1) || 'T00:00:00Z' else ("data" #>> $1) end)::timestamptz between $2 and $3) else false end)`,
+    );
+    // A plain date is sent as midnight UTC, whatever the session TimeZone; a Date is a moment already.
+    expect(buildJsonbQuery('data', f).values).toEqual([['d'], new Date('2024-01-01'), '2024-12-31T00:00:00Z']);
+    expect(buildJsonbQuery('data', date('terms', ['2024-01-01', '2024-01-02T08:00:00+08:00'])).values[1]).toEqual(
+      ['2024-01-01T00:00:00Z', '2024-01-02T08:00:00+08:00'],
     );
   });
 });
