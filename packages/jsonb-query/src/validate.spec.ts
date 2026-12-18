@@ -49,6 +49,8 @@ describe('validateJsonbFilter', () => {
     ['invalid @ filters[0].value', and({ ...leaf, dataType: 'numeric', operator: 'range', value: [1] })],
     ['invalid @ filters[0].value', and({ ...leaf, operator: 'contains', value: '' })],
     ['invalid @ filters[0].value', and({ ...leaf, value: 'a\u0000b' })],
+    ['invalid @ filters[0].value', and({ ...leaf, value: 'a\uD800b' })],
+    ['invalid @ filters[0].field', and({ ...leaf, field: 'a\uDC00' })],
     ['invalid @ filters[0].value', and({ ...leaf, dataType: 'object', operator: 'contains', value: 'x' })],
     ['invalid @ filters[0].value', and({ ...leaf, dataType: 'object', operator: 'haskey', value: ['k'] })],
     ['invalid @ filters[0].filters', and(elem(and()))],

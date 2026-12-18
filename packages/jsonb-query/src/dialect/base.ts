@@ -75,11 +75,67 @@ export function assertGroup(group: JsonbFilterGroup): void {
   }
 }
 
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+/** PostgreSQL text cannot hold U+0000 or half of a surrogate pair; it fails the query at run time. */
+export function isStorableText(text: string): boolean {
+  return !text.includes('\u0000') && !LONE_SURROGATE.test(text);
+}
+
+function hasUnstorableText(value: unknown): boolean {
+  if (typeof value === 'string') return !isStorableText(value);
+  if (Array.isArray(value)) return value.some(hasUnstorableText);
+  if (typeof value !== 'object' || value === null) return false;
+  return Object.entries(value).some(([key, item]) => !isStorableText(key) || hasUnstorableText(item));
+}
+
+const UNSTORABLE = 'contains U+0000 or a lone surrogate, which PostgreSQL text cannot hold';
+
 export function assertField(field: string): string {
   if (typeof field !== 'string') {
     throw new JsonbQueryError(`Invalid field: ${JSON.stringify(field)}`, 'INVALID_FIELD');
   }
+  if (!isStorableText(field)) {
+    throw new JsonbQueryError(`Invalid field: ${JSON.stringify(field)} ${UNSTORABLE}`, 'INVALID_FIELD');
+  }
   return field;
+}
+
+/** What a condition value must be to be compared as `type`; `undefined` when it fits. */
+export function valueMismatch(value: unknown, type: JsonbScalarType): string | undefined {
+  if (type === 'string') return typeof value === 'string' ? undefined : 'a string';
+  if (type === 'boolean') return typeof value === 'boolean' ? undefined : 'a boolean';
+  if (type === 'date') {
+    if (value instanceof Date) return Number.isNaN(value.getTime()) ? 'a valid date' : undefined;
+    return typeof value === 'string' ? undefined : 'a date string';
+  }
+  if (typeof value === 'bigint') return undefined;
+  return typeof value === 'number' && Number.isFinite(value) ? undefined : 'a finite number';
+}
+
+const NO_VALUE: ReadonlySet<string> = new Set(['isnull', 'isnotnull', 'exists', 'isempty', 'isnotempty']);
+
+/**
+ * The value of a scalar or array-element condition must have the declared type.
+ * A mistyped value would fail the cast in one dialect and match a value of the
+ * other type in the other.
+ */
+function assertTypedValue(operator: string, value: JsonbValue | JsonbValue[] | undefined, type: JsonbScalarType): void {
+  if (NO_VALUE.has(operator)) return;
+  const list = operator === 'range' || operator === 'terms' || operator === 'containsall';
+  const items = list
+    ? assertArrayValue(operator, value, operator === 'range' ? 2 : undefined)
+    : [assertScalarValue(operator, value)];
+  for (const item of items) {
+    const wanted = valueMismatch(item, type);
+    const problem = wanted ? `requires ${wanted}` : typeof item === 'string' && !isStorableText(item) ? UNSTORABLE : undefined;
+    if (problem) {
+      throw new JsonbQueryError(
+        `Operator "${operator}" on type "${type}": the value ${problem}`,
+        list ? 'INVALID_ARRAY_VALUE' : 'INVALID_SCALAR_VALUE',
+      );
+    }
+  }
 }
 
 function isScalar(value: unknown): value is JsonbValue {
@@ -236,6 +292,11 @@ export function assertCondition(node: JsonbCondition): void {
         'UNSUPPORTED_OPERATOR',
       );
     }
+    if (hasUnstorableText(node.value)) {
+      const code =
+        node.operator === 'haskey' ? 'INVALID_SCALAR_VALUE' : Array.isArray(node.value) ? 'INVALID_ARRAY_VALUE' : 'INVALID_OBJECT_VALUE';
+      throw new JsonbQueryError(`Operator "${node.operator}": the value ${UNSTORABLE}`, code);
+    }
     return;
   }
   if (node.dataType === 'array') {
@@ -266,9 +327,11 @@ export function assertCondition(node: JsonbCondition): void {
         'UNSUPPORTED_OPERATOR',
       );
     }
+    assertTypedValue(node.operator, node.value, node.elementType);
     return;
   }
   assertOperatorForType(node.dataType, node.operator);
+  assertTypedValue(node.operator, node.value, node.dataType);
 }
 
 /**

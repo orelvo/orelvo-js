@@ -583,3 +583,86 @@ describe('buildJsonbQuery — key existence & case-insensitive end-to-end', () =
     });
   });
 });
+
+describe('buildJsonbQuery — the value must fit the declared type', () => {
+  const one = (f: unknown): JsonbFilterGroup => ({ logic: 'and', filters: [f as never] });
+  const code = (filter: JsonbFilterGroup, dialect: 'legacy' | 'jsonpath'): string | undefined => {
+    try {
+      buildJsonbQuery('data', filter, { dialect });
+    } catch (error) {
+      return (error as { code?: string }).code;
+    }
+    return undefined;
+  };
+  const elem = (c: unknown): unknown => ({ field: 'items', dataType: 'array', elementType: 'object', operator: 'elemmatch', filters: { logic: 'and', filters: [c] } });
+  const scalar = (dataType: string, operator: string, value: unknown): unknown => ({ field: 'f', dataType, operator, value });
+  const array = (elementType: string, operator: string, value: unknown): unknown => ({ field: 'f', dataType: 'array', elementType, operator, value });
+
+  const refused: Array<[string, unknown, string]> = [
+    ['numeric eq a numeric string', scalar('numeric', 'eq', '30'), 'INVALID_SCALAR_VALUE'],
+    ['numeric eq text', scalar('numeric', 'eq', 'abc'), 'INVALID_SCALAR_VALUE'],
+    ['numeric eq a boolean', scalar('numeric', 'eq', true), 'INVALID_SCALAR_VALUE'],
+    ['numeric eq a Date', scalar('numeric', 'eq', new Date(0)), 'INVALID_SCALAR_VALUE'],
+    ['numeric gt Infinity', scalar('numeric', 'gt', Infinity), 'INVALID_SCALAR_VALUE'],
+    ['string eq a number', scalar('string', 'eq', 7), 'INVALID_SCALAR_VALUE'],
+    ['string contains a number', scalar('string', 'contains', 7), 'INVALID_SCALAR_VALUE'],
+    ['string ieq a boolean', scalar('string', 'ieq', true), 'INVALID_SCALAR_VALUE'],
+    ['boolean eq text', scalar('boolean', 'eq', 'true'), 'INVALID_SCALAR_VALUE'],
+    ['boolean neq a number', scalar('boolean', 'neq', 1), 'INVALID_SCALAR_VALUE'],
+    ['date eq a number', scalar('date', 'eq', 1766534400000), 'INVALID_SCALAR_VALUE'],
+    ['date eq a boolean', scalar('date', 'eq', true), 'INVALID_SCALAR_VALUE'],
+    ['date eq an invalid Date', scalar('date', 'eq', new Date('nope')), 'INVALID_SCALAR_VALUE'],
+    ['numeric terms with a string', scalar('numeric', 'terms', [1, '2']), 'INVALID_ARRAY_VALUE'],
+    ['numeric range with a string', scalar('numeric', 'range', ['1', 5]), 'INVALID_ARRAY_VALUE'],
+    ['string terms with a number', scalar('string', 'terms', ['a', 1]), 'INVALID_ARRAY_VALUE'],
+    ['boolean terms with text', scalar('boolean', 'terms', [true, 'false']), 'INVALID_ARRAY_VALUE'],
+    ['date range with a number', scalar('date', 'range', ['2026-01-01', 5]), 'INVALID_ARRAY_VALUE'],
+    ['numeric element eq a string', array('numeric', 'eq', '1'), 'INVALID_SCALAR_VALUE'],
+    ['string element eq a number', array('string', 'eq', 1), 'INVALID_SCALAR_VALUE'],
+    ['boolean element eq text', array('boolean', 'eq', 'true'), 'INVALID_SCALAR_VALUE'],
+    ['date element gt a number', array('date', 'gt', 5), 'INVALID_SCALAR_VALUE'],
+    ['numeric element terms with a string', array('numeric', 'terms', [1, 'x']), 'INVALID_ARRAY_VALUE'],
+    ['string element containsall with a number', array('string', 'containsall', ['a', 1]), 'INVALID_ARRAY_VALUE'],
+    ['numeric element range with a boolean', array('numeric', 'range', [1, true]), 'INVALID_ARRAY_VALUE'],
+    ['a string value with U+0000', scalar('string', 'eq', 'a\u0000b'), 'INVALID_SCALAR_VALUE'],
+    ['a string value with a lone high surrogate', scalar('string', 'contains', 'a\uD83D'), 'INVALID_SCALAR_VALUE'],
+    ['a string value with a lone low surrogate', scalar('string', 'eq', '\uDE00a'), 'INVALID_SCALAR_VALUE'],
+    ['a date value with U+0000', scalar('date', 'eq', '2026-01-01\u0000'), 'INVALID_SCALAR_VALUE'],
+    ['a terms item with U+0000', scalar('string', 'terms', ['a', '\u0000']), 'INVALID_ARRAY_VALUE'],
+    ['an element value with a lone surrogate', array('string', 'eq', '\uD800'), 'INVALID_SCALAR_VALUE'],
+    ['a key with U+0000', { field: 'f', dataType: 'object', operator: 'haskey', value: 'k\u0000' }, 'INVALID_SCALAR_VALUE'],
+    ['a key list with a lone surrogate', { field: 'f', dataType: 'object', operator: 'hasanykey', value: ['k', '\uDC00'] }, 'INVALID_ARRAY_VALUE'],
+    ['an object value holding U+0000', { field: 'f', dataType: 'object', operator: 'contains', value: { a: ['x\u0000'] } }, 'INVALID_OBJECT_VALUE'],
+    ['an object value with a lone surrogate in a key', { field: 'f', dataType: 'object', operator: 'eq', value: { 'k\uD800': 1 } }, 'INVALID_OBJECT_VALUE'],
+    ['a field with U+0000', { field: 'a.b\u0000', dataType: 'string', operator: 'eq', value: 'x' }, 'INVALID_FIELD'],
+    ['a field with a lone surrogate', { field: '\uD800.b', dataType: 'string', operator: 'isnull' }, 'INVALID_FIELD'],
+  ];
+
+  describe.each(['legacy', 'jsonpath'] as const)('%s', (dialect) => {
+    it.each(refused)('refuses %s', (_name, condition, expected) => {
+      expect(code(one(condition), dialect)).toBe(expected);
+    });
+    it.each(refused.filter(([, c]) => (c as { dataType: string }).dataType !== 'object' || (c as { elementType?: string }).elementType))(
+      'refuses %s inside elemmatch',
+      (_name, condition, expected) => {
+        expect(code(one(elem(condition)), dialect)).toBe(expected);
+      },
+    );
+    it.each([
+      scalar('string', 'eq', 'a😀b'),
+      scalar('numeric', 'eq', 12345678901234567890n),
+      scalar('numeric', 'range', [1, 2.5]),
+      scalar('boolean', 'terms', [true, false]),
+      scalar('date', 'eq', '2026-01-01'),
+      scalar('date', 'range', [new Date(0), '2026-01-01T00:00:00Z']),
+      array('date', 'gt', new Date(0)),
+      array('numeric', 'containsall', [1, 2n]),
+      // no value is read for these, whatever is passed
+      scalar('numeric', 'isnull', 'x'),
+      array('numeric', 'isempty', 'x'),
+    ])('accepts %o', (condition) => {
+      expect(code(one(condition), dialect)).toBeUndefined();
+      expect(code(one(elem(condition)), dialect)).toBeUndefined();
+    });
+  });
+});

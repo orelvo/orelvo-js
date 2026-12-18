@@ -4,6 +4,8 @@ import {
   LOGICS,
   OBJECT_OPERATORS,
   OPERATORS_BY_TYPE,
+  isStorableText,
+  valueMismatch,
 } from './dialect/base';
 
 /** Why a filter was refused. The four classes are shared with other implementations of the contract. */
@@ -66,16 +68,10 @@ const TEXT_MATCH: ReadonlySet<string> = new Set([
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date);
 
-/** The stored JSON type a value must have to be compared as `type`; `undefined` when it fits. */
+/** As `valueMismatch`, and a number past 2^53 is refused too. */
 function mismatch(value: unknown, type: JsonbScalarType): string | undefined {
-  if (type === 'string') return typeof value === 'string' ? undefined : 'a string';
-  if (type === 'boolean') return typeof value === 'boolean' ? undefined : 'a boolean';
-  if (type === 'date') {
-    if (value instanceof Date) return Number.isNaN(value.getTime()) ? 'a valid date' : undefined;
-    return typeof value === 'string' ? undefined : 'a date string';
-  }
-  if (typeof value === 'bigint') return undefined;
-  if (typeof value !== 'number' || !Number.isFinite(value)) return 'a finite number';
+  const wanted = valueMismatch(value, type);
+  if (wanted || type !== 'numeric' || typeof value !== 'number') return wanted;
   // Past 2^53 a JS number has already lost digits; comparing it would be silently wrong.
   return Number.isInteger(value) && !Number.isSafeInteger(value) ? 'a BigInt (the integer is beyond 2^53)' : undefined;
 }
@@ -103,6 +99,7 @@ export function validateJsonbFilter(filter: unknown, limits: JsonbFilterLimits =
 
   const checkString = (value: string, path: string, what: string): void => {
     if (value.includes('\u0000')) add('invalid', path, `${what} contains a NUL character`);
+    else if (!isStorableText(value)) add('invalid', path, `${what} contains a lone surrogate`);
     if (over(limits.maxStringLength, value.length)) {
       add('too_large', path, `${what} is longer than ${limits.maxStringLength} characters`);
     }

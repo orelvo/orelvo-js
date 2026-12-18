@@ -93,3 +93,11 @@ describe('buildNamedJsonbOrderBy', () => {
     expect(buildNamedJsonbOrderBy('data', [])).toEqual({ orderBy: '', params: {} });
   });
 });
+
+describe('buildJsonbOrderBy — field text PostgreSQL cannot hold', () => {
+  it.each(['a\u0000', '\uD800', 'a.\uDFFF'])('refuses %j', (field) => {
+    expect(() => buildJsonbOrderBy('data', [{ field, dataType: 'string' }])).toThrow(
+      expect.objectContaining({ code: 'INVALID_FIELD' }),
+    );
+  });
+});

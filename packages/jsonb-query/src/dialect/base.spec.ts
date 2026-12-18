@@ -82,8 +82,10 @@ describe('assertCondition', () => {
   });
 
   it('validates array element operators per elementType', () => {
+    // a value of the element's own type: this test is about the operator
+    const values: Record<string, unknown> = { numeric: 1, string: 'x', boolean: [true], date: '2026-01-01' };
     const arr = (elementType: string, operator: string) =>
-      c({ field: 'a', dataType: 'array', elementType, operator, value: 1 });
+      c({ field: 'a', dataType: 'array', elementType, operator, value: values[elementType] });
     expect(arr('numeric', 'gt')).not.toThrow();
     expect(arr('string', 'gt')).not.toThrow();
     expect(arr('string', 'icontains')).toThrow(/for array elements of type "string"/i);
