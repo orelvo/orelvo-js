@@ -1,7 +1,7 @@
 import type { JsonbScalarType, JsonbScalarOperator, JsonbValue } from '../types';
 import {
   type JsonbQueryDialect,
-  fieldSegments,
+  fieldAccess,
   assertScalarValue,
   assertArrayValue,
   renderNullCheck,
@@ -129,13 +129,12 @@ function makeLegacyDialect(isoText: boolean): JsonbQueryDialect {
       if (operator === 'exists') {
         return renderExists(column, field, params);
       }
-      const fParam = params.add(fieldSegments(field));
-      const F = `(${column} #>> ${fParam})`;
+      const { jsonb, text: F } = fieldAccess(column, field, params);
       // A string such as "30" is not a number, and a number is not a string: the
       // stored type is checked, and a value of another type does not match.
       const negated = operator === 'neq' || operator === 'ineq';
       const positive = operator === 'neq' ? 'eq' : operator === 'ineq' ? 'ieq' : operator;
-      const test = typed(dataType, `${column} #> ${fParam}`, F, renderScalarOp(F, dataType, positive, value, params, isoText), isoText);
+      const test = typed(dataType, jsonb, F, renderScalarOp(F, dataType, positive, value, params, isoText), isoText);
       return negated ? sqlNot(test) : test;
     },
     renderArray(column, condition, ctx) {
@@ -153,8 +152,8 @@ function makeLegacyDialect(isoText: boolean): JsonbQueryDialect {
       if (operator === 'containsall') {
         return renderJsonbContains(column, field, assertArrayValue(operator, value), params, 'INVALID_ARRAY_VALUE');
       }
-      const fParam = params.add(fieldSegments(field));
-      const guarded = `case when jsonb_typeof(${column} #> ${fParam}) = 'array' then ${column} #> ${fParam} else '[]'::jsonb end`;
+      const { jsonb } = fieldAccess(column, field, params);
+      const guarded = `case when jsonb_typeof(${jsonb}) = 'array' then ${jsonb} else '[]'::jsonb end`;
       const alias = ctx.nextAlias();
       // neq = "value not present" = NOT(exists element == value).
       const isNeq = operator === 'neq';
@@ -169,8 +168,8 @@ function makeLegacyDialect(isoText: boolean): JsonbQueryDialect {
       return isNeq ? sqlNot(exists) : exists;
     },
     renderElemMatch(column, condition, ctx) {
-      const fParam = ctx.params.add(fieldSegments(condition.field));
-      const guarded = `case when jsonb_typeof(${column} #> ${fParam}) = 'array' then ${column} #> ${fParam} else '[]'::jsonb end`;
+      const { jsonb } = fieldAccess(column, condition.field, ctx.params);
+      const guarded = `case when jsonb_typeof(${jsonb}) = 'array' then ${jsonb} else '[]'::jsonb end`;
       const alias = ctx.nextAlias();
       const sub = ctx.renderGroup(condition.filters, `${alias}.value`);
       if (sub.length === 0) {

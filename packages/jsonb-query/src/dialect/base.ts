@@ -71,6 +71,29 @@ export function fieldSegments(field: string): string[] {
   return field.split('.');
 }
 
+/** A segment `#>` / `#>>` would read as an array index when it stands on an array (strtol: spaces, a sign, digits). */
+const INDEX_LIKE = /^\s*[+-]?[0-9]+$/;
+
+/**
+ * The value at a dot path of `column`, as jsonb and as text. A path is object
+ * keys only. `#>` / `#>>` read a numeric segment as an array index when it
+ * stands on an array, so a path holding such a segment is written as a chain
+ * of `->` with text keys, which answers NULL on an array. Every other path
+ * keeps `#>` / `#>>` with one text[] parameter: the form an expression index
+ * on `(data #>> '{a,b}')` is built for.
+ */
+export function fieldAccess(column: string, field: string, params: ParamBuilder): { jsonb: string; text: string } {
+  const segments = fieldSegments(field);
+  if (!segments.some((segment) => INDEX_LIKE.test(segment))) {
+    const path = params.add(segments);
+    return { jsonb: `${column} #> ${path}`, text: `(${column} #>> ${path})` };
+  }
+  const keys = segments.map((segment) => `${params.add(segment)}::text`);
+  const last = keys.pop() as string;
+  const parent = [column, ...keys].join(' -> ');
+  return { jsonb: `${parent} -> ${last}`, text: `(${parent} ->> ${last})` };
+}
+
 export function isFilterGroup(
   node: JsonbCondition | JsonbFilterGroup,
 ): node is JsonbFilterGroup {
@@ -140,6 +163,10 @@ export function assertField(field: string): string {
   }
   if (!isStorableText(field)) {
     throw new JsonbQueryError(`Invalid field: ${JSON.stringify(field)} ${UNSTORABLE}`, 'INVALID_FIELD');
+  }
+  // A path is object keys separated by dots; `#>` would read an empty key as "".
+  if (fieldSegments(field).includes('')) {
+    throw new JsonbQueryError(`Invalid field: ${JSON.stringify(field)} is empty or has an empty path segment`, 'INVALID_FIELD');
   }
   return field;
 }
@@ -211,13 +238,13 @@ export function renderNullCheck(
   operator: 'isnull' | 'isnotnull',
   params: ParamBuilder,
 ): string {
-  const F = `(${column} #>> ${params.add(fieldSegments(field))})`;
+  const F = fieldAccess(column, field, params).text;
   return operator === 'isnull' ? `(${F} is null)` : `(${F} is not null)`;
 }
 
 /** The key is present, whatever its value (a JSON null counts). */
 export function renderExists(column: string, field: string, params: ParamBuilder): string {
-  return `((${column} #> ${params.add(fieldSegments(field))}) is not null)`;
+  return `((${fieldAccess(column, field, params).jsonb}) is not null)`;
 }
 
 /** `not`, with SQL NULL ("unknown") read as false: a condition on a missing value does not match. */
@@ -232,7 +259,7 @@ export function renderArrayEmptiness(
   operator: 'isempty' | 'isnotempty',
   params: ParamBuilder,
 ): string {
-  const arr = `${column} #> ${params.add(fieldSegments(field))}`;
+  const arr = fieldAccess(column, field, params).jsonb;
   const cmp = operator === 'isempty' ? '= 0' : '> 0';
   // CASE (not AND): Postgres does not guarantee AND short-circuits, so
   // jsonb_array_length must never reach a non-array value (it errors on scalars).
@@ -251,8 +278,8 @@ export function renderJsonbContains(
   params: ParamBuilder,
   code: JsonbQueryErrorCode = 'INVALID_OBJECT_VALUE',
 ): string {
-  const fParam = params.add(fieldSegments(field));
-  return `((${column} #> ${fParam}) @> ${params.add(jsonbText(value, code))}::jsonb)`;
+  const { jsonb } = fieldAccess(column, field, params);
+  return `((${jsonb}) @> ${params.add(jsonbText(value, code))}::jsonb)`;
 }
 
 export function assertScalarValue(

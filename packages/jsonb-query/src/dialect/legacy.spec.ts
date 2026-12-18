@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { legacyDialect } from './legacy';
+import { buildJsonbQuery } from '../build';
 import { ParamBuilder } from '../param-builder';
 import { DATE_SHAPE, type RenderContext } from './base';
 import type { JsonbArrayCondition } from '../types';
@@ -280,5 +281,27 @@ describe('legacyDialect.renderElemMatch', () => {
     expect(() => legacyDialect.renderElemMatch('"data"', cond, ctx)).toThrow(
       /requires a filter group with at least one condition/i,
     );
+  });
+});
+
+describe('legacyDialect — a numeric path segment is an object key', () => {
+  it('renders a -> chain for scalar, array and object conditions', () => {
+    const eq = buildJsonbQuery('data', { logic: 'and', filters: [{ field: 'a.0', dataType: 'string', operator: 'eq', value: '7' }] });
+    expect(eq).toEqual({
+      where: `((("data" -> $1::text ->> $2::text) = $3) and jsonb_typeof("data" -> $1::text -> $2::text) = 'string')`,
+      values: ['a', '0', '7'],
+      from: [],
+    });
+    const arr = buildJsonbQuery('data', {
+      logic: 'and',
+      filters: [{ field: 'a.0', dataType: 'array', elementType: 'string', operator: 'eq', value: '7' }],
+    });
+    expect(arr.where).toContain(`case when jsonb_typeof("data" -> $1::text -> $2::text) = 'array' then "data" -> $1::text -> $2::text else '[]'::jsonb end`);
+    const obj = buildJsonbQuery('data', { logic: 'and', filters: [{ field: '0', dataType: 'object', operator: 'haskey', value: 'k' }] });
+    expect(obj).toEqual({
+      where: `(jsonb_typeof(("data" -> $1::text)) = 'object' and ("data" -> $1::text) ? $2)`,
+      values: ['0', 'k'],
+      from: [],
+    });
   });
 });

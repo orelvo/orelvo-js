@@ -61,10 +61,21 @@ const results = matchAndMap<T>(
 
 #### `resolvePath(data, path, options)`
 
-Resolve a plain dot/bracket path (`a.b[0].c`). Wildcard/jsonpath forms
-(`users[*].name`, `$..x`, `[?(...)]`, slices, unions, `$.` roots) are **not
-supported and throw** — use `dataType: 'array'` / `elemmatch`, or an `=`
-expression instead.
+Resolve a field path. A path is **object keys separated by dots** (`a.b.c`),
+the same grammar the SQL engines use, and nothing else:
+
+- A numeric segment is a key name, never an array index: `tags.0` does not
+  reach into `tags: ["a"]`. Neither does `tags[0]`; brackets are ordinary
+  characters of a key name.
+- A key that itself contains a dot cannot be addressed: `a.b` always means key
+  `b` inside key `a`.
+- A key may start with `$` (`$a`).
+- Only an object's own keys are read: `name.length` is missing.
+- An empty path or an empty segment (`""`, `a..b`, `.a`, `a.`) throws.
+
+Wildcard/jsonpath forms (`users[*].name`, `[?(...)]`, slices `[0:2]`, unions
+`[0,1]`, `..`) are **not supported and throw** — use `dataType: 'array'` /
+`elemmatch`, or an `=` expression instead.
 
 ```typescript
 import { resolvePath } from '@orelvo/data-filter';

@@ -61,9 +61,17 @@ const results = matchAndMap<T>(
 
 #### `resolvePath(data, path, options)`
 
-純路徑解析(`a.b[0].c`)。wildcard/jsonpath 形式(`users[*].name`、`$..x`、
-`[?(...)]`、slice、union、`$.` 根)**不支援、會丟錯**——改用 `dataType: 'array'`／
-`elemmatch`,或 `=` 運算式。
+解析欄位路徑。路徑就是**用點隔開的物件鍵**(`a.b.c`),跟 SQL 引擎同一套寫法,沒有別的:
+
+- 數字段是鍵名,不是陣列索引:`tags.0` 不會讀進 `tags: ["a"]`。`tags[0]` 也不會,
+  方括號只是鍵名裡的普通字元。
+- 鍵名本身含點的,無法指到:`a.b` 一律是鍵 `a` 裡面的鍵 `b`。
+- 鍵名可以用 `$` 開頭(`$a`)。
+- 只讀物件自己的鍵:`name.length` 視為不存在。
+- 空路徑或空的段(`""`、`a..b`、`.a`、`a.`)會丟錯。
+
+wildcard/jsonpath 形式(`users[*].name`、`[?(...)]`、slice `[0:2]`、union `[0,1]`、`..`)
+**不支援、會丟錯**——改用 `dataType: 'array'`／`elemmatch`,或 `=` 運算式。
 
 ```typescript
 import { resolvePath } from '@orelvo/data-filter';

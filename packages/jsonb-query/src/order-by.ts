@@ -1,7 +1,7 @@
 import type { JsonbDateMode, JsonbScalarType } from './types';
 import { ParamBuilder } from './param-builder';
 import { quoteJsonbColumn } from './column';
-import { assertField, dateGuard, fieldSegments, SCALAR_CASTS } from './dialect';
+import { assertField, dateGuard, fieldAccess, SCALAR_CASTS } from './dialect';
 import { JsonbQueryError } from './errors';
 import { positionalToNamed } from './named-params';
 
@@ -39,9 +39,7 @@ function renderSort(quoted: string, spec: JsonbSortSpec, params: ParamBuilder, i
   if (direction !== 'asc' && direction !== 'desc') {
     throw new JsonbQueryError(`Invalid sort direction: ${JSON.stringify(direction)}`, 'INVALID_SORT');
   }
-  const fParam = params.add(fieldSegments(assertField(spec.field)));
-  const jsonb = `${quoted} #> ${fParam}`;
-  const raw = `(${quoted} #>> ${fParam})`;
+  const { jsonb, text: raw } = fieldAccess(quoted, assertField(spec.field), params);
   const text = `${raw}${SCALAR_CASTS[spec.dataType]}`;
   const jsonType = SORT_JSON_TYPES[spec.dataType];
   // A value the cast would refuse sorts as NULL instead of failing the query.

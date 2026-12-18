@@ -1,7 +1,7 @@
 import type { JsonbObjectCondition } from './types';
 import type { ParamBuilder } from './param-builder';
 import {
-  fieldSegments,
+  fieldAccess,
   assertObjectValue,
   assertKeyValue,
   assertKeyArray,
@@ -44,20 +44,20 @@ export function renderObjectCondition(
     case 'eq':
     case 'neq': {
       const obj = assertObjectValue(operator, value);
-      const F = `(${column} #> ${params.add(fieldSegments(field))})`;
+      const F = `(${fieldAccess(column, field, params).jsonb})`;
       const eq = `(${F} = ${params.add(jsonbText(obj, 'INVALID_OBJECT_VALUE'))}::jsonb)`;
       return operator === 'eq' ? eq : sqlNot(eq);
     }
     case 'haskey': {
       const key = assertKeyValue(operator, value);
-      const F = `(${column} #> ${params.add(fieldSegments(field))})`;
+      const F = `(${fieldAccess(column, field, params).jsonb})`;
       return keyTest(F, `? ${params.add(key)}`);
     }
     case 'hasanykey':
     case 'hasallkeys': {
       const keys = assertKeyArray(operator, value);
       const op = operator === 'hasanykey' ? '?|' : '?&';
-      const F = `(${column} #> ${params.add(fieldSegments(field))})`;
+      const F = `(${fieldAccess(column, field, params).jsonb})`;
       return keyTest(F, `${op} ${params.add(keys)}::text[]`);
     }
     default:

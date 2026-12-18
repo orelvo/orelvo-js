@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
+  fieldAccess,
+  assertField,
   renderNullCheck,
   renderJsonbContains,
   isFilterGroup,
@@ -232,5 +234,43 @@ describe('jsonbText and boxed strings', () => {
     // Would otherwise come out as the bare number 5: the text of our own bigint mark.
     expect(() => jsonbText({ v: new String('\u0000n5') }, 'INVALID_OBJECT_VALUE')).toThrow();
     expect(jsonbText({ k: new String('plain') }, 'INVALID_OBJECT_VALUE')).toBe('{"k":"plain"}');
+  });
+});
+
+describe('fieldAccess — a path is object keys only', () => {
+  it('keeps #> / #>> with one text[] parameter when no segment looks like an array index', () => {
+    const p = new ParamBuilder();
+    expect(fieldAccess('"data"', 'a.b', p)).toEqual({ jsonb: '"data" #> $1', text: '("data" #>> $1)' });
+    expect(p.values).toEqual([['a', 'b']]);
+  });
+
+  it.each(['a.0', 'a.-1', 'a.+0', 'a. 0', '0.b', 'a.007.b'])('chains -> with text keys for %j, so an array is never indexed', (field) => {
+    const p = new ParamBuilder();
+    const { jsonb, text } = fieldAccess('"data"', field, p);
+    const segments = field.split('.');
+    expect(p.values).toEqual(segments);
+    const keys = segments.map((_, i) => `$${i + 1}::text`);
+    expect(jsonb).toBe(['"data"', ...keys].join(' -> '));
+    expect(text).toBe(`(${['"data"', ...keys.slice(0, -1)].join(' -> ')} ->> ${keys.at(-1)})`);
+  });
+
+  it('does not take a segment that merely holds digits for an index', () => {
+    const p = new ParamBuilder();
+    expect(fieldAccess('"data"', 'a.b2.3c.1e3.0x1', p).jsonb).toBe('"data" #> $1');
+  });
+
+  it('is what every renderer uses', () => {
+    const p = new ParamBuilder();
+    expect(renderNullCheck('"data"', 'a.0', 'isnull', p)).toBe('(("data" -> $1::text ->> $2::text) is null)');
+    expect(p.values).toEqual(['a', '0']);
+  });
+});
+
+describe('assertField — an empty path or segment is refused', () => {
+  it.each(['', '.', 'a..b', '.a', 'a.'])('refuses %j', (field) => {
+    expect(() => assertField(field)).toThrow(expect.objectContaining({ code: 'INVALID_FIELD' }));
+  });
+  it.each(['a', 'a.b', '$a', 'a[0]', 'a.0', ' '])('takes %j', (field) => {
+    expect(assertField(field)).toBe(field);
   });
 });

@@ -344,8 +344,12 @@ describe('validateCondition — non-string tokens and unresolvable fields', () =
     );
   });
 
-  it('rejects a `$`-rooted field', () => {
-    const result = validateCondition({ field: '$.a', dataType: 'string', operator: 'eq', value: 'x' });
+  it('takes a field that starts with `$`: it is an ordinary key', () => {
+    expect(validateCondition({ field: '$a', dataType: 'string', operator: 'eq', value: 'x' }).ok).toBe(true);
+  });
+
+  it.each(['', 'a..b', '.a', 'a.'])('rejects the empty path or segment in %j', (field) => {
+    const result = validateCondition({ field, dataType: 'string', operator: 'eq', value: 'x' });
     expect(result.ok === false && result.issues[0]!.code).toBe('unsupportedPath');
   });
 

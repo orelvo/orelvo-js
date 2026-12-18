@@ -204,6 +204,7 @@ export function validateJsonbFilter(filter: unknown, limits: JsonbFilterLimits =
       add('invalid', at(path, 'field'), 'field must be a non-empty string');
     } else {
       checkString(field, at(path, 'field'), 'the field');
+      if (field.split('.').includes('')) add('invalid', at(path, 'field'), 'the field has an empty path segment');
       if (over(limits.maxPathSegments, field.split('.').length)) {
         add('invalid', at(path, 'field'), `more than ${limits.maxPathSegments} path segments`);
       }

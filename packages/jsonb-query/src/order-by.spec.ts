@@ -104,3 +104,18 @@ describe('buildJsonbOrderBy — field text PostgreSQL cannot hold', () => {
     );
   });
 });
+
+describe('buildJsonbOrderBy — field path grammar', () => {
+  it.each(['', 'a..b', '.a', 'a.'])('refuses the empty path or segment in %j', (field) => {
+    expect(() => buildJsonbOrderBy('data', [{ field, dataType: 'string' }])).toThrow(
+      expect.objectContaining({ code: 'INVALID_FIELD' }),
+    );
+  });
+
+  it('a numeric segment sorts by an object key, never an array index', () => {
+    expect(buildJsonbOrderBy('data', [{ field: 'a.0', dataType: 'numeric' }])).toEqual({
+      orderBy: `(case when jsonb_typeof("data" -> $1::text -> $2::text) = 'number' then ("data" -> $1::text ->> $2::text)::numeric end) asc`,
+      values: ['a', '0'],
+    });
+  });
+});
