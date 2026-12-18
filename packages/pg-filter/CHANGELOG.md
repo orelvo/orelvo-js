@@ -1,5 +1,12 @@
 # @rfjs/pg-filter
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies [725eb0a]
+  - @orelvo/jsonb-query@0.4.0
+
 ## 0.2.0
 
 ### Minor Changes
