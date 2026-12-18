@@ -1,3 +1,4 @@
+import { ColumnQueryError } from './errors';
 import { ParamBuilder } from './param-builder';
 import type { FilterGroup, LogicalOperator } from './types';
 
@@ -35,18 +36,28 @@ function wrap(sql: string): string {
  * Render a nested filter group to a parameterized SQL boolean expression.
  * Leaf rendering is delegated to `renderLeaf`, making the engine independent of
  * what a leaf is (column condition, jsonb condition, etc.).
+ * Throws INVALID_GROUP on an unknown `logic` or a `filters` that is not an array.
  */
 export function buildFilterGroup<L>(
   group: FilterGroup<L>,
   renderLeaf: (leaf: L, params: ParamBuilder) => string,
   params: ParamBuilder,
 ): string {
+  if (!isFilterGroup(group)) {
+    throw new ColumnQueryError(
+      'A filter group needs a "filters" array and a "logic" of and, or, not or nor',
+      'INVALID_GROUP',
+    );
+  }
   const parts = group.filters
-    .map((node) =>
-      isFilterGroup(node)
+    .map((node) => {
+      if (typeof node !== 'object' || node === null) {
+        throw new ColumnQueryError('A filter must be an object', 'INVALID_GROUP');
+      }
+      return isFilterGroup(node)
         ? wrap(buildFilterGroup(node, renderLeaf, params))
-        : renderLeaf(node, params),
-    )
+        : renderLeaf(node, params);
+    })
     .filter((sql) => sql.length > 0);
   return joinLogic(parts, group.logic);
 }

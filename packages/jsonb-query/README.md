@@ -258,8 +258,8 @@ cannot compare non-scalar values), and `@>` is GIN-indexable.
 > **`?` placeholder collision:** these operators emit a literal `?` / `?|` / `?&`
 > in the SQL. node-postgres uses `$N` placeholders, so this is safe there. Query
 > layers that treat `?` as a bind placeholder (e.g. Knex `whereRaw`) will
-> misparse it — use `buildNamedJsonbQuery` (`:pN` output) with those, or a driver
-> that uses `$N`.
+> misparse it, in the positional and the named form alike. For Knex, escape it:
+> `knex.whereRaw(where.replaceAll('?', '\\?'), params)` with `buildNamedJsonbQuery`.
 
 ### Case-insensitive text
 

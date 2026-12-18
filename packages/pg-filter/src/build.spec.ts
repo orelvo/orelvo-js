@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildPgFilter } from './build';
+import { buildPgOrderBy } from './order-by';
 import type { PgFilterConfig } from './types';
 
 const config: PgFilterConfig = {
@@ -73,5 +74,14 @@ describe('buildPgFilter', () => {
       },
     };
     expect(buildPgFilter(config, { ...input, paramOffset: 0 })).toEqual(buildPgFilter(config, input));
+  });
+
+  it.each(['1', -1, NaN])('rejects paramOffset %s', (bad) => {
+    expect(() => buildPgFilter(config, { paramOffset: bad as number })).toThrow(/paramOffset/);
+    expect(() => buildPgOrderBy(config, [], bad as number)).toThrow(/paramOffset/);
+  });
+
+  it('rejects an unknown top-level logic', () => {
+    expect(() => buildPgFilter(config, { filter: { logic: 'OR', filters: [] } as never })).toThrow(/logic/);
   });
 });

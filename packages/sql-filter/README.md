@@ -117,7 +117,7 @@ silent-failure path: `contains` with `['a','b']` used to render `LIKE '%a,b%'`
 - **`param-builder`** — `ParamBuilder` (`add(value) → "$N"`, `.values`)
 - **`column`** — `buildColumnQuery`, `buildColumnOrderBy`, `ColumnConfig`, `ColumnCondition`, `ColumnOperator`, `ColumnType`, `ColumnSortSpec`
 - **`types`** — `FilterGroup<L>`, `LogicalOperator`
-- **`errors`** — `ColumnQueryError` (`code`: `UNKNOWN_COLUMN` | `UNSUPPORTED_OPERATOR` | `INVALID_VALUE` | `NON_SCALAR_VALUE` | `INVALID_SORT` | `INVALID_PARAM_OFFSET`)
+- **`errors`** — `ColumnQueryError` (`code`: `UNKNOWN_COLUMN` | `UNSUPPORTED_OPERATOR` | `INVALID_VALUE` | `NON_SCALAR_VALUE` | `INVALID_SORT` | `INVALID_PARAM_OFFSET` | `INVALID_GROUP`)
 
 ## Related
 

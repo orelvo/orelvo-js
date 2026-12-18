@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { JsonbQueryError } from './errors';
+import { buildJsonbOrderBy } from './order-by';
 
 describe('JsonbQueryError', () => {
   it('is an Error with a name and a code', () => {
@@ -70,5 +71,47 @@ describe('JsonbQueryError codes by throw site', () => {
 
   it('PARAM_MISMATCH', () => {
     expect(caught(() => toNamedParams({ where: '$1 and $3', values: ['a', 'b'], from: [] })).code).toBe('PARAM_MISMATCH');
+  });
+
+  const leaf = { field: 'a', dataType: 'string', operator: 'eq', value: 'x' };
+  const elem = (filters: unknown) => ({
+    logic: 'and',
+    filters: [{ field: 'l', dataType: 'array', elementType: 'object', operator: 'elemmatch', filters }],
+  });
+  it.each([
+    ['INVALID_GROUP', { logic: 'OR', filters: [leaf] }],
+    ['INVALID_GROUP', { logic: 'OR', filters: [] }],
+    ['INVALID_GROUP', { logic: 'and' }],
+    ['INVALID_GROUP', { logic: 'and', filters: [null] }],
+    ['INVALID_GROUP', { logic: 'and', filters: [{ logic: 'xor', filters: [leaf] }] }],
+    ['INVALID_GROUP', elem({ logic: 'OR', filters: [leaf] })],
+    ['INVALID_FIELD', { logic: 'and', filters: [{ ...leaf, field: 1 }] }],
+    ['UNSUPPORTED_OPERATOR', { logic: 'and', filters: [{ ...leaf, dataType: 'constructor' }] }],
+    ['INVALID_ELEMENT_TYPE', { logic: 'and', filters: [{ ...leaf, dataType: 'array', elementType: 'constructor' }] }],
+    ['INVALID_SCALAR_VALUE', { logic: 'and', filters: [{ ...leaf, value: { a: 1 } }] }],
+    ['INVALID_SCALAR_VALUE', { logic: 'and', filters: [{ ...leaf, dataType: 'numeric', value: NaN }] }],
+    ['INVALID_SCALAR_VALUE', { logic: 'and', filters: [{ ...leaf, dataType: 'date', value: new Date('nope') }] }],
+    ['INVALID_ARRAY_VALUE', { logic: 'and', filters: [{ ...leaf, operator: 'terms', value: ['a', null] }] }],
+  ])('reports %s for malformed input in both dialects', (code, filter) => {
+    for (const dialect of ['legacy', 'jsonpath'] as const) {
+      try {
+        buildJsonbQuery('data', filter as never, { dialect });
+        expect.unreachable(`expected ${code}`);
+      } catch (err) {
+        expect(err).toBeInstanceOf(JsonbQueryError);
+        expect((err as JsonbQueryError).code).toBe(code);
+      }
+    }
+  });
+
+  it.each(['1', -1, 1.5, NaN])('rejects paramOffset %s in WHERE and ORDER BY', (bad) => {
+    const paramOffset = bad as number;
+    expect(() => buildJsonbQuery('data', { logic: 'and', filters: [] }, { paramOffset })).toThrow(/paramOffset/);
+    expect(() => buildJsonbOrderBy('data', [], { paramOffset })).toThrow(/paramOffset/);
+  });
+
+  it('does not accept an inherited name as a dialect', () => {
+    const dialect = 'constructor' as unknown as 'legacy';
+    expect(() => buildJsonbQuery('data', { logic: 'and', filters: [] }, { dialect })).toThrow(JsonbQueryError);
   });
 });

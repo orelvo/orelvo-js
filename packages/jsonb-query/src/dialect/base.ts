@@ -56,7 +56,35 @@ export function fieldSegments(field: string): string[] {
 export function isFilterGroup(
   node: JsonbCondition | JsonbFilterGroup,
 ): node is JsonbFilterGroup {
+  if (typeof node !== 'object' || node === null) {
+    throw new JsonbQueryError('A filter must be an object', 'INVALID_GROUP');
+  }
   return 'logic' in node && 'filters' in node;
+}
+
+const LOGICS: ReadonlySet<unknown> = new Set<JsonbFilterGroup['logic']>(['and', 'or', 'not', 'nor']);
+
+/** Filters usually arrive as JSON from a request, where the types guarantee nothing. */
+export function assertGroup(group: JsonbFilterGroup): void {
+  if (typeof group !== 'object' || group === null || !LOGICS.has(group.logic) || !Array.isArray(group.filters)) {
+    throw new JsonbQueryError(
+      'A filter group needs a "filters" array and a "logic" of and, or, not or nor',
+      'INVALID_GROUP',
+    );
+  }
+}
+
+export function assertField(field: string): string {
+  if (typeof field !== 'string') {
+    throw new JsonbQueryError(`Invalid field: ${JSON.stringify(field)}`, 'INVALID_FIELD');
+  }
+  return field;
+}
+
+function isScalar(value: unknown): value is JsonbValue {
+  if (value instanceof Date) return !Number.isNaN(value.getTime());
+  if (typeof value === 'number') return Number.isFinite(value);
+  return typeof value === 'string' || typeof value === 'boolean' || typeof value === 'bigint';
 }
 
 /** `field IS [NOT] NULL` via `#>>`: SQL null for both missing keys and JSON null. */
@@ -102,7 +130,7 @@ export function assertScalarValue(
   operator: string,
   value: JsonbValue | JsonbValue[] | undefined,
 ): JsonbValue {
-  if (value === undefined || value === null || Array.isArray(value)) {
+  if (!isScalar(value)) {
     throw new JsonbQueryError(`Operator "${operator}" requires a single scalar value`, 'INVALID_SCALAR_VALUE');
   }
   return value;
@@ -123,6 +151,9 @@ export function assertArrayValue(
   if (exactLength === undefined && value.length === 0) {
     throw new JsonbQueryError(`Operator "${operator}" requires a non-empty array`, 'INVALID_ARRAY_VALUE');
   }
+  if (!value.every(isScalar)) {
+    throw new JsonbQueryError(`Operator "${operator}" requires scalar values`, 'INVALID_ARRAY_VALUE');
+  }
   return value;
 }
 
@@ -137,7 +168,7 @@ export function assertOperatorForType(
   dataType: JsonbScalarType,
   operator: JsonbScalarOperator,
 ): void {
-  if (!OPERATORS_BY_TYPE[dataType]?.has(operator)) {
+  if (!Object.hasOwn(OPERATORS_BY_TYPE, dataType) || !OPERATORS_BY_TYPE[dataType].has(operator)) {
     throw new JsonbQueryError(`Unsupported operator "${operator}" for type "${dataType}"`, 'UNSUPPORTED_OPERATOR');
   }
 }
@@ -183,6 +214,7 @@ const ARRAY_OPERATORS_BY_ELEMENT: Record<JsonbScalarType, ReadonlySet<string>> =
 };
 
 export function assertCondition(node: JsonbCondition): void {
+  assertField(node.field);
   if (node.dataType === 'object') {
     if (!OBJECT_OPERATORS.has(node.operator)) {
       throw new JsonbQueryError(
@@ -208,14 +240,13 @@ export function assertCondition(node: JsonbCondition): void {
       }
       return;
     }
-    const ops = ARRAY_OPERATORS_BY_ELEMENT[node.elementType];
-    if (!ops) {
+    if (!Object.hasOwn(ARRAY_OPERATORS_BY_ELEMENT, node.elementType)) {
       throw new JsonbQueryError(
         `Unsupported elementType ${JSON.stringify(node.elementType)} for array condition`,
         'INVALID_ELEMENT_TYPE',
       );
     }
-    if (!ops.has(node.operator)) {
+    if (!ARRAY_OPERATORS_BY_ELEMENT[node.elementType].has(node.operator)) {
       throw new JsonbQueryError(
         `Unsupported operator "${node.operator as string}" for array elements of type "${node.elementType}"`,
         'UNSUPPORTED_OPERATOR',
@@ -234,6 +265,7 @@ export function assertCondition(node: JsonbCondition): void {
  * when the nested predicate is itself path-expressible.
  */
 export function groupNeedsSqlFallback(group: JsonbFilterGroup): boolean {
+  assertGroup(group);
   return group.filters.some((node) =>
     isFilterGroup(node) ? groupNeedsSqlFallback(node) : conditionNeedsSqlFallback(node),
   );

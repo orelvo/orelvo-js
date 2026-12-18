@@ -1,7 +1,7 @@
 import type { JsonbDateMode, JsonbScalarType } from './types';
 import { ParamBuilder } from './param-builder';
 import { quoteJsonbColumn } from './column';
-import { fieldSegments, SCALAR_CASTS } from './dialect';
+import { assertField, fieldSegments, SCALAR_CASTS } from './dialect';
 import { JsonbQueryError } from './errors';
 import { positionalToNamed } from './named-params';
 
@@ -30,15 +30,15 @@ export interface BuildJsonbOrderByOptions {
 }
 
 function renderSort(quoted: string, spec: JsonbSortSpec, params: ParamBuilder, isoText: boolean): string {
-  const cast = isoText && spec.dataType === 'date' ? ' COLLATE "C"' : SCALAR_CASTS[spec.dataType];
-  if (cast === undefined) {
+  if (!Object.hasOwn(SCALAR_CASTS, spec.dataType)) {
     throw new JsonbQueryError(`Invalid sort dataType: ${JSON.stringify(spec.dataType)}`, 'INVALID_SORT');
   }
+  const cast = isoText && spec.dataType === 'date' ? ' COLLATE "C"' : SCALAR_CASTS[spec.dataType];
   const direction = spec.direction ?? 'asc';
   if (direction !== 'asc' && direction !== 'desc') {
     throw new JsonbQueryError(`Invalid sort direction: ${JSON.stringify(direction)}`, 'INVALID_SORT');
   }
-  let sql = `(${quoted} #>> ${params.add(fieldSegments(spec.field))})${cast} ${direction}`;
+  let sql = `(${quoted} #>> ${params.add(fieldSegments(assertField(spec.field)))})${cast} ${direction}`;
   if (spec.nulls !== undefined) {
     if (spec.nulls !== 'first' && spec.nulls !== 'last') {
       throw new JsonbQueryError(`Invalid sort nulls: ${JSON.stringify(spec.nulls)}`, 'INVALID_SORT');
