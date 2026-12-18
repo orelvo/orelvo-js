@@ -10,7 +10,7 @@ import type {
   JsonbElemMatchCondition,
 } from '../types';
 import type { ParamBuilder } from '../param-builder';
-import { JsonbQueryError } from '../errors';
+import { JsonbQueryError, type JsonbQueryErrorCode } from '../errors';
 
 /** Scalar `#>>`-text cast suffixes shared by the legacy dialect and ORDER BY. */
 export const SCALAR_CASTS: Record<JsonbScalarType, string> = {
@@ -19,6 +19,24 @@ export const SCALAR_CASTS: Record<JsonbScalarType, string> = {
   date: '::timestamptz',
   boolean: '::boolean',
 };
+
+/**
+ * The text a date cast may see, as a POSIX regex: `YYYY-MM-DD`, or
+ * `YYYY-MM-DDTHH:MM:SS`, an optional fraction, then `Z` or `±HH:MM` — the two
+ * shapes `toDateText` / `toDateTimeText` of @orelvo/data-transform write.
+ * Only the shape is checked: a date that does not exist, such as
+ * `2026-02-30T00:00:00Z`, still reaches the cast and PostgreSQL raises. A
+ * calendar is not something to re-implement in SQL; validate dates on write.
+ * Written without `\`, `?` or `$n` so no string setting or placeholder rewrite
+ * can change it.
+ */
+export const DATE_SHAPE =
+  '^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+|)(Z|[+-][0-9]{2}:[0-9]{2})|)$';
+
+/** True where the stored value is a string shaped like a date; use it as a CASE condition before `::timestamptz`. */
+export function dateGuard(jsonb: string, text: string): string {
+  return `jsonb_typeof(${jsonb}) = 'string' and ${text} ~ '${DATE_SHAPE}'`;
+}
 
 export interface RenderContext {
   params: ParamBuilder;
@@ -75,11 +93,109 @@ export function assertGroup(group: JsonbFilterGroup): void {
   }
 }
 
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+/** PostgreSQL text cannot hold U+0000 or half of a surrogate pair; it fails the query at run time. */
+export function isStorableText(text: string): boolean {
+  return !text.includes('\u0000') && !LONE_SURROGATE.test(text);
+}
+
+const UNSTORABLE = 'contains U+0000 or a lone surrogate, which PostgreSQL text cannot hold';
+
+/**
+ * The JSON text to bind for a `::jsonb` parameter. It is written once and
+ * checked while it is written, so what is checked is what is sent: a `toJSON`
+ * cannot bring in text after the check. A value JSON cannot write (a cycle, a
+ * throwing `toJSON`) is refused with `code` rather than a raw TypeError.
+ *
+ * A bigint is written digit for digit, which `JSON.stringify` alone refuses to
+ * do. It goes through as a marked string and the marks are taken off after:
+ * the mark starts with U+0000, and a value holding that character anywhere
+ * else has been refused by then, so only our own marks can be found.
+ */
+export function jsonbText(value: unknown, code: JsonbQueryErrorCode): string {
+  let unstorable = false;
+  let text: string | undefined;
+  try {
+    // The replacer sees every key and every value as it will be written (after toJSON).
+    text = JSON.stringify(value, (key, item: unknown) => {
+      // JSON.stringify unboxes a String object after the replacer has run, so unbox it here to check it.
+      const seen: unknown = item instanceof String ? item.valueOf() : item;
+      if (!isStorableText(key) || (typeof seen === 'string' && !isStorableText(seen))) unstorable = true;
+      return typeof seen === 'bigint' ? `\u0000n${seen}` : seen;
+    });
+  } catch {
+    text = undefined;
+  }
+  if (unstorable) throw new JsonbQueryError(`The value ${UNSTORABLE}`, code);
+  if (text === undefined) {
+    throw new JsonbQueryError('The value cannot be written as JSON (it refers to itself, or holds something JSON has no form for)', code);
+  }
+  return text.replace(/"\\u0000n(-?\d+)"/g, '$1');
+}
+
 export function assertField(field: string): string {
   if (typeof field !== 'string') {
     throw new JsonbQueryError(`Invalid field: ${JSON.stringify(field)}`, 'INVALID_FIELD');
   }
+  if (!isStorableText(field)) {
+    throw new JsonbQueryError(`Invalid field: ${JSON.stringify(field)} ${UNSTORABLE}`, 'INVALID_FIELD');
+  }
   return field;
+}
+
+const DATE_VALUE = /* @__PURE__ */ new RegExp(DATE_SHAPE);
+
+/**
+ * What a condition value must be to be compared as `type`; `undefined` when it
+ * fits. A date string must have the shape a stored date must have (DATE_SHAPE):
+ * anything else would raise in PostgreSQL (legacy) or match nothing (jsonpath).
+ * With `isoText` a date is compared as text, so any string will do, and only a string.
+ */
+export function valueMismatch(value: unknown, type: JsonbScalarType, isoText = false): string | undefined {
+  if (type === 'string') return typeof value === 'string' ? undefined : 'a string';
+  if (type === 'boolean') return typeof value === 'boolean' ? undefined : 'a boolean';
+  if (type === 'date') {
+    if (isoText) return typeof value === 'string' ? undefined : 'a string (dateMode "isoText" compares text)';
+    if (value instanceof Date) return Number.isNaN(value.getTime()) ? 'a valid date' : undefined;
+    return typeof value === 'string' && DATE_VALUE.test(value)
+      ? undefined
+      : 'a date as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS with Z or ±HH:MM, or a Date';
+  }
+  if (typeof value === 'bigint') return undefined;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 'a finite number';
+  // Past 2^53 a JS number has already lost digits; comparing it would be silently wrong.
+  return Number.isInteger(value) && !Number.isSafeInteger(value) ? 'a BigInt (the integer is beyond 2^53)' : undefined;
+}
+
+const NO_VALUE: ReadonlySet<string> = new Set(['isnull', 'isnotnull', 'exists', 'isempty', 'isnotempty']);
+
+/**
+ * The value of a scalar or array-element condition must have the declared type.
+ * A mistyped value would fail the cast in one dialect and match a value of the
+ * other type in the other.
+ */
+function assertTypedValue(
+  operator: string,
+  value: JsonbValue | JsonbValue[] | undefined,
+  type: JsonbScalarType,
+  isoText: boolean,
+): void {
+  if (NO_VALUE.has(operator)) return;
+  const list = operator === 'range' || operator === 'terms' || operator === 'containsall';
+  const items = list
+    ? assertArrayValue(operator, value, operator === 'range' ? 2 : undefined)
+    : [assertScalarValue(operator, value)];
+  for (const item of items) {
+    const wanted = valueMismatch(item, type, isoText);
+    const problem = wanted ? `requires ${wanted}` : typeof item === 'string' && !isStorableText(item) ? UNSTORABLE : undefined;
+    if (problem) {
+      throw new JsonbQueryError(
+        `Operator "${operator}" on type "${type}": the value ${problem}`,
+        list ? 'INVALID_ARRAY_VALUE' : 'INVALID_SCALAR_VALUE',
+      );
+    }
+  }
 }
 
 function isScalar(value: unknown): value is JsonbValue {
@@ -124,17 +240,19 @@ export function renderArrayEmptiness(
 }
 
 /**
- * JSONB containment (`@>`). `JSON.stringify` is required: node-postgres encodes
+ * JSONB containment (`@>`). The value is bound as JSON text: node-postgres encodes
  * raw JS arrays as Postgres array literals ('{a,b}'), which are not valid jsonb.
+ * `code` is the error a value that cannot be sent is refused with.
  */
 export function renderJsonbContains(
   column: string,
   field: string,
   value: unknown,
   params: ParamBuilder,
+  code: JsonbQueryErrorCode = 'INVALID_OBJECT_VALUE',
 ): string {
   const fParam = params.add(fieldSegments(field));
-  return `((${column} #> ${fParam}) @> ${params.add(JSON.stringify(value))}::jsonb)`;
+  return `((${column} #> ${fParam}) @> ${params.add(jsonbText(value, code))}::jsonb)`;
 }
 
 export function assertScalarValue(
@@ -227,13 +345,23 @@ export const ARRAY_OPERATORS_BY_ELEMENT: Record<JsonbScalarType, ReadonlySet<str
   boolean: new Set(['eq', 'neq', 'terms', 'isnull', 'isnotnull', 'exists', 'isempty', 'isnotempty']),
 };
 
-export function assertCondition(node: JsonbCondition): void {
+/** `isoText`: dates are compared as text (dateMode 'isoText'), which changes what a date value may be. */
+export function assertCondition(node: JsonbCondition, isoText = false): void {
   assertField(node.field);
   if (node.dataType === 'object') {
     if (!OBJECT_OPERATORS.has(node.operator)) {
       throw new JsonbQueryError(
         `Unsupported operator "${node.operator as string}" for type "object"`,
         'UNSUPPORTED_OPERATOR',
+      );
+    }
+    // Key names only. An eq / neq / contains value is checked where it is written (jsonbText).
+    const keys =
+      node.operator === 'haskey' ? [node.value] : node.operator === 'hasanykey' || node.operator === 'hasallkeys' ? node.value : [];
+    if (Array.isArray(keys) && keys.some((key) => typeof key === 'string' && !isStorableText(key))) {
+      throw new JsonbQueryError(
+        `Operator "${node.operator}": the value ${UNSTORABLE}`,
+        node.operator === 'haskey' ? 'INVALID_SCALAR_VALUE' : 'INVALID_ARRAY_VALUE',
       );
     }
     return;
@@ -266,9 +394,11 @@ export function assertCondition(node: JsonbCondition): void {
         'UNSUPPORTED_OPERATOR',
       );
     }
+    assertTypedValue(node.operator, node.value, node.elementType, isoText);
     return;
   }
   assertOperatorForType(node.dataType, node.operator);
+  assertTypedValue(node.operator, node.value, node.dataType, isoText);
 }
 
 /**

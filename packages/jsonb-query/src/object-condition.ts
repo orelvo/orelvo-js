@@ -8,6 +8,7 @@ import {
   renderNullCheck,
   renderExists,
   renderJsonbContains,
+  jsonbText,
   sqlNot,
 } from './dialect';
 import { JsonbQueryError } from './errors';
@@ -44,7 +45,7 @@ export function renderObjectCondition(
     case 'neq': {
       const obj = assertObjectValue(operator, value);
       const F = `(${column} #> ${params.add(fieldSegments(field))})`;
-      const eq = `(${F} = ${params.add(JSON.stringify(obj))}::jsonb)`;
+      const eq = `(${F} = ${params.add(jsonbText(obj, 'INVALID_OBJECT_VALUE'))}::jsonb)`;
       return operator === 'eq' ? eq : sqlNot(eq);
     }
     case 'haskey': {

@@ -430,8 +430,9 @@ describe('arrayQuery', () => {
                 /exactly 2 values/,
             );
         });
-        it('accepts reversed bounds via min/max', () => {
-            expect(new NumericMatch('n', 'range', [120, 50], { n: 100 }).isMatch).toBe(true);
+        it('takes the bounds as given: a reversed pair matches nothing, like BETWEEN', () => {
+            expect(new NumericMatch('n', 'range', [120, 50], { n: 100 }).isMatch).toBe(false);
+            expect(new NumericMatch('n', 'range', [50, 120], { n: 100 }).isMatch).toBe(true);
         });
     });
 

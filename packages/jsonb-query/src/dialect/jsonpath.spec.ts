@@ -61,6 +61,11 @@ describe('jsonpathDialect', () => {
     );
   });
 
+  it('cuts a date value to six fraction digits, which is all .datetime() reads', () => {
+    expect(run('d', 'date', 'lte', '2026-01-15T08:00:00.123456789Z').values[1]).toEqual({ v: '2026-01-15T08:00:00.123456+00:00' });
+    expect(run('d', 'date', 'lte', '2026-01-15T08:00:00.123Z').values[1]).toEqual({ v: '2026-01-15T08:00:00.123+00:00' });
+  });
+
   it('comparisons', () => {
     expect(run('age', 'numeric', 'gt', 1).values[0]).toBe('$."age" ? (@ > $v)');
     expect(run('age', 'numeric', 'lte', 1).values[0]).toBe('$."age" ? (@ <= $v)');

@@ -106,7 +106,10 @@ resolvePath(data, 'user.missing', { fallbackOnEmpty: false }); // null instead o
 - 數字請存成數字。數值欄位裡的 `"30"` 不會出現在 `gt` / `lt` / `eq` 的結果裡,也不會報錯,
   所以要在寫入時轉型(見 `@orelvo/data-transform`)。
 - 條件的值本身仍會轉型:數值條件給 `value: "100"` 可以用;給的不是數字(`""`、`"abc"`)會拋錯。
-- `isnull` / `isnotnull` 不看型別。
+- `isnull` / `isnotnull` 不看型別。存成空陣列 `[]` 是有值,不是 null:`isnull` 為 false。
+- `range` 的兩個值照給的順序用,跟 SQL 的 `BETWEEN` 一樣:`range [40, 1]` 什麼都不符合。
+- 數值條件的值可以給 `bigint`,會照實際大小比較。
+- 物件的 `eq` / `neq` / `contains` 一定要給一個物件當值,沒給會拋錯。
 - 欄位不存在或為 `null` 時:`eq` 為 false,`neq` 為 true。`not` 與 `nor` 照同一條規則,
   所以 `not(eq)` 一定等於 `neq`。
 - `exists` 在鍵存在時為 true,值是 `null` 也算;`isnull` 則是鍵不存在或值為 `null` 都為 true。
@@ -157,7 +160,8 @@ supportedOperators('array', 'string');  // readonly ['eq', 'contains', …] — 
 
 範圍:**只驗詞彙**。不驗樹的形狀(那是
 [`@orelvo/filter-builder`](../filter-builder) 的 `parseFilterGroup`),也不驗 `value`
-與運算子的搭配(`range` 需要剛好兩個值,仍是執行期例外)。
+與運算子的搭配(`range` 需要剛好兩個值,仍是執行期例外)。只有一種值會驗:物件的
+`eq` / `neq` / `contains` 沒給物件當值時,會回報 `invalidValue`,因為執行時會拋錯。
 
 > `MatchQueryDataType` **不是**這份清單,它是較窄的純量/元素詞彙
 > (`string | numeric | boolean | date`),也就是 `array` 條件的 `elementType` 可用值。

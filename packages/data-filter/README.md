@@ -112,7 +112,13 @@ engines do, so the in-memory engine agrees with them:
   `gt` / `lt` / `eq` results, so convert on write (see `@orelvo/data-transform`).
 - The filter value itself is still converted: `value: "100"` on a numeric
   condition works, and a value that is not a number (`""`, `"abc"`) throws.
-- `isnull` / `isnotnull` do not look at the type.
+- `isnull` / `isnotnull` do not look at the type. A stored empty array `[]` is
+  a value, not null: `isnull` is false for it.
+- `range` takes its two bounds in the order given, like SQL `BETWEEN`:
+  `range [40, 1]` matches nothing.
+- A numeric condition takes a `bigint` value and compares it exactly.
+- An object `eq` / `neq` / `contains` needs a plain object as its value and
+  throws without one.
 - A missing or `null` field: `eq` is false, `neq` is true. `not` and `nor`
   follow the same rule, so `not(eq)` always equals `neq`.
 - `exists` is true when the key is present, even if its value is `null`;
@@ -169,7 +175,9 @@ engine then rejects. The lists are `Object.keys` of presence maps typed against
 Scope: **vocabulary only**. It does not check the tree's shape (use
 `parseFilterGroup` from [`@orelvo/filter-builder`](../filter-builder)) nor whether
 `value` suits the operator (`range` wanting exactly two values is still a
-runtime throw).
+runtime throw). One value is checked: an object `eq` / `neq` / `contains`
+without a plain object value is reported as `invalidValue`, because the
+evaluator throws on it.
 
 > `MatchQueryDataType` is **not** this list — it is the narrower scalar/element
 > vocabulary (`string | numeric | boolean | date`), which is what an `array`

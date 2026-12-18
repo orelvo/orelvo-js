@@ -117,16 +117,22 @@ With `dataTypeOptional: true` a condition may leave out `dataType` (and an array
 comparison such as `gt` counts as a date). That suits a client that does not know the field
 types and leaves them to a server. `buildJsonbQuery` itself always needs them.
 
-It is stricter than `buildJsonbQuery` about values: the value must have the type the condition
-declares (`numeric` takes a number, not `"30"`), and a text match may not be an empty string.
+It refuses the same values `buildJsonbQuery` refuses: the value must have the type the condition
+declares (`numeric` takes a number, not `"30"`), a date value must be shaped like a date, and no
+text may hold U+0000 or half of a surrogate pair. Date values depend on the mode you build with:
+pass `dateMode: 'isoText'` next to the limits if you build with it (the default is `'cast'`).
+It is stricter in two ways only: a text match (`contains`, `startswith`, …) may not be an empty
+string, and a field may not be empty.
 
 The operator tables it uses are exported as `JSONB_OPERATORS_BY_TYPE`, `JSONB_OBJECT_OPERATORS`,
 `JSONB_ARRAY_OPERATORS_BY_ELEMENT` and `JSONB_LOGICS`.
 
 ### Integers beyond 2^53
 
-A JavaScript number cannot hold such an integer exactly, so the validator refuses it rather than
-compare the wrong value. Pass a `bigint` instead; both dialects compare it digit for digit:
+A JavaScript number cannot hold such an integer exactly, so `buildJsonbQuery` and the validator
+refuse it (`INVALID_SCALAR_VALUE` / `INVALID_ARRAY_VALUE`) rather than compare the wrong value. Pass
+a `bigint` instead; both dialects compare it digit for digit, also inside `containsall` and inside
+an object value:
 
 ```typescript
 { field: 'serial', dataType: 'numeric', operator: 'eq', value: 12345678901234567891n }
@@ -171,7 +177,8 @@ a `pg_trgm` GIN index.
 ## Date as ISO text
 
 By default `date` conditions and sorts cast the extracted text to
-`::timestamptz`. That cast is not `IMMUTABLE`, so PostgreSQL refuses it in an
+`::timestamptz` (only where it is shaped like a date, see
+[Date values](#date-values)). That cast is not `IMMUTABLE`, so PostgreSQL refuses it in an
 expression index. With `dateMode: 'isoText'` the text is compared as-is under
 an explicit `COLLATE "C"` (bytewise), which is indexable:
 
@@ -226,7 +233,9 @@ const ob = buildJsonbOrderBy('data', [
   { field: 'age', dataType: 'numeric', direction: 'desc', nulls: 'last' },
   { field: 'name', dataType: 'string' }, // direction defaults to 'asc'
 ], { paramOffset: values.length });
-// ob.orderBy: '("data" #>> $3)::numeric desc nulls last, ("data" #>> $4) asc'
+// ob.orderBy:
+//   (case when jsonb_typeof("data" #> $3) = 'number' then ("data" #>> $3)::numeric end) desc nulls last,
+//   (case when jsonb_typeof("data" #> $4) = 'string' then ("data" #>> $4) COLLATE "C" end) asc
 await client.query(
   `SELECT * FROM t WHERE ${where} ORDER BY ${ob.orderBy}`,
   [...values, ...ob.values],
@@ -238,6 +247,30 @@ await client.query(
 omit the `ORDER BY` clause). Only scalar `dataType`s are orderable; an invalid
 `dataType` / `direction` / `nulls` throws `JsonbQueryError` with code
 `INVALID_SORT`.
+
+A sort looks at the stored type, like a condition does. A value of another type
+sorts as `NULL` and never fails the query:
+
+| `dataType` | Sorted | Sorts as `NULL` |
+| --- | --- | --- |
+| `string` | stored strings, by code point (`COLLATE "C"`): `"B"` before `"a"`, `"10"` before `"9"` | a stored number, boolean, object or array |
+| `numeric` / `boolean` | stored numbers / booleans | anything else, such as the text `"30"` |
+| `date` | stored strings shaped like a date (see [Date values](#date-values)) | anything else, such as `"not a date"`, `""` or a number |
+
+The sort key is a `CASE` expression, so a plain index on `data #>> '{name}'`
+does not serve the `ORDER BY`.
+
+`buildJsonbOrderBy` has no dialect, so a date sort always follows the rule of
+the legacy dialect, whichever dialect built the `WHERE`. With
+`dialect: 'jsonpath'` a row can therefore match a date condition and still sort
+as `NULL`, because jsonpath's `.datetime()` reads spellings the sort does not:
+
+- a space instead of `T`: `2026-01-15 08:00:00+00:00`
+- no offset: `2026-01-15T08:00:00`
+- a one-element array: `["2026-01-15"]` (jsonpath unwraps it)
+
+Store dates in the two shapes of [Date values](#date-values) and the filter and
+the sort agree.
 
 For named-binding query layers (TypeORM QueryBuilder, Knex), use
 `buildNamedJsonbOrderBy` (`:pN` output) — the ORDER BY counterpart to
@@ -442,8 +475,66 @@ same answers.
   database locale is; a language-aware order would not be the same in all
   three. Fixed-width codes and ISO dates sort correctly this way.
 - `exists` tells a missing key from a stored `null`; `isnull` is true for both.
-- The shared cases in `contract/missing-values.json` (shipped with the package)
-  pin this for both dialects and for `@orelvo/data-filter`.
+  A stored empty array `[]` is a value: `isnull` is false for it.
+- The condition value must have the declared type too, or `buildJsonbQuery`
+  throws `INVALID_SCALAR_VALUE` / `INVALID_ARRAY_VALUE`: `string` takes a
+  string, `numeric` a finite number or a `bigint` (not `"30"`), `boolean` a
+  boolean, `date` a string or a valid `Date`. This holds for array elements,
+  `terms` / `range` / `containsall` lists and conditions inside `elemmatch`.
+- A string value, key or field that holds U+0000 or half of a surrogate pair is
+  refused when the query is built (`INVALID_FIELD` for a field): PostgreSQL
+  cannot store such text and would fail the query.
+- The shared cases in `contract/*.json` (shipped with the package) pin this for
+  both dialects and for `@orelvo/data-filter`. Where an engine still answers
+  differently, the case says so under `expect.by`, with the reason.
+
+### Date values
+
+With the default `dateMode: 'cast'`, the legacy dialect and `buildJsonbOrderBy`
+cast a stored value to `timestamptz` only when it is a JSON string in one of
+two shapes:
+
+- a date: `YYYY-MM-DD`
+- a moment: `YYYY-MM-DDTHH:MM:SS`, optional `.` and digits, then `Z` or `±HH:MM`
+
+These are the shapes `toDateText` / `toDateTimeText` of `@orelvo/data-transform`
+write. Any other stored value — `"not a date"`, `""`, a number, a boolean, an
+object, an array, or a time written another way such as `2026-01-15 08:00:00`
+or without an offset — does not match a date condition, matches `neq` / `not`,
+sorts as `NULL`, and does not fail the query. Array elements of
+`elementType: 'date'` follow the same rule.
+
+Stored spellings the bare `::timestamptz` cast used to read and this rule does
+not (they no longer match and sort as `NULL`):
+
+| Stored text | Example | Where it comes from |
+| --- | --- | --- |
+| a space instead of `T` | `2026-01-15 13:30:00+05:30` | `timestamptz::text`, `now()::text` |
+| no offset | `2026-01-15T08:00:00` | `to_jsonb(timestamp)`, a local time |
+| offset without a colon, or hours only | `…+0800`, `…+08` | other languages' formatters |
+| no seconds | `2026-01-15T08:00Z` | |
+| lowercase `t` / `z` | `2026-01-15t08:00:00z` | |
+| spaces around the text | `" 2026-01-15 "` | |
+| a year of five digits, `infinity`, a `BC` date | `12026-01-15T08:00:00Z` | |
+
+What `to_jsonb(timestamptz)` writes (`2026-01-15T08:00:00+00:00`, with or
+without a fraction) and what `to_jsonb(date)` writes (`2026-01-15`) still match,
+and so does `Date#toISOString()`. If your rows hold one of the spellings in the
+table, rewrite them before upgrading, or those rows drop out of date filters.
+
+Only the shape is checked. A date that has the shape but does not exist, such
+as `2026-02-30T00:00:00Z`, still makes PostgreSQL raise an error for the whole
+query. Validate dates when you write them.
+
+The condition value follows the same rule, in both dialects: a `date` value is
+a valid `Date` or a string in one of the two shapes above. Anything else
+(`"garbage"`, `""`, a time without an offset) throws `INVALID_SCALAR_VALUE` /
+`INVALID_ARRAY_VALUE` when the query is built. With `dateMode: 'isoText'` the
+value is compared as text, so any string is taken and a `Date` is not.
+`validateJsonbFilter` checks the same thing; pass it `dateMode: 'isoText'` if
+you build with that mode. As with stored values, only the shape is checked: a
+value such as `2026-02-30` raises when the query runs in the legacy dialect, and
+matches nothing in the jsonpath dialect.
 - A *non-array stored value* under an array condition still diverges between
   dialects (jsonpath lax mode wraps the scalar — see the Semantics notes).
 
@@ -461,6 +552,7 @@ same answers.
   normalized by the builder (`Z` → `+00:00`, `Date` instances serialized with
   an offset), but **stored** `"…Z"` strings fail to parse and lax mode silently
   treats them as non-matching. Store offset formats (`+00:00`) — or use the
-  legacy dialect, whose `::timestamptz` cast accepts every common format.
+  legacy dialect, which reads both `Z` and `±HH:MM` (see
+  [Date values](#date-values) for the shapes it accepts).
   PostgreSQL 17+ `.datetime()` does parse the trailing `Z`, so on PG 17 stored
   `"…Z"` strings match under jsonpath too.

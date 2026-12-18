@@ -6,6 +6,8 @@ import {
   assertCondition,
   assertObjectValue,
   groupNeedsSqlFallback,
+  DATE_SHAPE,
+  jsonbText,
 } from './base';
 import { ParamBuilder } from '../param-builder';
 import type { JsonbCondition, JsonbFilterGroup } from '../types';
@@ -82,8 +84,10 @@ describe('assertCondition', () => {
   });
 
   it('validates array element operators per elementType', () => {
+    // a value of the element's own type: this test is about the operator
+    const values: Record<string, unknown> = { numeric: 1, string: 'x', boolean: [true], date: '2026-01-01' };
     const arr = (elementType: string, operator: string) =>
-      c({ field: 'a', dataType: 'array', elementType, operator, value: 1 });
+      c({ field: 'a', dataType: 'array', elementType, operator, value: values[elementType] });
     expect(arr('numeric', 'gt')).not.toThrow();
     expect(arr('string', 'gt')).not.toThrow();
     expect(arr('string', 'icontains')).toThrow(/for array elements of type "string"/i);
@@ -162,5 +166,71 @@ describe('groupNeedsSqlFallback', () => {
   it('isempty / isnotempty force the SQL fallback', () => {
     expect(groupNeedsSqlFallback(g([{ field: 't', dataType: 'array', elementType: 'string', operator: 'isempty' }]))).toBe(true);
     expect(groupNeedsSqlFallback(g([{ field: 't', dataType: 'array', elementType: 'string', operator: 'isnotempty' }]))).toBe(true);
+  });
+});
+
+describe('DATE_SHAPE', () => {
+  // The same two shapes as toDateText / toDateTimeText in @orelvo/data-transform (src/dateText.ts).
+  const shape = new RegExp(DATE_SHAPE);
+  it.each([
+    '2026-01-15',
+    '2026-01-15T08:00:00Z',
+    '2026-01-15T08:00:00.5Z',
+    '2026-01-15T08:00:00.123456+08:00',
+    '2026-01-15T08:00:00-05:30',
+    '2026-02-30T00:00:00Z', // only the shape is checked
+  ])('accepts %s', (text) => {
+    expect(shape.test(text)).toBe(true);
+  });
+  it.each([
+    '',
+    'not a date',
+    '20260115',
+    '2026-1-5',
+    '2026-01-15 08:00:00Z',
+    '2026-01-15T08:00:00',
+    '2026-01-15T08:00Z',
+    '2026-01-15T08:00:00+0800',
+    '2026-01-15T08:00:00.Z',
+    '2026-01-15Z',
+    ' 2026-01-15',
+    '2026-01-15\n',
+    'x2026-01-15',
+  ])('refuses %j', (text) => {
+    expect(shape.test(text)).toBe(false);
+  });
+  it('holds nothing a string setting or a placeholder rewrite could change', () => {
+    expect(DATE_SHAPE).not.toMatch(/[\\?']|\$\d/);
+  });
+});
+
+describe('jsonbText', () => {
+  it('writes a bigint digit for digit, at any depth', () => {
+    expect(jsonbText([1, 12345678901234567891n], 'INVALID_ARRAY_VALUE')).toBe('[1,12345678901234567891]');
+    expect(jsonbText({ a: { b: [-9007199254740993n] }, c: 'x' }, 'INVALID_OBJECT_VALUE')).toBe('{"a":{"b":[-9007199254740993]},"c":"x"}');
+  });
+  it('leaves text that only looks like its bigint mark alone', () => {
+    for (const text of ['\\u0000n12', '"\\u0000n12"', 'n12', '\\"\\u0000n12']) {
+      expect(JSON.parse(jsonbText({ a: text, b: 5n }, 'INVALID_OBJECT_VALUE'))).toEqual({ a: text, b: 5 });
+    }
+  });
+  it('refuses the real mark character, a cycle and a throwing toJSON with the given code', () => {
+    const cyclic: unknown[] = [];
+    cyclic.push(cyclic);
+    const bad = [{ a: '\u0000n12' }, cyclic, { toJSON: () => { throw new Error('no'); } }, undefined];
+    for (const value of bad) {
+      expect(() => jsonbText(value, 'INVALID_OBJECT_VALUE')).toThrow(expect.objectContaining({ code: 'INVALID_OBJECT_VALUE' }));
+    }
+  });
+});
+
+describe('jsonbText and boxed strings', () => {
+  it('checks a String object as the string it is written as', async () => {
+    const { jsonbText } = await import('./base');
+    expect(() => jsonbText({ k: new String('a\u0000') }, 'INVALID_OBJECT_VALUE')).toThrow();
+    expect(() => jsonbText({ k: new String('\ud800') }, 'INVALID_OBJECT_VALUE')).toThrow();
+    // Would otherwise come out as the bare number 5: the text of our own bigint mark.
+    expect(() => jsonbText({ v: new String('\u0000n5') }, 'INVALID_OBJECT_VALUE')).toThrow();
+    expect(jsonbText({ k: new String('plain') }, 'INVALID_OBJECT_VALUE')).toBe('{"k":"plain"}');
   });
 });

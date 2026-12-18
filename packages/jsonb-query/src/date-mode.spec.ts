@@ -3,6 +3,8 @@ import { buildJsonbQuery } from './build';
 import { buildNamedJsonbQuery } from './named-params';
 import { buildJsonbOrderBy, buildNamedJsonbOrderBy } from './order-by';
 import { JsonbQueryError } from './errors';
+import { DATE_SHAPE } from './dialect';
+import { validateJsonbFilter } from './validate';
 import type { JsonbCondition, JsonbFilterGroup } from './types';
 
 const iso = { dateMode: 'isoText' } as const;
@@ -130,7 +132,9 @@ describe('dateMode: isoText (legacy)', () => {
   it("dateMode 'cast' equals the default output", () => {
     const f = date('range', [new Date('2024-01-01'), '2024-12-31']);
     expect(buildJsonbQuery('data', f, { dateMode: 'cast' })).toEqual(buildJsonbQuery('data', f));
-    expect(buildJsonbQuery('data', f).where).toBe('(("data" #>> $1)::timestamptz between $2 and $3)');
+    expect(buildJsonbQuery('data', f).where).toBe(
+      `(case when jsonb_typeof("data" #> $1) = 'string' and ("data" #>> $1) ~ '${DATE_SHAPE}' then (("data" #>> $1)::timestamptz between $2 and $3) else false end)`,
+    );
   });
 });
 
@@ -160,5 +164,59 @@ describe('dateMode: isoText ORDER BY', () => {
   it("dateMode 'cast' equals the default output", () => {
     const sorts = [{ field: 'd', dataType: 'date' as const }];
     expect(buildJsonbOrderBy('data', sorts, { dateMode: 'cast' })).toEqual(buildJsonbOrderBy('data', sorts));
+  });
+});
+
+describe('a date condition value must be shaped like a date', () => {
+  const codeOf = (fn: () => unknown): string | undefined => {
+    try {
+      fn();
+    } catch (error) {
+      return (error as { code?: string }).code;
+    }
+    return undefined;
+  };
+  const elements = (operator: string, value: unknown) =>
+    one({ field: 'ds', dataType: 'array', elementType: 'date', operator, value } as JsonbCondition);
+  const inElem = (operator: string, value: unknown) =>
+    one({
+      field: 'items', dataType: 'array', elementType: 'object', operator: 'elemmatch',
+      filters: date(operator, value),
+    } as JsonbCondition);
+  const BAD = ['garbage', '', '2026-01-15 08:00:00+00', '2026-01-15T08:00:00', '2026-1-5', ' 2026-01-15', '20260115'];
+  const GOOD = ['2026-01-15', '2026-01-15T08:00:00Z', '2026-01-15T08:00:00.123+08:00', new Date(0)];
+
+  describe.each(['legacy', 'jsonpath'] as const)('%s, dateMode cast', (dialect) => {
+    it.each(BAD)('refuses %j', (value) => {
+      expect(codeOf(() => buildJsonbQuery('data', date('gte', value), { dialect }))).toBe('INVALID_SCALAR_VALUE');
+      expect(codeOf(() => buildJsonbQuery('data', date('range', ['2026-01-01', value]), { dialect }))).toBe('INVALID_ARRAY_VALUE');
+      expect(codeOf(() => buildJsonbQuery('data', date('terms', [value]), { dialect }))).toBe('INVALID_ARRAY_VALUE');
+      expect(codeOf(() => buildJsonbQuery('data', elements('eq', value), { dialect }))).toBe('INVALID_SCALAR_VALUE');
+      expect(codeOf(() => buildJsonbQuery('data', inElem('lt', value), { dialect }))).toBe('INVALID_SCALAR_VALUE');
+    });
+    it.each(GOOD)('accepts %o', (value) => {
+      expect(codeOf(() => buildJsonbQuery('data', date('gte', value), { dialect }))).toBeUndefined();
+      expect(codeOf(() => buildJsonbQuery('data', date('range', [value, value]), { dialect }))).toBeUndefined();
+      expect(codeOf(() => buildJsonbQuery('data', elements('eq', value), { dialect }))).toBeUndefined();
+      expect(codeOf(() => buildJsonbQuery('data', inElem('lt', value), { dialect }))).toBeUndefined();
+    });
+  });
+
+  it('isoText compares text, so it keeps taking any string (and only strings)', () => {
+    for (const value of BAD) {
+      expect(codeOf(() => buildJsonbQuery('data', date('gte', value), iso))).toBeUndefined();
+      expect(codeOf(() => buildJsonbQuery('data', inElem('lt', value), iso))).toBeUndefined();
+    }
+    expect(codeOf(() => buildJsonbQuery('data', date('gte', new Date(0)), iso))).toBe('INVALID_SCALAR_VALUE');
+  });
+
+  it('validateJsonbFilter follows the same rule, by its dateMode option (default cast)', () => {
+    for (const value of BAD) {
+      expect(validateJsonbFilter(date('gte', value))).toMatchObject({ ok: false, issues: [{ kind: 'type_mismatch', path: 'filters[0].value' }] });
+      expect(validateJsonbFilter(date('gte', value), { dateMode: 'isoText' })).toEqual({ ok: true });
+    }
+    for (const value of GOOD) expect(validateJsonbFilter(date('gte', value))).toEqual({ ok: true });
+    expect(validateJsonbFilter(date('gte', new Date(0)), { dateMode: 'isoText' })).toMatchObject({ ok: false });
+    expect(validateJsonbFilter(date('gte', '2024-01-01T00:00:00.000Z'), { dateMode: 'isoText' })).toEqual({ ok: true });
   });
 });

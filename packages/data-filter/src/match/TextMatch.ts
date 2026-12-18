@@ -18,6 +18,7 @@ export class TextMatch {
     isMatch = false;
     validPath = true;
     matchs: string[] = [];
+    private missing: boolean;
     targets: string[];
     values: string[];
     constructor(
@@ -38,7 +39,8 @@ export class TextMatch {
         const nullCheck = operator === 'isnull' || operator === 'isnotnull';
         const targets = (Array.isArray(target) ? target : [target]) as unknown[];
         this.targets = (nullCheck ? targets : targets.filter((i) => typeof i === 'string')) as string[];
-        if (target === null || target === undefined) {
+        this.missing = target === null || target === undefined;
+        if (this.missing) {
             this.targets = [];
         }
         assertOperator('string', this.operator, STRING_OPERATORS);
@@ -116,8 +118,9 @@ export class TextMatch {
         return this.matchs.length === this.values.length;
     }
 
+    // A stored [] is a value: only a missing key and null are null, as in SQL.
     private isnull() {
-        return this.targets.length == 0;
+        return this.missing;
     }
 
     private isnotnull() {

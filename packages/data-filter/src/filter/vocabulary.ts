@@ -8,6 +8,7 @@ import {
   STRING_OPERATORS,
   operatorsForArrayElement,
 } from '../match/operators';
+import { isPlainObject } from '../match/objectCompare';
 import { assertSupportedPath, hasWildcardSyntax } from '../path/resolve';
 import type { LogicalOperator, MatchQueryMetadata } from '../types';
 
@@ -139,7 +140,8 @@ export type ConditionIssueCode =
   | 'missingElementType'
   | 'unsupportedElementType'
   | 'unsupportedOperator'
-  | 'unsupportedPath';
+  | 'unsupportedPath'
+  | 'invalidValue';
 
 export interface ConditionIssue {
   code: ConditionIssueCode;
@@ -311,6 +313,22 @@ function collectConditionIssues(
       message: `[data-filter] unsupported operator '${operator}' for dataType '${dataType}'`,
       path,
     });
+    return;
+  }
+  // The one value check made here: ObjectMatch throws on it, with this wording.
+  // An '=' expression is resolved by the async api before the matcher sees it.
+  const { value } = condition;
+  if (
+    dataType === 'object' &&
+    (operator === 'eq' || operator === 'neq' || operator === 'contains') &&
+    !isPlainObject(value) &&
+    !(typeof value === 'string' && isExpression(value))
+  ) {
+    issues.push({
+      code: 'invalidValue',
+      message: `[data-filter] operator '${operator}' on '${token(condition.field)}' needs a plain object value`,
+      path,
+    });
   }
 }
 
@@ -362,7 +380,9 @@ function collectQueryIssues(
  *
  * Vocabulary only — it does not check the tree's *shape* (that is
  * `parseFilterGroup` in `@orelvo/filter-builder`) nor whether `value` suits the
- * operator (e.g. `range` wanting exactly two values). An `elemmatch` leaf's
+ * operator (e.g. `range` wanting exactly two values), with one exception: an
+ * object `eq` / `neq` / `contains` without a plain object value is reported as
+ * `invalidValue`, because the evaluator throws on it. An `elemmatch` leaf's
  * nested group is walked, because those leaves reach the same dispatch.
  *
  * ```ts

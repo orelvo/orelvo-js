@@ -191,6 +191,8 @@ const asText = (value: unknown): string =>
 const toNumber = (value: unknown): number => {
   // shortcut: null/undefined keep the old Number() result (0/NaN); NULL semantics are a separate question.
   if (value == null || typeof value === 'number') return Number(value);
+  // A bigint stays one: JS compares it with a number exactly, and JSON.stringify below refuses it.
+  if (typeof value === 'bigint') return value as unknown as number;
   const text = asText(value).trim();
   if (!NUMERIC_TEXT.test(text)) {
     throw new Error(`[data-filter] cannot cast ${JSON.stringify(value)} to numeric`);

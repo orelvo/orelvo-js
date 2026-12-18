@@ -7,6 +7,7 @@ export class BooleanMatch {
     isMatch = false;
     validPath = true;
     matchs: boolean[] = [];
+    private missing: boolean;
     values: boolean[];
     targets: boolean[];
     constructor(
@@ -30,7 +31,8 @@ export class BooleanMatch {
         );
         this.values = transVals;
         this.targets = targets;
-        if (target === null || target === undefined) {
+        this.missing = target === null || target === undefined;
+        if (this.missing) {
             this.targets = [];
         }
         assertOperator('boolean', this.operator, BOOLEAN_OPERATORS);
@@ -70,8 +72,9 @@ export class BooleanMatch {
         this.matchs = this.targets.filter((target) => this.values.includes(target));
         return this.matchs.length > 0;
     }
+    // A stored [] is a value: only a missing key and null are null, as in SQL.
     private isnull() {
-        return this.targets.length == 0;
+        return this.missing;
     }
     private isnotnull() {
         return !this.isnull();

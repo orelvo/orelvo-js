@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildJsonbOrderBy, buildNamedJsonbOrderBy } from './order-by';
 import { JsonbQueryError } from './errors';
+import { DATE_SHAPE } from './dialect';
 
 describe('buildJsonbOrderBy', () => {
   it('single column defaults to asc, casts by dataType behind a stored-type guard', () => {
@@ -9,7 +10,7 @@ describe('buildJsonbOrderBy', () => {
       values: [['age']],
     });
     expect(buildJsonbOrderBy('data', [{ field: 'name', dataType: 'string' }]).orderBy).toBe(
-      '("data" #>> $1) asc',
+      `(case when jsonb_typeof("data" #> $1) = 'string' then ("data" #>> $1) COLLATE "C" end) asc`,
     );
   });
 
@@ -19,7 +20,9 @@ describe('buildJsonbOrderBy', () => {
     ).toBe(`(case when jsonb_typeof("data" #> $1) = 'number' then ("data" #>> $1)::numeric end) desc nulls last`);
     expect(
       buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date', direction: 'asc', nulls: 'first' }]).orderBy,
-    ).toBe('("data" #>> $1)::timestamptz asc nulls first');
+    ).toBe(
+      `(case when jsonb_typeof("data" #> $1) = 'string' and ("data" #>> $1) ~ '${DATE_SHAPE}' then ("data" #>> $1)::timestamptz end) asc nulls first`,
+    );
   });
 
   it('joins multiple columns with contiguous params and honours paramOffset', () => {
@@ -29,7 +32,7 @@ describe('buildJsonbOrderBy', () => {
         { field: 'name', dataType: 'string' },
       ]),
     ).toEqual({
-      orderBy: `(case when jsonb_typeof("data" #> $1) = 'number' then ("data" #>> $1)::numeric end) desc, ("data" #>> $2) asc`,
+      orderBy: `(case when jsonb_typeof("data" #> $1) = 'number' then ("data" #>> $1)::numeric end) desc, (case when jsonb_typeof("data" #> $2) = 'string' then ("data" #>> $2) COLLATE "C" end) asc`,
       values: [['age'], ['name']],
     });
     expect(
@@ -39,7 +42,7 @@ describe('buildJsonbOrderBy', () => {
 
   it('supports dot paths (multi-element text[] param)', () => {
     expect(buildJsonbOrderBy('data', [{ field: 'a.b', dataType: 'string' }])).toEqual({
-      orderBy: '("data" #>> $1) asc',
+      orderBy: `(case when jsonb_typeof("data" #> $1) = 'string' then ("data" #>> $1) COLLATE "C" end) asc`,
       values: [['a', 'b']],
     });
   });
@@ -91,5 +94,13 @@ describe('buildNamedJsonbOrderBy', () => {
 
   it('returns an empty fragment + empty params for no sorts', () => {
     expect(buildNamedJsonbOrderBy('data', [])).toEqual({ orderBy: '', params: {} });
+  });
+});
+
+describe('buildJsonbOrderBy — field text PostgreSQL cannot hold', () => {
+  it.each(['a\u0000', '\uD800', 'a.\uDFFF'])('refuses %j', (field) => {
+    expect(() => buildJsonbOrderBy('data', [{ field, dataType: 'string' }])).toThrow(
+      expect.objectContaining({ code: 'INVALID_FIELD' }),
+    );
   });
 });

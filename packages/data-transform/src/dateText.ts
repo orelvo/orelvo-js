@@ -89,11 +89,11 @@ const wallClock = (format: Intl.DateTimeFormat, instant: number): number => {
   return utc(year, +part.month, +part.day, +part.hour, +part.minute, +part.second).getTime();
 };
 
-// First instant of the calendar day in the zone. Midnight can be missing or
-// happen twice where the clocks change at midnight, so try both offsets around
-// it and keep the earliest instant that falls on that day.
-const startOfDay = (format: Intl.DateTimeFormat, date: string): number => {
-  const [year, month, day] = date.split('-').map(Number);
+// First instant of the calendar day in the zone, or undefined when the zone
+// skipped that day. Midnight can be missing or happen twice where the clocks
+// change at midnight, so try both offsets around it and keep the earliest
+// instant that falls on that day. `day` may run past the end of the month.
+const startOfDay = (format: Intl.DateTimeFormat, year: number, month: number, day: number): number | undefined => {
   const midnight = utc(year, month, day).getTime();
   const dayEnd = midnight + 86_400_000;
   const candidates = [midnight - 86_400_000, midnight + 86_400_000]
@@ -102,13 +102,7 @@ const startOfDay = (format: Intl.DateTimeFormat, date: string): number => {
       const wall = wallClock(format, instant);
       return wall >= midnight && wall < dayEnd;
     });
-  if (candidates.length === 0) throw new Error(`dayRange: cannot place ${date} in this time zone`);
-  return Math.min(...candidates);
-};
-
-const nextDay = (date: string): string => {
-  const [year, month, day] = date.split('-').map(Number);
-  return utc(year, month, day + 1).toISOString().slice(0, 10);
+  return candidates.length === 0 ? undefined : Math.min(...candidates);
 };
 
 /**
@@ -126,15 +120,34 @@ const nextDay = (date: string): string => {
 export const dayRange = (from: string, timeZone: string, to: string = from): { start: string; end: string } => {
   toDateText(from);
   toDateText(to);
-  if (to < from) throw new Error(`dayRange: "to" (${to}) is before "from" (${from})`);
+  if (to < from) throw new Error(`dayRange: the end day (${to}) is earlier than the start day (${from})`);
+  // Intl reads a missing zone as the zone of the machine, which is never what a caller of this meant.
+  if (typeof timeZone !== 'string' || timeZone === '') {
+    throw new Error('dayRange: a time zone is required, such as "Asia/Taipei" or "UTC"');
+  }
   let format: Intl.DateTimeFormat;
   try {
     format = zoneParts(timeZone);
   } catch {
     throw new Error(`dayRange: unknown time zone: ${String(timeZone)}`);
   }
-  return {
-    start: stored(new Date(startOfDay(format, from)), from),
-    end: stored(new Date(startOfDay(format, nextDay(to))), to),
+  const place = (date: string, daysLater = 0): number | undefined => {
+    const [year, month, day] = date.split('-').map(Number);
+    return startOfDay(format, year, month, day + daysLater);
   };
+  const skipped = (date: string): never => {
+    throw new Error(`dayRange: cannot place ${date} in this time zone: the zone skipped that day`);
+  };
+  const text = (instant: number): string => {
+    const year = new Date(instant).getUTCFullYear();
+    if (!(year >= 1 && year <= 9999)) {
+      throw new Error(`dayRange: ${from === to ? from : `${from} to ${to}`} in ${timeZone} does not fit between years 0001 and 9999`);
+    }
+    return new Date(instant).toISOString();
+  };
+  const start = place(from) ?? skipped(from);
+  if (place(to) === undefined) skipped(to);
+  // The day ends where the next day that exists starts; a zone that moved across the date line skipped one.
+  const end = place(to, 1) ?? place(to, 2) ?? skipped(to);
+  return { start: text(start), end: text(end) };
 };

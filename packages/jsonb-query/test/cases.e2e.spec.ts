@@ -11,6 +11,8 @@ import { buildJsonbQuery } from '../src';
 import type { JsonbDialect, JsonbFilterGroup } from '../src';
 
 interface CaseFile {
+  /** Engine name → what it needs, e.g. `{ "jsonb-query.jsonpath": { "postgres": ">=13" } }`. */
+  requires?: Record<string, { postgres?: string }>;
   docs: Array<{ id: number; data: unknown }>;
   cases: Array<{
     name: string;
@@ -26,23 +28,59 @@ const URLS = (process.env.PG_E2E_URLS ?? '')
   .map((s) => s.trim())
   .filter(Boolean);
 
+/**
+ * The dialects a case file runs in on a server (`server_version_num`, e.g.
+ * 120004). The legacy dialect always runs. The jsonpath dialect runs from the
+ * major version the file itself asks for under `requires`, written `>=N`.
+ */
+function dialectsFor(requires: CaseFile['requires'], version: number): JsonbDialect[] {
+  const wanted = requires?.['jsonb-query.jsonpath']?.postgres;
+  const min = /^>=(\d+)$/.exec(wanted ?? '');
+  if (!min) {
+    throw new Error(`a case file must state requires["jsonb-query.jsonpath"].postgres as ">=N", got ${JSON.stringify(wanted)}`);
+  }
+  return version >= Number(min[1]) * 10000 ? ['legacy', 'jsonpath'] : ['legacy'];
+}
+
+const load = (file: string): CaseFile => JSON.parse(readFileSync(join(DIR, file), 'utf8')) as CaseFile;
+
+// Needs no server: the runner must read each file's own requirement.
+describe('shared cases: requires', () => {
+  it.each(FILES)('%s states the PostgreSQL version jsonpath needs', (file) => {
+    expect(load(file).requires?.['jsonb-query.jsonpath']?.postgres).toMatch(/^>=\d+$/);
+  });
+  it('runs jsonpath from the version the file asks for, not a fixed one', () => {
+    const at = (min: string) => ({ 'jsonb-query.jsonpath': { postgres: min } });
+    expect(dialectsFor(at('>=12'), 110016)).toEqual(['legacy']);
+    expect(dialectsFor(at('>=12'), 120000)).toEqual(['legacy', 'jsonpath']);
+    expect(dialectsFor(at('>=13'), 120022)).toEqual(['legacy']);
+    expect(dialectsFor(at('>=13'), 130000)).toEqual(['legacy', 'jsonpath']);
+    expect(dialectsFor(at('>=13'), 170002)).toEqual(['legacy', 'jsonpath']);
+    expect(dialectsFor(load('date-dirty-values.json').requires, 120022)).toEqual(['legacy']);
+    expect(dialectsFor(load('missing-values.json').requires, 120022)).toEqual(['legacy', 'jsonpath']);
+  });
+  it('refuses a file whose requirement it cannot read, rather than guess', () => {
+    expect(() => dialectsFor(undefined, 170000)).toThrow(/requires/);
+    expect(() => dialectsFor({ 'jsonb-query.jsonpath': { postgres: '13+' } }, 170000)).toThrow(/requires/);
+  });
+});
+
 describe.skipIf(URLS.length === 0)('shared cases', () => {
   describe.each(URLS.map((url) => [url.replace(/\/\/.*@/, '//***@'), url]))('%s', (_label, url) => {
     let client: Client;
-    let dialects: JsonbDialect[] = [];
+    let version = 0;
 
     beforeAll(async () => {
       client = new Client({ connectionString: url });
       await client.connect();
-      const version = Number((await client.query('show server_version_num')).rows[0].server_version_num);
-      dialects = version >= 120000 ? ['legacy', 'jsonpath'] : ['legacy'];
+      version = Number((await client.query('show server_version_num')).rows[0].server_version_num);
     });
     afterAll(async () => {
       await client?.end();
     });
 
     describe.each(FILES)('%s', (file) => {
-      const { docs, cases } = JSON.parse(readFileSync(join(DIR, file), 'utf8')) as CaseFile;
+      const { docs, cases, requires } = load(file);
       const table = `cases_${file.replace(/\W/g, '_')}`;
 
       beforeAll(async () => {
@@ -54,7 +92,7 @@ describe.skipIf(URLS.length === 0)('shared cases', () => {
       });
 
       it.each(cases)('$name', async ({ query, expect: expected }) => {
-        for (const dialect of dialects) {
+        for (const dialect of dialectsFor(requires, version)) {
           const { where, values } = buildJsonbQuery('data', query, { dialect });
           const res = await client.query(`select id from ${table} where ${where} order by id`, values);
           const want = expected.by?.[`jsonb-query.${dialect}`]?.ids ?? expected.ids;

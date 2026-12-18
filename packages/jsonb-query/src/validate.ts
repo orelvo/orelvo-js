@@ -1,9 +1,12 @@
-import type { JsonbScalarType } from './types';
+import type { JsonbDateMode, JsonbScalarType } from './types';
 import {
   ARRAY_OPERATORS_BY_ELEMENT,
   LOGICS,
   OBJECT_OPERATORS,
   OPERATORS_BY_TYPE,
+  isStorableText,
+  jsonbText,
+  valueMismatch,
 } from './dialect/base';
 
 /** Why a filter was refused. The four classes are shared with other implementations of the contract. */
@@ -42,6 +45,11 @@ export interface JsonbFilterLimits {
    * itself always needs the types.
    */
   dataTypeOptional?: boolean;
+  /**
+   * Not a limit: the `dateMode` the filter will be built with (default 'cast').
+   * It decides what a date value may be — see `validateJsonbFilter`.
+   */
+  dateMode?: JsonbDateMode;
 }
 
 const OBJECT_ONLY: ReadonlySet<unknown> = new Set(['haskey', 'hasanykey', 'hasallkeys']);
@@ -66,23 +74,14 @@ const TEXT_MATCH: ReadonlySet<string> = new Set([
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date);
 
-/** The stored JSON type a value must have to be compared as `type`; `undefined` when it fits. */
-function mismatch(value: unknown, type: JsonbScalarType): string | undefined {
-  if (type === 'string') return typeof value === 'string' ? undefined : 'a string';
-  if (type === 'boolean') return typeof value === 'boolean' ? undefined : 'a boolean';
-  if (type === 'date') {
-    if (value instanceof Date) return Number.isNaN(value.getTime()) ? 'a valid date' : undefined;
-    return typeof value === 'string' ? undefined : 'a date string';
-  }
-  if (typeof value === 'bigint') return undefined;
-  if (typeof value !== 'number' || !Number.isFinite(value)) return 'a finite number';
-  // Past 2^53 a JS number has already lost digits; comparing it would be silently wrong.
-  return Number.isInteger(value) && !Number.isSafeInteger(value) ? 'a BigInt (the integer is beyond 2^53)' : undefined;
-}
-
 /**
  * Check a filter without building SQL. Collects every problem, each with its
  * place in the tree. Never throws, whatever it is given.
+ *
+ * It accepts what `buildJsonbQuery` accepts for the same `dateMode`. With the
+ * default 'cast' a date value is a valid `Date` or a string shaped as
+ * `YYYY-MM-DD` / `YYYY-MM-DDTHH:MM:SS[.fff]` + `Z` or `±HH:MM`; pass
+ * `dateMode: 'isoText'` if you build with it (any string, no `Date`).
  */
 export function validateJsonbFilter(filter: unknown, limits: JsonbFilterLimits = {}): JsonbFilterValidation {
   const issues: JsonbFilterIssue[] = [];
@@ -103,13 +102,14 @@ export function validateJsonbFilter(filter: unknown, limits: JsonbFilterLimits =
 
   const checkString = (value: string, path: string, what: string): void => {
     if (value.includes('\u0000')) add('invalid', path, `${what} contains a NUL character`);
+    else if (!isStorableText(value)) add('invalid', path, `${what} contains a lone surrogate`);
     if (over(limits.maxStringLength, value.length)) {
       add('too_large', path, `${what} is longer than ${limits.maxStringLength} characters`);
     }
   };
 
   const checkScalar = (value: unknown, type: JsonbScalarType, path: string): void => {
-    const wanted = mismatch(value, type);
+    const wanted = valueMismatch(value, type, limits.dateMode === 'isoText');
     if (wanted) {
       const empty = value === null || value === undefined;
       add(empty ? 'invalid' : 'type_mismatch', path, empty ? 'a value is required' : `expected ${wanted}`);
@@ -224,8 +224,16 @@ export function validateJsonbFilter(filter: unknown, limits: JsonbFilterLimits =
           if (typeof item !== 'string') add('invalid', itemPath, 'a key name is required');
           else checkString(item, itemPath, 'the key');
         });
-      } else if (!NO_VALUE.has(operator) && !isRecord(value)) {
-        add('invalid', valuePath, 'an object is required');
+      } else if (!NO_VALUE.has(operator)) {
+        if (!isRecord(value)) add('invalid', valuePath, 'an object is required');
+        else {
+          // The same writer the builder binds the value with, so the two cannot disagree.
+          try {
+            jsonbText(value, 'INVALID_OBJECT_VALUE');
+          } catch (error) {
+            add('invalid', valuePath, error instanceof Error ? error.message : 'the value cannot be written as JSON');
+          }
+        }
       }
     } else if (dataType === 'array' && elementType === 'object') {
       if (operator !== 'elemmatch') unsupported();

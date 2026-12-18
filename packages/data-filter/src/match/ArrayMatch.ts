@@ -19,7 +19,8 @@ function eqElement(el: unknown, value: unknown, elementType: MatchQueryDataType)
     const a = toTimestamp(el);
     return !Number.isNaN(a) && a === toTimestamp(value);
   }
-  if (elementType === 'numeric') return typeof el === 'number' && el === typeTransfer(value, 'number');
+  // `==`: the value may be a bigint, which equals the number it stands for.
+  if (elementType === 'numeric') return typeof el === 'number' && el == typeTransfer(value, 'number');
   if (elementType === 'boolean') return typeof el === 'boolean' && el === typeTransfer(value, 'boolean');
   return typeof el === 'string' && el === typeTransfer(value, 'string');
 }
