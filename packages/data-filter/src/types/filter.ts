@@ -33,7 +33,7 @@ export interface BooleanCondition {
   value: ValueType;
 }
 
-export type ObjectFilterOperator = 'eq' | 'neq' | 'contains' | 'isnull' | 'isnotnull';
+export type ObjectFilterOperator = 'eq' | 'neq' | 'contains' | 'isnull' | 'isnotnull' | 'exists';
 
 export interface ObjectCondition {
   field: string;
@@ -45,12 +45,12 @@ export interface ObjectCondition {
 export type StringArrayOperator =
   | 'eq' | 'contains' | 'icontains' | 'startswith' | 'istartswith'
   | 'endswith' | 'iendswith' | 'terms'
-  | 'containsall' | 'isnull' | 'isnotnull';
+  | 'containsall' | 'isnull' | 'isnotnull' | 'exists';
 export type NumericArrayOperator =
   | 'eq' | 'gt' | 'gte' | 'lt' | 'lte' | 'range' | 'terms'
-  | 'containsall' | 'isnull' | 'isnotnull';
+  | 'containsall' | 'isnull' | 'isnotnull' | 'exists';
 export type DateArrayOperator = NumericArrayOperator;
-export type BooleanArrayOperator = 'eq' | 'isnull' | 'isnotnull';
+export type BooleanArrayOperator = 'eq' | 'isnull' | 'isnotnull' | 'exists';
 
 export interface StringArrayCondition {
   field: string; dataType: 'array'; elementType: 'string';
@@ -93,7 +93,7 @@ export type MatchQueryMetadata =
 
 export type LogicalOperator = 'and' | 'or' | 'nor' | 'not';
 
-export type DefaultFilterOperator = 'eq' | 'neq' | 'isnull' | 'isnotnull';
+export type DefaultFilterOperator = 'eq' | 'neq' | 'isnull' | 'isnotnull' | 'exists';
 
 export type TextFilterOperator =
   | 'contains'

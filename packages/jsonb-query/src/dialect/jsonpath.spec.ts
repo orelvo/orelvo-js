@@ -48,8 +48,11 @@ describe('jsonpathDialect', () => {
     );
   });
 
-  it('neq', () => {
-    expect(run('name', 'string', 'neq', 'bob').values[0]).toBe('$."name" ? (@ != $v)');
+  it('neq is a null-safe SQL negation of the eq path', () => {
+    expect(run('name', 'string', 'neq', 'bob')).toEqual({
+      where: '(not coalesce(jsonb_path_exists("data", $1::jsonpath, $2::jsonb), false))',
+      values: ['$."name" ? (@ == $v)', { v: 'bob' }],
+    });
   });
 
   it('date eq uses .datetime() on both sides', () => {
@@ -119,7 +122,11 @@ describe('jsonpathDialect', () => {
     expect(run('name', 'string', 'istartswith', 'Bo').values[0]).toBe('$."name" ? (@ like_regex "^Bo" flag "i")');
     expect(run('name', 'string', 'iendswith', 'ob').values[0]).toBe('$."name" ? (@ like_regex "ob$" flag "i")');
     expect(run('name', 'string', 'ieq', 'Bob').values[0]).toBe('$."name" ? (@ like_regex "^Bob$" flag "i")');
-    expect(run('name', 'string', 'ineq', 'Bob').values[0]).toBe('$."name" ? (!(@ like_regex "^Bob$" flag "i"))');
+    // ineq: the ieq path, negated null-safely in SQL.
+    expect(run('name', 'string', 'ineq', 'Bob')).toEqual({
+      where: '(not coalesce(jsonb_path_exists("data", $1::jsonpath), false))',
+      values: ['$."name" ? (@ like_regex "^Bob$" flag "i")'],
+    });
   });
 
   it('icontains regex-escapes the literal', () => {
@@ -130,7 +137,10 @@ describe('jsonpathDialect', () => {
     expect(run('name', 'string', 'istartswith', 'a.b').values[0]).toBe('$."name" ? (@ like_regex "^a\\\\.b" flag "i")');
     expect(run('name', 'string', 'iendswith', 'a.b').values[0]).toBe('$."name" ? (@ like_regex "a\\\\.b$" flag "i")');
     expect(run('name', 'string', 'ieq', 'a.b').values[0]).toBe('$."name" ? (@ like_regex "^a\\\\.b$" flag "i")');
-    expect(run('name', 'string', 'ineq', 'a.b').values[0]).toBe('$."name" ? (!(@ like_regex "^a\\\\.b$" flag "i"))');
+    expect(run('name', 'string', 'ineq', 'a.b')).toEqual({
+      where: '(not coalesce(jsonb_path_exists("data", $1::jsonpath), false))',
+      values: ['$."name" ? (@ like_regex "^a\\\\.b$" flag "i")'],
+    });
   });
 });
 
@@ -337,7 +347,7 @@ describe('jsonpathDialect.renderElemMatch — nor/not groups', () => {
     return { where, values: p.values };
   }
 
-  it('negates a top-level nor group with !(… || …)', () => {
+  it('negates a top-level nor group with (… || …) is unknown || !(… || …)', () => {
     expect(
       runElem2('items', {
         logic: 'nor',
@@ -346,10 +356,10 @@ describe('jsonpathDialect.renderElemMatch — nor/not groups', () => {
           { field: 'b', dataType: 'numeric', operator: 'eq', value: 2 },
         ],
       }).values[0],
-    ).toBe('$."items"[*] ? (!(@."a" == $v0 || @."b" == $v1))');
+    ).toBe('$."items"[*] ? ((@."a" == $v0 || @."b" == $v1) is unknown || !(@."a" == $v0 || @."b" == $v1))');
   });
 
-  it('negates a nested not group with !(…) and wraps it in the conjunction', () => {
+  it('negates a nested not group with (…) is unknown || !(…) and wraps it in the conjunction', () => {
     expect(
       runElem2('items', {
         logic: 'and',
@@ -361,7 +371,7 @@ describe('jsonpathDialect.renderElemMatch — nor/not groups', () => {
           },
         ],
       }).values[0],
-    ).toBe('$."items"[*] ? (@."sku" == $v0 && (!(@."qty" > $v1)))');
+    ).toBe('$."items"[*] ? (@."sku" == $v0 && ((@."qty" > $v1) is unknown || !(@."qty" > $v1)))');
   });
 });
 

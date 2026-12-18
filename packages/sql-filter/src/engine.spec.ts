@@ -16,9 +16,9 @@ describe('buildFilterGroup', () => {
     expect(g({ logic: 'or', filters: [{ token: 'a' }, { token: 'b' }] }).sql).toBe('a=$1 or b=$2');
   });
 
-  it('negates not/nor', () => {
-    expect(g({ logic: 'not', filters: [{ token: 'a' }, { token: 'b' }] }).sql).toBe('not (a=$1 and b=$2)');
-    expect(g({ logic: 'nor', filters: [{ token: 'a' }, { token: 'b' }] }).sql).toBe('not (a=$1 or b=$2)');
+  it('negates not/nor null-safely', () => {
+    expect(g({ logic: 'not', filters: [{ token: 'a' }, { token: 'b' }] }).sql).toBe('not coalesce((a=$1 and b=$2), false)');
+    expect(g({ logic: 'nor', filters: [{ token: 'a' }, { token: 'b' }] }).sql).toBe('not coalesce((a=$1 or b=$2), false)');
   });
 
   it('applies empty-group identity', () => {

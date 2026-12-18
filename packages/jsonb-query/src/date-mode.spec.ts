@@ -24,7 +24,6 @@ function expectCode(fn: () => unknown, code: string) {
 describe('dateMode: isoText (legacy)', () => {
   it.each([
     ['eq', '='],
-    ['neq', '<>'],
     ['gt', '>'],
     ['gte', '>='],
     ['lt', '<'],
@@ -32,6 +31,14 @@ describe('dateMode: isoText (legacy)', () => {
   ])('%s compares text under COLLATE "C"', (op, sql) => {
     expect(buildJsonbQuery('data', date(op, '2024-01-02'), iso)).toEqual({
       where: `(("data" #>> $1) COLLATE "C" ${sql} $2)`,
+      values: [['d'], '2024-01-02'],
+      from: [],
+    });
+  });
+
+  it('neq is the null-safe negation of eq under COLLATE "C"', () => {
+    expect(buildJsonbQuery('data', date('neq', '2024-01-02'), iso)).toEqual({
+      where: '(not coalesce((("data" #>> $1) COLLATE "C" = $2), false))',
       values: [['d'], '2024-01-02'],
       from: [],
     });
@@ -139,7 +146,7 @@ describe('dateMode: isoText ORDER BY', () => {
         iso,
       ),
     ).toEqual({
-      orderBy: '("data" #>> $1) COLLATE "C" desc nulls last, ("data" #>> $2)::numeric asc',
+      orderBy: '("data" #>> $1) COLLATE "C" desc nulls last, (case when jsonb_typeof("data" #> $2) = \'number\' then ("data" #>> $2)::numeric end) asc',
       values: [['d'], ['n']],
     });
   });

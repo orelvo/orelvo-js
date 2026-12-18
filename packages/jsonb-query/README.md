@@ -268,12 +268,12 @@ is not a plain (optionally qualified) column reference is rejected.
 
 | dataType                          | operators                                                                  |
 | --------------------------------- | -------------------------------------------------------------------------- |
-| `string`                          | `eq` `neq` `isnull` `isnotnull` `contains` `startswith` `endswith` `terms` `icontains` `istartswith` `iendswith` `ieq` `ineq` |
-| `numeric`                         | `eq` `neq` `isnull` `isnotnull` `gt` `gte` `lt` `lte` `range` `terms`      |
-| `date`                            | `eq` `neq` `isnull` `isnotnull` `gt` `gte` `lt` `lte` `range` `terms`      |
-| `boolean`                         | `eq` `neq` `isnull` `isnotnull`                                            |
-| `object`                          | `eq` `neq` `contains` `isnull` `isnotnull` `haskey` `hasanykey` `hasallkeys`               |
-| `array` + scalar `elementType`    | element ops (`neq` = value not present) + `containsall` + `isempty` `isnotempty` + `isnull` `isnotnull` |
+| `string`                          | `eq` `neq` `isnull` `isnotnull` `exists` `contains` `startswith` `endswith` `terms` `icontains` `istartswith` `iendswith` `ieq` `ineq` |
+| `numeric`                         | `eq` `neq` `isnull` `isnotnull` `exists` `gt` `gte` `lt` `lte` `range` `terms`      |
+| `date`                            | `eq` `neq` `isnull` `isnotnull` `exists` `gt` `gte` `lt` `lte` `range` `terms`      |
+| `boolean`                         | `eq` `neq` `isnull` `isnotnull` `exists`                                            |
+| `object`                          | `eq` `neq` `contains` `isnull` `isnotnull` `exists` `haskey` `hasanykey` `hasallkeys`               |
+| `array` + scalar `elementType`    | element ops (`neq` = value not present) + `containsall` + `isempty` `isnotempty` + `isnull` `isnotnull` `exists` |
 | `array` + `elementType: 'object'` | `elemmatch`                                                                |
 
 `range` takes a 2-element `[lo, hi]` value; `terms` takes a non-empty array.
@@ -402,21 +402,39 @@ Group `logic` is aligned with `@orelvo/data-filter`'s `LogicalOperator`:
     { field: 'tags', dataType: 'array', elementType: 'string', operator: 'eq', value: 'a' },
   ],
 }
-// legacy:   not ((exists (select 1 from jsonb_array_elements_text(...) where (e1.v = $2))))
-// jsonpath: not (jsonb_path_exists("data", $1::jsonpath, $2::jsonb))
+// legacy:   (not coalesce((exists (select 1 from jsonb_array_elements_text(...) where (e1.v = $2))), false))
+// jsonpath: (not coalesce(jsonb_path_exists("data", $1::jsonpath, $2::jsonb), false))
 // A missing field counts as "does not contain" in both dialects. A non-array
 // stored value diverges (legacy: treated as empty array; jsonpath lax mode
 // wraps the scalar into a one-element array) — see the Semantics notes.
 ```
 
-> **SQL three-valued logic caveat:** negating a **scalar** condition on a
-> *missing* field yields SQL `NULL`, so the row does **not** match — unlike
-> `@orelvo/data-filter`, which evaluates the same `not` in memory and matches.
-> When "missing field" should match, add an explicit `isnull` condition:
-> `{ logic: 'or', filters: [{ logic: 'not', ... }, { field, dataType, operator: 'isnull' }] }`.
-> Array conditions on a *missing* field are not affected (the empty-array guard
-> keeps both dialects consistent); a *non-array stored value* still diverges
-> between dialects (jsonpath lax mode wraps the scalar — see the Semantics notes).
+### Missing values and stored types
+
+One rule covers `neq`, `ineq`, `not` and `nor`: **they match every row the
+positive condition does not match**, including rows where the field is missing
+or `null`. `not(eq)` always equals `neq`. The SQL is null-safe
+(`not coalesce(…, false)`), so a missing field can no longer turn the whole
+condition into SQL `NULL` and drop the row. `@orelvo/data-filter` gives the
+same answers.
+
+| Stored value | `eq 5` | `neq 5` | `gt 3` | `isnull` | `exists` |
+|---|---|---|---|---|---|
+| `5` | ✓ | | ✓ | | ✓ |
+| `7` | | ✓ | ✓ | | ✓ |
+| `"5"` (text) | | ✓ | | | ✓ |
+| `null` | | ✓ | | ✓ | ✓ |
+| key missing | | ✓ | | ✓ | |
+
+- `numeric` and `boolean` conditions compare only values stored as a JSON
+  number / boolean. Text such as `"30"` or `"true"` never matches a positive
+  condition and never fails the query — the legacy dialect checks
+  `jsonb_typeof` before casting. Store numbers as numbers.
+- `exists` tells a missing key from a stored `null`; `isnull` is true for both.
+- The shared cases in `contract/missing-values.json` (shipped with the package)
+  pin this for both dialects and for `@orelvo/data-filter`.
+- A *non-array stored value* under an array condition still diverges between
+  dialects (jsonpath lax mode wraps the scalar — see the Semantics notes).
 
 ### Semantics notes
 

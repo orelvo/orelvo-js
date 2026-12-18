@@ -17,9 +17,9 @@ describe('renderObjectCondition', () => {
     });
   });
 
-  it('neq uses <>', () => {
+  it('neq is the null-safe negation of =', () => {
     expect(run({ field: 'profile', operator: 'neq', value: { vip: true } })).toEqual({
-      where: '(("data" #> $1) <> $2::jsonb)',
+      where: '(not coalesce((("data" #> $1) = $2::jsonb), false))',
       values: [['profile'], '{"vip":true}'],
     });
   });

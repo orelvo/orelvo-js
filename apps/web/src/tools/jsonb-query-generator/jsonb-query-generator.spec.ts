@@ -9,7 +9,7 @@ describe("runJsonbQuery", () => {
     const r = runJsonbQuery("data", FILTER, "legacy");
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(r.where).toBe('(("data" #>> $1)::numeric > $2)');
+      expect(r.where).toBe(`(case when jsonb_typeof("data" #> $1) = 'number' then (("data" #>> $1)::numeric > $2) else false end)`);
       expect(r.values).toBe('[\n  [\n    "age"\n  ],\n  18\n]');
     }
   });

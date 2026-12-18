@@ -3,9 +3,9 @@ import { buildJsonbOrderBy, buildNamedJsonbOrderBy } from './order-by';
 import { JsonbQueryError } from './errors';
 
 describe('buildJsonbOrderBy', () => {
-  it('single column defaults to asc, casts by dataType', () => {
+  it('single column defaults to asc, casts by dataType behind a stored-type guard', () => {
     expect(buildJsonbOrderBy('data', [{ field: 'age', dataType: 'numeric' }])).toEqual({
-      orderBy: '("data" #>> $1)::numeric asc',
+      orderBy: `(case when jsonb_typeof("data" #> $1) = 'number' then ("data" #>> $1)::numeric end) asc`,
       values: [['age']],
     });
     expect(buildJsonbOrderBy('data', [{ field: 'name', dataType: 'string' }]).orderBy).toBe(
@@ -16,7 +16,7 @@ describe('buildJsonbOrderBy', () => {
   it('honours direction and nulls ordering', () => {
     expect(
       buildJsonbOrderBy('data', [{ field: 'age', dataType: 'numeric', direction: 'desc', nulls: 'last' }]).orderBy,
-    ).toBe('("data" #>> $1)::numeric desc nulls last');
+    ).toBe(`(case when jsonb_typeof("data" #> $1) = 'number' then ("data" #>> $1)::numeric end) desc nulls last`);
     expect(
       buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date', direction: 'asc', nulls: 'first' }]).orderBy,
     ).toBe('("data" #>> $1)::timestamptz asc nulls first');
@@ -29,12 +29,12 @@ describe('buildJsonbOrderBy', () => {
         { field: 'name', dataType: 'string' },
       ]),
     ).toEqual({
-      orderBy: '("data" #>> $1)::numeric desc, ("data" #>> $2) asc',
+      orderBy: `(case when jsonb_typeof("data" #> $1) = 'number' then ("data" #>> $1)::numeric end) desc, ("data" #>> $2) asc`,
       values: [['age'], ['name']],
     });
     expect(
       buildJsonbOrderBy('data', [{ field: 'age', dataType: 'numeric' }], { paramOffset: 2 }).orderBy,
-    ).toBe('("data" #>> $3)::numeric asc');
+    ).toBe(`(case when jsonb_typeof("data" #> $3) = 'number' then ("data" #>> $3)::numeric end) asc`);
   });
 
   it('supports dot paths (multi-element text[] param)', () => {
@@ -72,7 +72,7 @@ describe('buildNamedJsonbOrderBy', () => {
     expect(
       buildNamedJsonbOrderBy('data', [{ field: 'age', dataType: 'numeric', direction: 'desc' }]),
     ).toEqual({
-      orderBy: '("data" #>> :p1)::numeric desc',
+      orderBy: `(case when jsonb_typeof("data" #> :p1) = 'number' then ("data" #>> :p1)::numeric end) desc`,
       params: { p1: ['age'] },
     });
   });
@@ -81,12 +81,12 @@ describe('buildNamedJsonbOrderBy', () => {
     expect(
       buildNamedJsonbOrderBy('data', [{ field: 'age', dataType: 'numeric' }], { prefix: 'o' }),
     ).toEqual({
-      orderBy: '("data" #>> :o1)::numeric asc',
+      orderBy: `(case when jsonb_typeof("data" #> :o1) = 'number' then ("data" #>> :o1)::numeric end) asc`,
       params: { o1: ['age'] },
     });
     expect(
       buildNamedJsonbOrderBy('data', [{ field: 'age', dataType: 'numeric' }], { paramOffset: 4 }).orderBy,
-    ).toBe('("data" #>> :p5)::numeric asc');
+    ).toBe(`(case when jsonb_typeof("data" #> :p5) = 'number' then ("data" #>> :p5)::numeric end) asc`);
   });
 
   it('returns an empty fragment + empty params for no sorts', () => {

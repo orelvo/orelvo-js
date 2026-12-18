@@ -35,7 +35,7 @@ export class DateMatch {
     }
 
     assertOperator('date', this.operator, DATE_OPERATORS);
-    this.isMatch = this[this.operator]();
+    this.isMatch = this[this.operator as Exclude<typeof this.operator, 'exists'>]();
   }
 
   private toTimestamp(val: string | number | boolean | Date): number {

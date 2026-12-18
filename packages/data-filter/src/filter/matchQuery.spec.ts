@@ -82,21 +82,25 @@ describe('type coercion (#318)', () => {
     expect(m({}, { ...f, operator: 'eq' })).toBe(false);
   });
 
-  describe('numeric casts like ::numeric and throws on what PG would refuse', () => {
-    it.each(['', '   ', 'abc', '1a', '0x10', 'true'])('field %o throws', (amount) => {
-      expect(() => m({ amount }, { field: 'amount', dataType: 'numeric', operator: 'lt', value: 100 })).toThrow(
-        /\[data-filter\] cannot cast .* to numeric/,
-      );
+  describe('numeric compares only stored numbers; text never matches and never throws', () => {
+    const cond = (operator: string) => ({ field: 'amount', dataType: 'numeric', operator, value: 100 });
+    it.each(['', '   ', 'abc', '1a', '0x10', 'true', ' 42 ', '1e2', '-.5', '99.5', 'NaN', 'Infinity', true, new Date(0)])(
+      'field %o: lt and eq are false, neq is true',
+      (amount) => {
+        expect(m({ amount }, cond('lt'))).toBe(false);
+        expect(m({ amount }, cond('eq'))).toBe(false);
+        expect(m({ amount }, cond('neq'))).toBe(true);
+      },
+    );
+    it.each([[42, true], [99.5, true], [100, false], [-0.5, true]])('stored number %o lt 100 → %s', (amount, expected) => {
+      expect(m({ amount }, cond('lt'))).toBe(expected);
     });
-    it('a filter value that cannot be cast throws too', () => {
+    it('a filter value that cannot be read as a number still throws', () => {
       expect(() => m({ amount: 1 }, { field: 'amount', dataType: 'numeric', operator: 'eq', value: '' })).toThrow(
         /to numeric/,
       );
     });
-    it.each([[' 42 ', true], ['1e2', false], ['-.5', true], ['99.5', true]])('field %o lt 100 → %s', (amount, expected) => {
-      expect(m({ amount }, { field: 'amount', dataType: 'numeric', operator: 'lt', value: 100 })).toBe(expected);
-    });
-    it('isnull/isnotnull never cast, so they do not throw', () => {
+    it('isnull/isnotnull do not look at the type', () => {
       expect(m({ amount: 'abc' }, { field: 'amount', dataType: 'numeric', operator: 'isnotnull' })).toBe(true);
     });
     it('floating point is not rounded: 0.1 + 0.2 eq 0.3 is false (SQL double parity)', () => {
@@ -104,18 +108,19 @@ describe('type coercion (#318)', () => {
     });
   });
 
-  describe('boolean accepts what ::boolean accepts and throws on the rest', () => {
-    it.each([
-      ['true', true], ['T', true], [' Yes ', true], ['y', true], ['ON', true], ['1', true], [1, true], [true, true],
-      ['false', false], ['f', false], ['NO', false], ['n', false], ['off', false], ['0', false], [0, false], [false, false],
-    ])('field %o → %s', (ok, expected) => {
-      expect(m({ ok }, { field: 'ok', dataType: 'boolean', operator: 'eq', value: true })).toBe(expected);
+  describe('boolean compares only stored booleans; anything else never matches and never throws', () => {
+    const cond = (operator: string) => ({ field: 'ok', dataType: 'boolean', operator, value: true });
+    it.each([[true, true], [false, false]])('stored %o eq true → %s', (ok, expected) => {
+      expect(m({ ok }, cond('eq'))).toBe(expected);
+      expect(m({ ok }, cond('neq'))).toBe(!expected);
     });
-    it.each(['否', '', 'maybe', 2])('field %o throws', (ok) => {
-      expect(() => m({ ok }, { field: 'ok', dataType: 'boolean', operator: 'eq', value: true })).toThrow(
-        /\[data-filter\] cannot cast .* to boolean/,
-      );
-    });
+    it.each(['true', 'T', ' Yes ', 'y', 'ON', '1', 1, 'false', '0', 0, 2, '否', '', 'maybe'])(
+      'field %o: eq is false, neq is true',
+      (ok) => {
+        expect(m({ ok }, cond('eq'))).toBe(false);
+        expect(m({ ok }, cond('neq'))).toBe(true);
+      },
+    );
   });
 
   it('typeTransfer leaves null/undefined alone for string', () => {
@@ -131,13 +136,5 @@ describe('eq/neq on a field holding an array (intentional, see README)', () => {
     const row = { tags: ['a', 'b'] };
     expect(matchQuery(row, { logic: 'and', filters: [{ ...f, operator: 'eq' }] })).toBe(false);
     expect(matchQuery(row, { logic: 'and', filters: [{ ...f, operator: 'neq' }] })).toBe(false);
-  });
-});
-
-describe('numeric rejects non-decimal input (documented limits)', () => {
-  const lt = (amount: unknown) => () =>
-    matchQuery({ amount } as never, { logic: 'and', filters: [{ field: 'amount', dataType: 'numeric', operator: 'lt', value: 100 }] });
-  it.each(['NaN', 'Infinity', new Date(0)])('%o throws', (amount) => {
-    expect(lt(amount)).toThrow(/to numeric/);
   });
 });

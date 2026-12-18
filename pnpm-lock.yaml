@@ -956,6 +956,9 @@ importers:
       '@orelvo/data-filter':
         specifier: workspace:*
         version: link:../data-filter
+      '@orelvo/data-transform':
+        specifier: workspace:*
+        version: link:../data-transform
       '@orelvo/object-utils':
         specifier: workspace:*
         version: link:../object-utils

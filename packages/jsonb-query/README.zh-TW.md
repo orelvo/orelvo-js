@@ -241,12 +241,12 @@ qb.addOrderBy(orderBy).setParameters(params);
 
 | dataType                          | operators                                                                  |
 | --------------------------------- | -------------------------------------------------------------------------- |
-| `string`                          | `eq` `neq` `isnull` `isnotnull` `contains` `startswith` `endswith` `terms` `icontains` `istartswith` `iendswith` `ieq` `ineq` |
-| `numeric`                         | `eq` `neq` `isnull` `isnotnull` `gt` `gte` `lt` `lte` `range` `terms`      |
-| `date`                            | `eq` `neq` `isnull` `isnotnull` `gt` `gte` `lt` `lte` `range` `terms`      |
-| `boolean`                         | `eq` `neq` `isnull` `isnotnull`                                            |
-| `object`                          | `eq` `neq` `contains` `isnull` `isnotnull` `haskey` `hasanykey` `hasallkeys` |
-| `array` + 純量 `elementType`      | 元素運算子（見下方，`neq` = 值不存在）+ `containsall` + `isempty` `isnotempty` + `isnull` `isnotnull` |
+| `string`                          | `eq` `neq` `isnull` `isnotnull` `exists` `contains` `startswith` `endswith` `terms` `icontains` `istartswith` `iendswith` `ieq` `ineq` |
+| `numeric`                         | `eq` `neq` `isnull` `isnotnull` `exists` `gt` `gte` `lt` `lte` `range` `terms`      |
+| `date`                            | `eq` `neq` `isnull` `isnotnull` `exists` `gt` `gte` `lt` `lte` `range` `terms`      |
+| `boolean`                         | `eq` `neq` `isnull` `isnotnull` `exists`                                            |
+| `object`                          | `eq` `neq` `contains` `isnull` `isnotnull` `exists` `haskey` `hasanykey` `hasallkeys` |
+| `array` + 純量 `elementType`      | 元素運算子（見下方，`neq` = 值不存在）+ `containsall` + `isempty` `isnotempty` + `isnull` `isnotnull` `exists` |
 | `array` + `elementType: 'object'` | `elemmatch`                                                                |
 
 `range` 接受 2 個元素的 `[lo, hi]` 陣列；`terms` 接受非空陣列。
@@ -360,16 +360,32 @@ boolean → `eq`。
     { field: 'tags', dataType: 'array', elementType: 'string', operator: 'eq', value: 'a' },
   ],
 }
-// legacy:   not ((exists (select 1 from jsonb_array_elements_text(...) where (e1.v = $2))))
-// jsonpath: not (jsonb_path_exists("data", $1::jsonpath, $2::jsonb))
+// legacy:   (not coalesce((exists (select 1 from jsonb_array_elements_text(...) where (e1.v = $2))), false))
+// jsonpath: (not coalesce(jsonb_path_exists("data", $1::jsonpath, $2::jsonb), false))
 // 欄位缺失或非陣列值在兩種方言都視為「不包含」（符合條件）。
 ```
 
-> **SQL 三值邏輯注意事項：**對**純量**條件取反時，若欄位**缺失**會得到 SQL
-> `NULL`，該 row **不會**符合——這與 `@orelvo/data-filter` 在記憶體中對同一個
-> `not` 的求值結果（符合）不同。若「欄位缺失」也應符合，請明確加上 `isnull`
-> 條件組合：`{ logic: 'or', filters: [{ logic: 'not', ... }, { field, dataType, operator: 'isnull' }] }`。
-> 陣列條件不受影響（空陣列 guard 讓兩種方言行為一致）。
+### 缺值與儲存型別
+
+`neq`、`ineq`、`not`、`nor` 共用一條規則：**正向條件不符合的 row，它們全部符合**，
+包含欄位不存在或為 `null` 的 row。`not(eq)` 一定等於 `neq`。產生的 SQL 不受 NULL 影響
+（`not coalesce(…, false)`），欄位不存在不會再讓整個條件變成 SQL `NULL` 而漏掉那筆 row。
+`@orelvo/data-filter` 的結果相同。
+
+| 儲存的值 | `eq 5` | `neq 5` | `gt 3` | `isnull` | `exists` |
+|---|---|---|---|---|---|
+| `5` | ✓ | | ✓ | | ✓ |
+| `7` | | ✓ | ✓ | | ✓ |
+| `"5"`（文字） | | ✓ | | | ✓ |
+| `null` | | ✓ | | ✓ | ✓ |
+| 鍵不存在 | | ✓ | | ✓ | |
+
+- `numeric` 與 `boolean` 條件只比對存成 JSON 數字／布林的值。`"30"`、`"true"` 這類文字
+  不會符合正向條件，也不會讓查詢失敗——legacy 方言轉型前會先檢查 `jsonb_typeof`。
+  數字請存成數字。
+- `exists` 用來分辨「鍵不存在」與「存了 `null`」；`isnull` 兩者都為 true。
+- 套件內附的 `contract/missing-values.json` 是共用案例，兩種方言與 `@orelvo/data-filter` 都要通過。
+- 陣列條件遇到**非陣列的儲存值**時，兩種方言仍不同（jsonpath lax 模式會把純量包成陣列——見語意注意事項）。
 
 ### 語意注意事項
 

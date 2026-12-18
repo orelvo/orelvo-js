@@ -13,6 +13,7 @@ import {
   type RenderContext,
   assertCondition,
   assertGroup,
+  sqlNot,
   isFilterGroup,
   legacyDialect,
   legacyIsoTextDialect,
@@ -79,7 +80,7 @@ function joinLogic(parts: string[], logic: JsonbFilterGroup['logic']): string {
     return EMPTY_GROUP_IDENTITY[logic];
   }
   const joined = parts.join(logic === 'or' || logic === 'nor' ? ' or ' : ' and ');
-  return logic === 'not' || logic === 'nor' ? `not (${joined})` : joined;
+  return logic === 'not' || logic === 'nor' ? sqlNot(`(${joined})`) : joined;
 }
 
 function wrap(sql: string): string {

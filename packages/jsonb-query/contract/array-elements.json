@@ -1,0 +1,43 @@
+{
+  "description": "Arrays of numbers or booleans that also hold elements of another type. Shared by jsonb-query (both dialects) and data-filter.",
+  "requires": {
+    "jsonb-query.jsonpath": {
+      "postgres": ">=12"
+    }
+  },
+  "docs": [
+    { "id": 1, "data": { "nums": [1, 40], "flags": [true] } },
+    { "id": 2, "data": { "nums": [1, "abc"], "flags": ["true"] } },
+    { "id": 3, "data": { "nums": ["30"], "flags": [false, "x"] } },
+    { "id": 4, "data": { "nums": [], "flags": [] } },
+    { "id": 5, "data": {} }
+  ],
+  "cases": [
+    {
+      "name": "numeric element gt skips text elements and does not fail",
+      "query": { "logic": "and", "filters": [{ "field": "nums", "dataType": "array", "elementType": "numeric", "operator": "gt", "value": 20 }] },
+      "expect": { "ids": [1] }
+    },
+    {
+      "name": "numeric element eq does not match numeric text",
+      "query": { "logic": "and", "filters": [{ "field": "nums", "dataType": "array", "elementType": "numeric", "operator": "eq", "value": 30 }] },
+      "expect": { "ids": [] }
+    },
+    {
+      "name": "numeric element lt finds the number next to a text element",
+      "query": { "logic": "and", "filters": [{ "field": "nums", "dataType": "array", "elementType": "numeric", "operator": "lt", "value": 5 }] },
+      "expect": { "ids": [1, 2] }
+    },
+    {
+      "name": "numeric element neq means the number is absent",
+      "query": { "logic": "and", "filters": [{ "field": "nums", "dataType": "array", "elementType": "numeric", "operator": "neq", "value": 1 }] },
+      "expect": { "ids": [3, 4, 5] },
+      "skip": { "data-filter": "array neq is not implemented in data-filter yet" }
+    },
+    {
+      "name": "boolean element eq does not match boolean text",
+      "query": { "logic": "and", "filters": [{ "field": "flags", "dataType": "array", "elementType": "boolean", "operator": "eq", "value": true }] },
+      "expect": { "ids": [1] }
+    }
+  ]
+}

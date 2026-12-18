@@ -99,6 +99,16 @@ export function renderNullCheck(
   return operator === 'isnull' ? `(${F} is null)` : `(${F} is not null)`;
 }
 
+/** The key is present, whatever its value (a JSON null counts). */
+export function renderExists(column: string, field: string, params: ParamBuilder): string {
+  return `((${column} #> ${params.add(fieldSegments(field))}) is not null)`;
+}
+
+/** `not`, with SQL NULL ("unknown") read as false: a condition on a missing value does not match. */
+export function sqlNot(sql: string): string {
+  return `(not coalesce(${sql}, false))`;
+}
+
 /** Array emptiness via jsonb_array_length, dialect-independent. Missing / non-array → both false. */
 export function renderArrayEmptiness(
   column: string,
@@ -160,10 +170,10 @@ export function assertArrayValue(
 
 /** Operators a scalar condition of each type accepts. */
 export const OPERATORS_BY_TYPE: Record<JsonbScalarType, ReadonlySet<JsonbScalarOperator>> = {
-  string: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'contains', 'startswith', 'endswith', 'terms', 'icontains', 'istartswith', 'iendswith', 'ieq', 'ineq']),
-  numeric: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'gt', 'gte', 'lt', 'lte', 'range', 'terms']),
-  date: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'gt', 'gte', 'lt', 'lte', 'range', 'terms']),
-  boolean: new Set(['eq', 'neq', 'isnull', 'isnotnull']),
+  string: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'exists', 'contains', 'startswith', 'endswith', 'terms', 'icontains', 'istartswith', 'iendswith', 'ieq', 'ineq']),
+  numeric: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'exists', 'gt', 'gte', 'lt', 'lte', 'range', 'terms']),
+  date: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'exists', 'gt', 'gte', 'lt', 'lte', 'range', 'terms']),
+  boolean: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'exists']),
 };
 
 export function assertOperatorForType(
@@ -206,15 +216,15 @@ export function assertKeyArray(operator: string, value: unknown): string[] {
 
 /** Operators an object condition accepts. */
 export const OBJECT_OPERATORS: ReadonlySet<JsonbObjectOperator> = new Set([
-  'eq', 'neq', 'contains', 'isnull', 'isnotnull', 'haskey', 'hasanykey', 'hasallkeys',
+  'eq', 'neq', 'contains', 'isnull', 'isnotnull', 'exists', 'haskey', 'hasanykey', 'hasallkeys',
 ]);
 
 /** Operators an array-of-scalars condition accepts, by element type. */
 export const ARRAY_OPERATORS_BY_ELEMENT: Record<JsonbScalarType, ReadonlySet<string>> = {
-  string: new Set(['eq', 'neq', 'contains', 'startswith', 'endswith', 'terms', 'containsall', 'isnull', 'isnotnull', 'isempty', 'isnotempty']),
-  numeric: new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'range', 'terms', 'containsall', 'isnull', 'isnotnull', 'isempty', 'isnotempty']),
-  date: new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'range', 'terms', 'isnull', 'isnotnull', 'isempty', 'isnotempty']),
-  boolean: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'isempty', 'isnotempty']),
+  string: new Set(['eq', 'neq', 'contains', 'startswith', 'endswith', 'terms', 'containsall', 'isnull', 'isnotnull', 'exists', 'isempty', 'isnotempty']),
+  numeric: new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'range', 'terms', 'containsall', 'isnull', 'isnotnull', 'exists', 'isempty', 'isnotempty']),
+  date: new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'range', 'terms', 'isnull', 'isnotnull', 'exists', 'isempty', 'isnotempty']),
+  boolean: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'exists', 'isempty', 'isnotempty']),
 };
 
 export function assertCondition(node: JsonbCondition): void {

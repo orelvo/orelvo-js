@@ -18,8 +18,9 @@ function eqElement(el: unknown, value: unknown, elementType: MatchQueryDataType)
     const a = toTimestamp(el);
     return !Number.isNaN(a) && a === toTimestamp(value);
   }
-  const transferType = elementType === 'numeric' ? 'number' : elementType; // 'string' | 'boolean'
-  return typeTransfer(el, transferType) === typeTransfer(value, transferType);
+  if (elementType === 'numeric') return typeof el === 'number' && el === typeTransfer(value, 'number');
+  if (elementType === 'boolean') return typeof el === 'boolean' && el === typeTransfer(value, 'boolean');
+  return typeTransfer(el, 'string') === typeTransfer(value, 'string');
 }
 
 /** Reuse a scalar matcher over the resolved elements for the ∃ comparison ops. */

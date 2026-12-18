@@ -5,7 +5,8 @@ import { DateMatch } from '../match/DateMatch';
 import { ObjectMatch } from '../match/ObjectMatch';
 import { ArrayMatch } from '../match/ArrayMatch';
 import { ElemMatch } from '../match/ElemMatch';
-import { hasWildcardSyntax } from '../path/resolve';
+import { hasWildcardSyntax, resolvePath } from '../path/resolve';
+import { assertOperator } from '../match/operators';
 import type {
   DataType,
   ObjectData,
@@ -14,7 +15,9 @@ import type {
   LogicalOperator,
 } from '../types';
 import { isExpression } from '@orelvo/data-expr';
-import { assertMatchQueryDataType } from './vocabulary';
+import { assertMatchQueryDataType, supportedOperators } from './vocabulary';
+
+const NO_VALUE_OPERATORS: ReadonlySet<string> = new Set(['isnull', 'isnotnull', 'elemmatch']);
 
 export function matchQueryArray(
   data: ObjectData[],
@@ -39,6 +42,7 @@ export function matchQuery(
   filterQuery: FilterMatchQuery,
 ): boolean {
   const { logic, filters } = filterQuery;
+  if (!Array.isArray(filters)) throw new Error(`[data-filter] a filter group needs a 'filters' array`);
   const matchs = filters.reduce(
     (pre, cur) => {
       if (isFilterMatchQuery(cur)) {
@@ -65,6 +69,7 @@ export function matchQuery(
 
 export function logicMatchQuery(logic: LogicalOperator, data: boolean[]) {
   let result = false;
+  if (!Array.isArray(data)) throw new Error(`[data-filter] a filter group needs a 'filters' array`);
   switch (logic) {
     case 'and':
       result = data.every((v) => v);
@@ -78,6 +83,8 @@ export function logicMatchQuery(logic: LogicalOperator, data: boolean[]) {
     case 'or':
       result = data.includes(true);
       break;
+    default:
+      throw new Error(`[data-filter] unsupported logic '${String(logic)}'`);
   }
   return result;
 }
@@ -105,6 +112,22 @@ export function createMatchQuery(
   // through: a dataType present in the switch but missing from it stops
   // evaluating, and every test for that dataType goes red.
   assertMatchQueryDataType(metadata.dataType);
+  const { operator } = metadata;
+  if (operator === 'exists') {
+    assertOperator(metadata.dataType, operator, supportedOperators(metadata.dataType, (metadata as { elementType?: string }).elementType) ?? []);
+    // The key is present, whatever its value (null counts).
+    return { isMatch: resolvePath(data, metadata.field) !== undefined };
+  }
+  if (!NO_VALUE_OPERATORS.has(operator) && metadata.dataType !== 'object') {
+    const value: unknown = (metadata as { value?: unknown }).value;
+    const values = Array.isArray(value) ? (value as unknown[]) : [value];
+    // An empty list used to match every row, and null used to compare as 0 or false.
+    if (values.length === 0 || values.some((v) => v === null || v === undefined)) {
+      throw new Error(
+        `[data-filter] operator '${operator}' on '${metadata.field}' needs a value; use 'isnull' or 'exists' to test for one`,
+      );
+    }
+  }
   switch (metadata.dataType) {
     case 'string':
       return new TextMatch(metadata.field, metadata.operator, metadata.value, data);

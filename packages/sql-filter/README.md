@@ -92,7 +92,10 @@ Operators are validated against each column's declared `type`:
 matches (`LIKE`, with `%`/`_`/`\` escaped so the term matches verbatim, not as
 wildcards). For case-insensitive matching use the `iX` family: `icontains`/
 `istartswith`/`iendswith` (`ILIKE`, same escaping) and `ieq`/`ineq`
-(`lower(column) = / <> lower($n)`). `terms` takes a non-empty array and renders
+(`lower(column) = lower($n)` / `lower(column) is distinct from lower($n)`).
+`neq` renders `is distinct from`, and `not`/`nor` groups render
+`not coalesce((…), false)`, so a `NULL` column counts as "not equal" instead
+of dropping the row. `terms` takes a non-empty array and renders
 `= ANY($n)` — the whole array is bound as **one** parameter, not one per
 element. `range` takes a `[lo, hi]` pair and renders `BETWEEN $n AND $n+1`.
 
