@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildJsonbOrderBy, buildNamedJsonbOrderBy } from './order-by';
 import { JsonbQueryError } from './errors';
+import { DATE_SHAPE } from './dialect';
 
 describe('buildJsonbOrderBy', () => {
   it('single column defaults to asc, casts by dataType behind a stored-type guard', () => {
@@ -19,7 +20,9 @@ describe('buildJsonbOrderBy', () => {
     ).toBe(`(case when jsonb_typeof("data" #> $1) = 'number' then ("data" #>> $1)::numeric end) desc nulls last`);
     expect(
       buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date', direction: 'asc', nulls: 'first' }]).orderBy,
-    ).toBe('("data" #>> $1)::timestamptz asc nulls first');
+    ).toBe(
+      `(case when jsonb_typeof("data" #> $1) = 'string' and ("data" #>> $1) ~ '${DATE_SHAPE}' then ("data" #>> $1)::timestamptz end) asc nulls first`,
+    );
   });
 
   it('joins multiple columns with contiguous params and honours paramOffset', () => {

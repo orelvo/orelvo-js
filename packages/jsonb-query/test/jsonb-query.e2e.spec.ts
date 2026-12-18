@@ -645,6 +645,64 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
         );
         expect(res.rows.map((r: { id: number }) => Number(r.id))).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
       });
+
+      describe('legacy date on values that are not dates', () => {
+        const DIRTY: Array<[number, unknown]> = [
+          [1, { d: '2026-01-15T08:00:00.000Z' }],
+          [2, { d: '2026-01-15' }],
+          [3, { d: '2026-01-15T17:00:00+08:00' }],
+          [4, { d: 'not a date' }],
+          [5, { d: 20260115 }],
+          [6, { d: true }],
+          [7, { d: '' }],
+          [8, { d: { y: 2026 } }],
+          [9, { d: ['2026-01-15'] }],
+          [10, { d: null }],
+          [11, {}],
+          [12, { ds: ['not a date', 5, '', '2026-01-15T08:00:00.000Z'] }],
+        ];
+        beforeAll(async () => {
+          await client.query('create temp table if not exists dirty_date_t (id int primary key, data jsonb)');
+          await client.query('truncate dirty_date_t');
+          for (const [id, data] of DIRTY) {
+            await client.query('insert into dirty_date_t values ($1, $2::jsonb)', [id, JSON.stringify(data)]);
+          }
+        });
+        const one = (f: JsonbFilterGroup['filters'][number]): JsonbFilterGroup => ({ logic: 'and', filters: [f] });
+        const run = async (filter: JsonbFilterGroup): Promise<number[]> => {
+          const { where, values } = buildJsonbQuery('data', filter);
+          const res = await client.query(`select id from dirty_date_t where ${where} order by id`, values);
+          return res.rows.map((r: { id: number }) => r.id);
+        };
+
+        it('compares the stored "…Z" form and skips the rest without failing', async () => {
+          expect(await run(one({ field: 'd', dataType: 'date', operator: 'eq', value: '2026-01-15T08:00:00Z' }))).toEqual([1]);
+          expect(await run(one({ field: 'd', dataType: 'date', operator: 'gte', value: new Date('2026-01-15T08:00:00Z') }))).toEqual([1, 3]);
+          expect(await run(one({ field: 'd', dataType: 'date', operator: 'lt', value: '2027-01-01' }))).toEqual([1, 2, 3]);
+          expect(await run(one({ field: 'd', dataType: 'date', operator: 'neq', value: '2026-01-15' }))).toEqual([1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+          expect(
+            await run(one({ field: 'ds', dataType: 'array', elementType: 'date', operator: 'eq', value: '2026-01-15T08:00:00Z' })),
+          ).toEqual([12]);
+        });
+
+        it('sorts a value that is not a date as NULL', async () => {
+          const ob = buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date', direction: 'asc', nulls: 'last' }]);
+          const res = await client.query(`select id from dirty_date_t order by ${ob.orderBy}, id`, ob.values);
+          expect(res.rows.map((r: { id: number }) => r.id)).toEqual([2, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+          const desc = buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date', direction: 'desc', nulls: 'first' }]);
+          const res2 = await client.query(`select id from dirty_date_t order by ${desc.orderBy}, id`, desc.values);
+          expect(res2.rows.map((r: { id: number }) => r.id)).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12, 3, 1, 2]);
+        });
+
+        it('still raises on a date that has the shape but does not exist (documented limit)', async () => {
+          await client.query(`insert into dirty_date_t values (99, '{"d":"2026-02-30T00:00:00Z"}')`);
+          try {
+            await expect(run(one({ field: 'd', dataType: 'date', operator: 'gt', value: '2026-01-01' }))).rejects.toThrow();
+          } finally {
+            await client.query('delete from dirty_date_t where id = 99');
+          }
+        });
+      });
     },
   );
 });

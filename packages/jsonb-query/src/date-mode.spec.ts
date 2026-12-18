@@ -3,6 +3,7 @@ import { buildJsonbQuery } from './build';
 import { buildNamedJsonbQuery } from './named-params';
 import { buildJsonbOrderBy, buildNamedJsonbOrderBy } from './order-by';
 import { JsonbQueryError } from './errors';
+import { DATE_SHAPE } from './dialect';
 import type { JsonbCondition, JsonbFilterGroup } from './types';
 
 const iso = { dateMode: 'isoText' } as const;
@@ -130,7 +131,9 @@ describe('dateMode: isoText (legacy)', () => {
   it("dateMode 'cast' equals the default output", () => {
     const f = date('range', [new Date('2024-01-01'), '2024-12-31']);
     expect(buildJsonbQuery('data', f, { dateMode: 'cast' })).toEqual(buildJsonbQuery('data', f));
-    expect(buildJsonbQuery('data', f).where).toBe('(("data" #>> $1)::timestamptz between $2 and $3)');
+    expect(buildJsonbQuery('data', f).where).toBe(
+      `(case when jsonb_typeof("data" #> $1) = 'string' and ("data" #>> $1) ~ '${DATE_SHAPE}' then (("data" #>> $1)::timestamptz between $2 and $3) else false end)`,
+    );
   });
 });
 

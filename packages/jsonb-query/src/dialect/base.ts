@@ -20,6 +20,24 @@ export const SCALAR_CASTS: Record<JsonbScalarType, string> = {
   boolean: '::boolean',
 };
 
+/**
+ * The text a date cast may see, as a POSIX regex: `YYYY-MM-DD`, or
+ * `YYYY-MM-DDTHH:MM:SS`, an optional fraction, then `Z` or `±HH:MM` — the two
+ * shapes `toDateText` / `toDateTimeText` of @orelvo/data-transform write.
+ * Only the shape is checked: a date that does not exist, such as
+ * `2026-02-30T00:00:00Z`, still reaches the cast and PostgreSQL raises. A
+ * calendar is not something to re-implement in SQL; validate dates on write.
+ * Written without `\`, `?` or `$n` so no string setting or placeholder rewrite
+ * can change it.
+ */
+export const DATE_SHAPE =
+  '^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+|)(Z|[+-][0-9]{2}:[0-9]{2})|)$';
+
+/** True where the stored value is a string shaped like a date; use it as a CASE condition before `::timestamptz`. */
+export function dateGuard(jsonb: string, text: string): string {
+  return `jsonb_typeof(${jsonb}) = 'string' and ${text} ~ '${DATE_SHAPE}'`;
+}
+
 export interface RenderContext {
   params: ParamBuilder;
   /** Allocate a unique table alias (e1, e2, …) for EXISTS subqueries. */

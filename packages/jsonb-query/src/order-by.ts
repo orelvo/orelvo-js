@@ -1,7 +1,7 @@
 import type { JsonbDateMode, JsonbScalarType } from './types';
 import { ParamBuilder } from './param-builder';
 import { quoteJsonbColumn } from './column';
-import { assertField, fieldSegments, SCALAR_CASTS } from './dialect';
+import { assertField, dateGuard, fieldSegments, SCALAR_CASTS } from './dialect';
 import { JsonbQueryError } from './errors';
 import { positionalToNamed } from './named-params';
 
@@ -35,16 +35,24 @@ function renderSort(quoted: string, spec: JsonbSortSpec, params: ParamBuilder, i
   if (!Object.hasOwn(SCALAR_CASTS, spec.dataType)) {
     throw new JsonbQueryError(`Invalid sort dataType: ${JSON.stringify(spec.dataType)}`, 'INVALID_SORT');
   }
-  const cast = isoText && spec.dataType === 'date' ? ' COLLATE "C"' : SCALAR_CASTS[spec.dataType];
   const direction = spec.direction ?? 'asc';
   if (direction !== 'asc' && direction !== 'desc') {
     throw new JsonbQueryError(`Invalid sort direction: ${JSON.stringify(direction)}`, 'INVALID_SORT');
   }
   const fParam = params.add(fieldSegments(assertField(spec.field)));
+  const jsonb = `${quoted} #> ${fParam}`;
+  const raw = `(${quoted} #>> ${fParam})`;
+  const text = `${raw}${SCALAR_CASTS[spec.dataType]}`;
   const jsonType = SORT_JSON_TYPES[spec.dataType];
-  const text = `(${quoted} #>> ${fParam})${cast}`;
-  // A value of another type sorts as NULL instead of failing the cast.
-  const key = jsonType ? `(case when jsonb_typeof(${quoted} #> ${fParam}) = '${jsonType}' then ${text} end)` : text;
+  // A value the cast would refuse sorts as NULL instead of failing the query.
+  // For a date that is anything but a date-shaped string (see DATE_SHAPE; a
+  // date that does not exist, such as 2026-02-30, still raises).
+  let key = text;
+  if (spec.dataType === 'date') {
+    key = isoText ? `${raw} COLLATE "C"` : `(case when ${dateGuard(jsonb, raw)} then ${text} end)`;
+  } else if (jsonType) {
+    key = `(case when jsonb_typeof(${jsonb}) = '${jsonType}' then ${text} end)`;
+  }
   let sql = `${key} ${direction}`;
   if (spec.nulls !== undefined) {
     if (spec.nulls !== 'first' && spec.nulls !== 'last') {

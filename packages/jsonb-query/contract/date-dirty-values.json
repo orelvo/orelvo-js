@@ -1,0 +1,748 @@
+{
+  "description": "Date conditions on values that are not dates. The rule: a date condition compares only a stored string shaped as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS[.fff](Z|±HH:MM); any other stored value does not match and does not fail the query. Shared by jsonb-query (both dialects) and data-filter.",
+  "requires": {
+    "jsonb-query.jsonpath": {
+      "postgres": ">=13"
+    }
+  },
+  "docs": [
+    {
+      "id": 1,
+      "data": {
+        "d": "2026-01-15"
+      }
+    },
+    {
+      "id": 2,
+      "data": {
+        "d": "2026-01-15T08:00:00+00:00"
+      }
+    },
+    {
+      "id": 3,
+      "data": {
+        "d": "2026-03-01T00:00:00.500+08:00"
+      }
+    },
+    {
+      "id": 4,
+      "data": {
+        "d": "not a date"
+      }
+    },
+    {
+      "id": 5,
+      "data": {
+        "d": 20260115
+      }
+    },
+    {
+      "id": 6,
+      "data": {
+        "d": true
+      }
+    },
+    {
+      "id": 7,
+      "data": {
+        "d": ""
+      }
+    },
+    {
+      "id": 8,
+      "data": {
+        "d": {
+          "y": 2026
+        }
+      }
+    },
+    {
+      "id": 9,
+      "data": {
+        "d": [
+          "2026-01-15"
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "data": {}
+    },
+    {
+      "id": 11,
+      "data": {
+        "d": null
+      }
+    },
+    {
+      "id": 12,
+      "data": {
+        "ds": [
+          "2026-01-15",
+          "not a date",
+          5,
+          true,
+          "",
+          {
+            "y": 2026
+          },
+          [
+            "2026-01-15"
+          ]
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "data": {
+        "ds": [
+          "not a date",
+          7
+        ]
+      }
+    },
+    {
+      "id": 14,
+      "data": {
+        "items": [
+          {
+            "at": "not a date"
+          },
+          {
+            "at": "2026-01-15"
+          }
+        ]
+      }
+    },
+    {
+      "id": 15,
+      "data": {
+        "items": [
+          {
+            "at": 5
+          },
+          {
+            "at": ""
+          }
+        ]
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "date eq a datetime skips every value that is not a date",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "eq",
+            "value": "2026-01-15T08:00:00+00:00"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          2
+        ]
+      }
+    },
+    {
+      "name": "date eq a plain date matches the plain date",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "eq",
+            "value": "2026-01-15"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          1
+        ],
+        "by": {
+          "jsonb-query.jsonpath": {
+            "ids": [
+              1,
+              9
+            ],
+            "reason": "jsonpath lax mode unwraps the stored array [\"2026-01-15\"] of doc 9 and compares its element; the legacy dialect does not read an array as a date"
+          },
+          "data-filter": {
+            "ids": [
+              1,
+              9
+            ],
+            "reason": "data-filter flattens the stored array [\"2026-01-15\"] of doc 9 and compares its element"
+          }
+        }
+      }
+    },
+    {
+      "name": "date gt does not fail on dirty values",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "gt",
+            "value": "2026-01-01T00:00:00+00:00"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          1,
+          2,
+          3
+        ],
+        "by": {
+          "jsonb-query.jsonpath": {
+            "ids": [
+              1,
+              2,
+              3,
+              9
+            ],
+            "reason": "jsonpath lax mode unwraps the stored array [\"2026-01-15\"] of doc 9 and compares its element; the legacy dialect does not read an array as a date"
+          },
+          "data-filter": {
+            "ids": [
+              1,
+              2,
+              3,
+              9
+            ],
+            "reason": "data-filter flattens the stored array [\"2026-01-15\"] of doc 9 and compares its element"
+          }
+        }
+      }
+    },
+    {
+      "name": "date lt does not match a number, a boolean or an empty string",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "lt",
+            "value": "2026-02-01T00:00:00+00:00"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          1,
+          2
+        ],
+        "by": {
+          "jsonb-query.jsonpath": {
+            "ids": [
+              1,
+              2,
+              9
+            ],
+            "reason": "jsonpath lax mode unwraps the stored array [\"2026-01-15\"] of doc 9 and compares its element; the legacy dialect does not read an array as a date"
+          },
+          "data-filter": {
+            "ids": [
+              1,
+              2,
+              5,
+              6,
+              9
+            ],
+            "reason": "data-filter flattens the stored array [\"2026-01-15\"] of doc 9 and compares its element and reads a stored number or boolean as milliseconds since 1970 (docs 5 and 6)"
+          }
+        }
+      }
+    },
+    {
+      "name": "date gte with another offset compares the moment",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "gte",
+            "value": "2026-01-15T16:00:00+08:00"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "name": "date range does not fail on dirty values",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "range",
+            "value": [
+              "2026-01-01",
+              "2026-01-31"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          1,
+          2
+        ],
+        "by": {
+          "jsonb-query.jsonpath": {
+            "ids": [
+              1,
+              2,
+              9
+            ],
+            "reason": "jsonpath lax mode unwraps the stored array [\"2026-01-15\"] of doc 9 and compares its element; the legacy dialect does not read an array as a date"
+          },
+          "data-filter": {
+            "ids": [
+              1,
+              2,
+              9
+            ],
+            "reason": "data-filter flattens the stored array [\"2026-01-15\"] of doc 9 and compares its element"
+          }
+        }
+      }
+    },
+    {
+      "name": "date terms does not fail on dirty values",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "terms",
+            "value": [
+              "2026-01-15",
+              "2026-03-01T00:00:00.500+08:00"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          1,
+          3
+        ],
+        "by": {
+          "jsonb-query.jsonpath": {
+            "ids": [
+              1,
+              3,
+              9
+            ],
+            "reason": "jsonpath lax mode unwraps the stored array [\"2026-01-15\"] of doc 9 and compares its element; the legacy dialect does not read an array as a date"
+          },
+          "data-filter": {
+            "ids": [
+              1,
+              3,
+              9
+            ],
+            "reason": "data-filter flattens the stored array [\"2026-01-15\"] of doc 9 and compares its element"
+          }
+        }
+      }
+    },
+    {
+      "name": "date neq matches every row whose value is not that date, dirty ones included",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "neq",
+            "value": "2026-01-15"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "by": {
+          "jsonb-query.jsonpath": {
+            "ids": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15
+            ],
+            "reason": "jsonpath lax mode unwraps the stored array [\"2026-01-15\"] of doc 9 and compares its element; the legacy dialect does not read an array as a date"
+          },
+          "data-filter": {
+            "ids": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15
+            ],
+            "reason": "data-filter flattens the stored array [\"2026-01-15\"] of doc 9 and compares its element"
+          }
+        }
+      }
+    },
+    {
+      "name": "not(date gt) matches the rows gt does not",
+      "query": {
+        "logic": "not",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "gt",
+            "value": "2026-01-01T00:00:00+00:00"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "by": {
+          "jsonb-query.jsonpath": {
+            "ids": [
+              4,
+              5,
+              6,
+              7,
+              8,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15
+            ],
+            "reason": "jsonpath lax mode unwraps the stored array [\"2026-01-15\"] of doc 9 and compares its element; the legacy dialect does not read an array as a date"
+          },
+          "data-filter": {
+            "ids": [
+              4,
+              5,
+              6,
+              7,
+              8,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15
+            ],
+            "reason": "data-filter flattens the stored array [\"2026-01-15\"] of doc 9 and compares its element"
+          }
+        }
+      }
+    },
+    {
+      "name": "date isnull is about the key, not the type",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "isnull"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      }
+    },
+    {
+      "name": "date isnotnull holds for a dirty value",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "d",
+            "dataType": "date",
+            "operator": "isnotnull"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      }
+    },
+    {
+      "name": "date element eq skips elements that are not dates",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "ds",
+            "dataType": "array",
+            "elementType": "date",
+            "operator": "eq",
+            "value": "2026-01-15"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          12
+        ]
+      }
+    },
+    {
+      "name": "date element gt does not fail on dirty elements",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "ds",
+            "dataType": "array",
+            "elementType": "date",
+            "operator": "gt",
+            "value": "2026-01-01T00:00:00+00:00"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          12
+        ]
+      }
+    },
+    {
+      "name": "date element lt does not match a number or a boolean",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "ds",
+            "dataType": "array",
+            "elementType": "date",
+            "operator": "lt",
+            "value": "2026-02-01T00:00:00+00:00"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          12
+        ],
+        "by": {
+          "data-filter": {
+            "ids": [
+              12,
+              13
+            ],
+            "reason": "data-filter reads a stored number as milliseconds since 1970 (the 7 in doc 13)"
+          }
+        }
+      }
+    },
+    {
+      "name": "date element range finds nothing among dirty elements only",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "ds",
+            "dataType": "array",
+            "elementType": "date",
+            "operator": "range",
+            "value": [
+              "2027-01-01",
+              "2027-12-31"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ids": []
+      }
+    },
+    {
+      "name": "date element neq means the date is absent",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "ds",
+            "dataType": "array",
+            "elementType": "date",
+            "operator": "neq",
+            "value": "2026-01-15"
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          13,
+          14,
+          15
+        ]
+      },
+      "skip": {
+        "data-filter": "array neq is not implemented in data-filter yet"
+      }
+    },
+    {
+      "name": "date inside elemmatch skips dirty values",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "items",
+            "dataType": "array",
+            "elementType": "object",
+            "operator": "elemmatch",
+            "filters": {
+              "logic": "and",
+              "filters": [
+                {
+                  "field": "at",
+                  "dataType": "date",
+                  "operator": "gte",
+                  "value": "2026-01-01"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          14
+        ]
+      }
+    },
+    {
+      "name": "date lt inside elemmatch does not match a number or an empty string",
+      "query": {
+        "logic": "and",
+        "filters": [
+          {
+            "field": "items",
+            "dataType": "array",
+            "elementType": "object",
+            "operator": "elemmatch",
+            "filters": {
+              "logic": "and",
+              "filters": [
+                {
+                  "field": "at",
+                  "dataType": "date",
+                  "operator": "lt",
+                  "value": "2027-01-01"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ids": [
+          14
+        ],
+        "by": {
+          "data-filter": {
+            "ids": [
+              14,
+              15
+            ],
+            "reason": "data-filter reads a stored number as milliseconds since 1970 (the 5 in doc 15)"
+          }
+        }
+      }
+    }
+  ]
+}

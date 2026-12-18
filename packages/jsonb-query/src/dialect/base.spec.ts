@@ -6,6 +6,7 @@ import {
   assertCondition,
   assertObjectValue,
   groupNeedsSqlFallback,
+  DATE_SHAPE,
 } from './base';
 import { ParamBuilder } from '../param-builder';
 import type { JsonbCondition, JsonbFilterGroup } from '../types';
@@ -164,5 +165,40 @@ describe('groupNeedsSqlFallback', () => {
   it('isempty / isnotempty force the SQL fallback', () => {
     expect(groupNeedsSqlFallback(g([{ field: 't', dataType: 'array', elementType: 'string', operator: 'isempty' }]))).toBe(true);
     expect(groupNeedsSqlFallback(g([{ field: 't', dataType: 'array', elementType: 'string', operator: 'isnotempty' }]))).toBe(true);
+  });
+});
+
+describe('DATE_SHAPE', () => {
+  // The same two shapes as toDateText / toDateTimeText in @orelvo/data-transform (src/dateText.ts).
+  const shape = new RegExp(DATE_SHAPE);
+  it.each([
+    '2026-01-15',
+    '2026-01-15T08:00:00Z',
+    '2026-01-15T08:00:00.5Z',
+    '2026-01-15T08:00:00.123456+08:00',
+    '2026-01-15T08:00:00-05:30',
+    '2026-02-30T00:00:00Z', // only the shape is checked
+  ])('accepts %s', (text) => {
+    expect(shape.test(text)).toBe(true);
+  });
+  it.each([
+    '',
+    'not a date',
+    '20260115',
+    '2026-1-5',
+    '2026-01-15 08:00:00Z',
+    '2026-01-15T08:00:00',
+    '2026-01-15T08:00Z',
+    '2026-01-15T08:00:00+0800',
+    '2026-01-15T08:00:00.Z',
+    '2026-01-15Z',
+    ' 2026-01-15',
+    '2026-01-15\n',
+    'x2026-01-15',
+  ])('refuses %j', (text) => {
+    expect(shape.test(text)).toBe(false);
+  });
+  it('holds nothing a string setting or a placeholder rewrite could change', () => {
+    expect(DATE_SHAPE).not.toMatch(/[\\?']|\$\d/);
   });
 });
