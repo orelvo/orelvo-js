@@ -151,7 +151,7 @@ function makeLegacyDialect(isoText: boolean): JsonbQueryDialect {
         return renderArrayEmptiness(column, field, operator, params);
       }
       if (operator === 'containsall') {
-        return renderJsonbContains(column, field, assertArrayValue(operator, value), params);
+        return renderJsonbContains(column, field, assertArrayValue(operator, value), params, 'INVALID_ARRAY_VALUE');
       }
       const fParam = params.add(fieldSegments(field));
       const guarded = `case when jsonb_typeof(${column} #> ${fParam}) = 'array' then ${column} #> ${fParam} else '[]'::jsonb end`;

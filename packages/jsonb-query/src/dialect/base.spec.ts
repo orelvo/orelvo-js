@@ -7,6 +7,7 @@ import {
   assertObjectValue,
   groupNeedsSqlFallback,
   DATE_SHAPE,
+  jsonbText,
 } from './base';
 import { ParamBuilder } from '../param-builder';
 import type { JsonbCondition, JsonbFilterGroup } from '../types';
@@ -200,5 +201,25 @@ describe('DATE_SHAPE', () => {
   });
   it('holds nothing a string setting or a placeholder rewrite could change', () => {
     expect(DATE_SHAPE).not.toMatch(/[\\?']|\$\d/);
+  });
+});
+
+describe('jsonbText', () => {
+  it('writes a bigint digit for digit, at any depth', () => {
+    expect(jsonbText([1, 12345678901234567891n], 'INVALID_ARRAY_VALUE')).toBe('[1,12345678901234567891]');
+    expect(jsonbText({ a: { b: [-9007199254740993n] }, c: 'x' }, 'INVALID_OBJECT_VALUE')).toBe('{"a":{"b":[-9007199254740993]},"c":"x"}');
+  });
+  it('leaves text that only looks like its bigint mark alone', () => {
+    for (const text of ['\\u0000n12', '"\\u0000n12"', 'n12', '\\"\\u0000n12']) {
+      expect(JSON.parse(jsonbText({ a: text, b: 5n }, 'INVALID_OBJECT_VALUE'))).toEqual({ a: text, b: 5 });
+    }
+  });
+  it('refuses the real mark character, a cycle and a throwing toJSON with the given code', () => {
+    const cyclic: unknown[] = [];
+    cyclic.push(cyclic);
+    const bad = [{ a: '\u0000n12' }, cyclic, { toJSON: () => { throw new Error('no'); } }, undefined];
+    for (const value of bad) {
+      expect(() => jsonbText(value, 'INVALID_OBJECT_VALUE')).toThrow(expect.objectContaining({ code: 'INVALID_OBJECT_VALUE' }));
+    }
   });
 });

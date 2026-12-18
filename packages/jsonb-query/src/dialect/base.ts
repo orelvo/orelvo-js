@@ -10,7 +10,7 @@ import type {
   JsonbElemMatchCondition,
 } from '../types';
 import type { ParamBuilder } from '../param-builder';
-import { JsonbQueryError } from '../errors';
+import { JsonbQueryError, type JsonbQueryErrorCode } from '../errors';
 
 /** Scalar `#>>`-text cast suffixes shared by the legacy dialect and ORDER BY. */
 export const SCALAR_CASTS: Record<JsonbScalarType, string> = {
@@ -100,14 +100,37 @@ export function isStorableText(text: string): boolean {
   return !text.includes('\u0000') && !LONE_SURROGATE.test(text);
 }
 
-function hasUnstorableText(value: unknown): boolean {
-  if (typeof value === 'string') return !isStorableText(value);
-  if (Array.isArray(value)) return value.some(hasUnstorableText);
-  if (typeof value !== 'object' || value === null) return false;
-  return Object.entries(value).some(([key, item]) => !isStorableText(key) || hasUnstorableText(item));
-}
-
 const UNSTORABLE = 'contains U+0000 or a lone surrogate, which PostgreSQL text cannot hold';
+
+/**
+ * The JSON text to bind for a `::jsonb` parameter. It is written once and
+ * checked while it is written, so what is checked is what is sent: a `toJSON`
+ * cannot bring in text after the check. A value JSON cannot write (a cycle, a
+ * throwing `toJSON`) is refused with `code` rather than a raw TypeError.
+ *
+ * A bigint is written digit for digit, which `JSON.stringify` alone refuses to
+ * do. It goes through as a marked string and the marks are taken off after:
+ * the mark starts with U+0000, and a value holding that character anywhere
+ * else has been refused by then, so only our own marks can be found.
+ */
+export function jsonbText(value: unknown, code: JsonbQueryErrorCode): string {
+  let unstorable = false;
+  let text: string | undefined;
+  try {
+    // The replacer sees every key and every value as it will be written (after toJSON).
+    text = JSON.stringify(value, (key, item: unknown) => {
+      if (!isStorableText(key) || (typeof item === 'string' && !isStorableText(item))) unstorable = true;
+      return typeof item === 'bigint' ? `\u0000n${item}` : item;
+    });
+  } catch {
+    text = undefined;
+  }
+  if (unstorable) throw new JsonbQueryError(`The value ${UNSTORABLE}`, code);
+  if (text === undefined) {
+    throw new JsonbQueryError('The value cannot be written as JSON (it refers to itself, or holds something JSON has no form for)', code);
+  }
+  return text.replace(/"\\u0000n(-?\d+)"/g, '$1');
+}
 
 export function assertField(field: string): string {
   if (typeof field !== 'string') {
@@ -213,17 +236,19 @@ export function renderArrayEmptiness(
 }
 
 /**
- * JSONB containment (`@>`). `JSON.stringify` is required: node-postgres encodes
+ * JSONB containment (`@>`). The value is bound as JSON text: node-postgres encodes
  * raw JS arrays as Postgres array literals ('{a,b}'), which are not valid jsonb.
+ * `code` is the error a value that cannot be sent is refused with.
  */
 export function renderJsonbContains(
   column: string,
   field: string,
   value: unknown,
   params: ParamBuilder,
+  code: JsonbQueryErrorCode = 'INVALID_OBJECT_VALUE',
 ): string {
   const fParam = params.add(fieldSegments(field));
-  return `((${column} #> ${fParam}) @> ${params.add(JSON.stringify(value))}::jsonb)`;
+  return `((${column} #> ${fParam}) @> ${params.add(jsonbText(value, code))}::jsonb)`;
 }
 
 export function assertScalarValue(
@@ -326,10 +351,14 @@ export function assertCondition(node: JsonbCondition, isoText = false): void {
         'UNSUPPORTED_OPERATOR',
       );
     }
-    if (hasUnstorableText(node.value)) {
-      const code =
-        node.operator === 'haskey' ? 'INVALID_SCALAR_VALUE' : Array.isArray(node.value) ? 'INVALID_ARRAY_VALUE' : 'INVALID_OBJECT_VALUE';
-      throw new JsonbQueryError(`Operator "${node.operator}": the value ${UNSTORABLE}`, code);
+    // Key names only. An eq / neq / contains value is checked where it is written (jsonbText).
+    const keys =
+      node.operator === 'haskey' ? [node.value] : node.operator === 'hasanykey' || node.operator === 'hasallkeys' ? node.value : [];
+    if (Array.isArray(keys) && keys.some((key) => typeof key === 'string' && !isStorableText(key))) {
+      throw new JsonbQueryError(
+        `Operator "${node.operator}": the value ${UNSTORABLE}`,
+        node.operator === 'haskey' ? 'INVALID_SCALAR_VALUE' : 'INVALID_ARRAY_VALUE',
+      );
     }
     return;
   }

@@ -19,6 +19,7 @@ import {
   sqlNot,
   renderArrayEmptiness,
   groupNeedsSqlFallback,
+  jsonbText,
 } from './base';
 import { legacyDialect } from './legacy';
 import type { ParamBuilder } from '../param-builder';
@@ -202,10 +203,7 @@ function pathExists(
   // Drivers serialize the object with JSON.stringify, which refuses a bigint.
   // Write the JSON here instead, digits as they are, so no precision is lost.
   const hasBigInt = Object.values(vars).some((v) => typeof v === 'bigint');
-  const json = `{${Object.entries(vars)
-    .map(([k, v]) => `${JSON.stringify(k)}:${typeof v === 'bigint' ? v.toString() : JSON.stringify(v)}`)
-    .join(',')}}`;
-  return `${fn}(${column}, ${pParam}::jsonpath, ${params.add(hasBigInt ? json : vars)}::jsonb)`;
+  return `${fn}(${column}, ${pParam}::jsonpath, ${params.add(hasBigInt ? jsonbText(vars, 'INVALID_SCALAR_VALUE') : vars)}::jsonb)`;
 }
 
 /** Sequential naming (v0, v1, …) for predicates that merge many conditions. */
@@ -327,7 +325,7 @@ export const jsonpathDialect: JsonbQueryDialect = {
       return renderArrayEmptiness(column, field, operator, params);
     }
     if (operator === 'containsall') {
-      return renderJsonbContains(column, field, assertArrayValue(operator, value), params);
+      return renderJsonbContains(column, field, assertArrayValue(operator, value), params, 'INVALID_ARRAY_VALUE');
     }
     const isNeq = operator === 'neq';
     const sink = namedSink();

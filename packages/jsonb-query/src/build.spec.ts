@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildJsonbQuery } from './build';
 import type { JsonbFilterGroup } from './types';
+import { JsonbQueryError } from './errors';
 
 describe('buildJsonbQuery', () => {
   it('builds a single-condition where with contiguous params (legacy default)', () => {
@@ -663,6 +664,52 @@ describe('buildJsonbQuery — the value must fit the declared type', () => {
     ])('accepts %o', (condition) => {
       expect(code(one(condition), dialect)).toBeUndefined();
       expect(code(one(elem(condition)), dialect)).toBeUndefined();
+    });
+  });
+});
+
+describe('buildJsonbQuery — an object value is checked in the form that is sent', () => {
+  const codeOf = (fn: () => unknown): string | undefined => {
+    try {
+      fn();
+    } catch (error) {
+      return error instanceof JsonbQueryError ? error.code : `not a JsonbQueryError: ${String(error)}`;
+    }
+    return undefined;
+  };
+  const object = (operator: string, value: unknown): JsonbFilterGroup => ({
+    logic: 'and',
+    filters: [{ field: 'o', dataType: 'object', operator, value } as never],
+  });
+  const inElem = (filter: JsonbFilterGroup): JsonbFilterGroup => ({
+    logic: 'and',
+    filters: [{ field: 'items', dataType: 'array', elementType: 'object', operator: 'elemmatch', filters: filter }],
+  });
+  const cyclic: Record<string, unknown> = { a: 1 };
+  cyclic.self = cyclic;
+
+  describe.each(['legacy', 'jsonpath'] as const)('%s', (dialect) => {
+    it.each(['eq', 'neq', 'contains'])('%s refuses text that only toJSON brings in', (operator) => {
+      const value = { a: { toJSON: () => 'x\u0000' } };
+      expect(codeOf(() => buildJsonbQuery('data', object(operator, value), { dialect }))).toBe('INVALID_OBJECT_VALUE');
+      expect(codeOf(() => buildJsonbQuery('data', inElem(object(operator, value)), { dialect }))).toBe('INVALID_OBJECT_VALUE');
+      const key = { a: { toJSON: () => ({ 'k\uD800': 1 }) } };
+      expect(codeOf(() => buildJsonbQuery('data', object(operator, key), { dialect }))).toBe('INVALID_OBJECT_VALUE');
+    });
+    it.each(['eq', 'neq', 'contains'])('%s refuses a cyclic value with a JsonbQueryError', (operator) => {
+      expect(codeOf(() => buildJsonbQuery('data', object(operator, cyclic), { dialect }))).toBe('INVALID_OBJECT_VALUE');
+      expect(codeOf(() => buildJsonbQuery('data', inElem(object(operator, cyclic)), { dialect }))).toBe('INVALID_OBJECT_VALUE');
+    });
+    it('binds exactly the text it checked, serialising once', () => {
+      let calls = 0;
+      const value = { a: { toJSON: () => (calls += 1) } };
+      const { values } = buildJsonbQuery('data', object('contains', value), { dialect });
+      expect(values).toEqual([['o'], '{"a":1}']);
+      expect(calls).toBe(1);
+    });
+    it('does not mind text that toJSON takes away', () => {
+      const value = { a: { raw: 'x\u0000', toJSON: () => 'x' } };
+      expect(buildJsonbQuery('data', object('eq', value), { dialect }).values).toEqual([['o'], '{"a":"x"}']);
     });
   });
 });
