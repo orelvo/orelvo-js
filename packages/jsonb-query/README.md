@@ -46,7 +46,7 @@ buildJsonbQuery('data', filter, { dialect: 'jsonpath' });
   dialects.
 
 **Tested versions.** The test suite runs against PostgreSQL 11.16 (legacy
-dialect only), 16 and 17 (both dialects). PostgreSQL 12 to 15 are **not run**:
+dialect only), 16, 17 and 18.7 (both dialects). PostgreSQL 12 to 15 are **not run**:
 the jsonpath dialect uses only features documented from 12 (`strict` paths, the
 `silent` argument), but nobody has executed it there.
 
@@ -614,7 +614,7 @@ match, sort as `NULL`, and never fail the query:
 | more than 9 fraction digits | `2026-01-15T08:00:00.1234567890Z` |
 
 So no stored value can make a date condition or a date sort raise, in either
-dialect. This is tested against the real cast on PostgreSQL 11, 16 and 17 for
+dialect. This is tested against the real cast on PostgreSQL 11, 16, 17 and 18 for
 every day of the years 0001–9999 and every hour, minute, second and offset.
 
 The condition value follows the same rule, in both dialects: a `date` value is
