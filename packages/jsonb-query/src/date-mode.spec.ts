@@ -3,7 +3,7 @@ import { buildJsonbQuery } from './build';
 import { buildNamedJsonbQuery } from './named-params';
 import { buildJsonbOrderBy, buildNamedJsonbOrderBy } from './order-by';
 import { JsonbQueryError } from './errors';
-import { DATE_SHAPE, ISO_TEXT_SHAPE, ISO_TEXT_SHAPES } from './dialect';
+import { dateTextGuard, ISO_TEXT_SHAPE, ISO_TEXT_SHAPES } from './dialect';
 import { validateJsonbFilter } from './validate';
 import type { JsonbCondition, JsonbFilterGroup } from './types';
 
@@ -173,7 +173,7 @@ describe('dateMode: isoText (legacy)', () => {
     const f = date('range', [new Date('2024-01-01'), '2024-12-31']);
     expect(buildJsonbQuery('data', f, { dateMode: 'cast' })).toEqual(buildJsonbQuery('data', f));
     expect(buildJsonbQuery('data', f).where).toBe(
-      `(case when jsonb_typeof("data" #> $1) = 'string' and ("data" #>> $1) ~ '${DATE_SHAPE}' then ((case when char_length(("data" #>> $1)) = 10 then ("data" #>> $1) || 'T00:00:00Z' else ("data" #>> $1) end)::timestamptz between $2 and $3) else false end)`,
+      `(case when jsonb_typeof("data" #> $1) = 'string' and ${dateTextGuard('("data" #>> $1)')} then ((case when char_length(("data" #>> $1)) = 10 then ("data" #>> $1) || 'T00:00:00Z' else ("data" #>> $1) end)::timestamptz between $2 and $3) else false end)`,
     );
     // A plain date is sent as midnight UTC, whatever the session TimeZone; a Date is a moment already.
     expect(buildJsonbQuery('data', f).values).toEqual([['d'], new Date('2024-01-01'), '2024-12-31T00:00:00Z']);

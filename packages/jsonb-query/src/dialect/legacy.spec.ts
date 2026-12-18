@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { legacyDialect } from './legacy';
 import { buildJsonbQuery } from '../build';
 import { ParamBuilder } from '../param-builder';
-import { DATE_SHAPE, type RenderContext } from './base';
+import { dateTextGuard, type RenderContext } from './base';
 import type { JsonbArrayCondition } from '../types';
 
 function run(
@@ -40,7 +40,7 @@ describe('legacyDialect', () => {
 
   it('date eq casts to timestamptz only a stored string shaped like a date', () => {
     expect(run('d', 'date', 'eq', '2020-01-01')).toEqual({
-      where: `(case when jsonb_typeof("data" #> $1) = 'string' and ("data" #>> $1) ~ '${DATE_SHAPE}' then ((case when char_length(("data" #>> $1)) = 10 then ("data" #>> $1) || 'T00:00:00Z' else ("data" #>> $1) end)::timestamptz = $2) else false end)`,
+      where: `(case when jsonb_typeof("data" #> $1) = 'string' and ${dateTextGuard('("data" #>> $1)')} then ((case when char_length(("data" #>> $1)) = 10 then ("data" #>> $1) || 'T00:00:00Z' else ("data" #>> $1) end)::timestamptz = $2) else false end)`,
       values: [['d'], '2020-01-01T00:00:00Z'],
     });
   });
@@ -87,7 +87,7 @@ describe('legacyDialect', () => {
       values: [['age'], [1, 2]],
     });
     expect(run('d', 'date', 'terms', ['2020-01-01', '2021-01-01'])).toEqual({
-      where: `(case when jsonb_typeof("data" #> $1) = 'string' and ("data" #>> $1) ~ '${DATE_SHAPE}' then ((case when char_length(("data" #>> $1)) = 10 then ("data" #>> $1) || 'T00:00:00Z' else ("data" #>> $1) end)::timestamptz = ANY($2::timestamptz[])) else false end)`,
+      where: `(case when jsonb_typeof("data" #> $1) = 'string' and ${dateTextGuard('("data" #>> $1)')} then ((case when char_length(("data" #>> $1)) = 10 then ("data" #>> $1) || 'T00:00:00Z' else ("data" #>> $1) end)::timestamptz = ANY($2::timestamptz[])) else false end)`,
       values: [['d'], ['2020-01-01T00:00:00Z', '2021-01-01T00:00:00Z']],
     });
   });
@@ -205,7 +205,7 @@ describe('legacyDialect.renderArray', () => {
       "((left((e1.v #>> '{}'), char_length($2)) = $2) and jsonb_typeof(e1.v) = 'string')",
     );
     expect(runArray({ field: 'dates', elementType: 'date', operator: 'gt', value: '2020-01-01' }).where).toContain(
-      `from jsonb_array_elements(case when jsonb_typeof("data" #> $1) = 'array' then "data" #> $1 else '[]'::jsonb end) as e1(v) where (case when jsonb_typeof(e1.v) = 'string' and (e1.v #>> '{}') ~ '${DATE_SHAPE}' then ((case when char_length((e1.v #>> '{}')) = 10 then (e1.v #>> '{}') || 'T00:00:00Z' else (e1.v #>> '{}') end)::timestamptz > $2) else false end)`,
+      `from jsonb_array_elements(case when jsonb_typeof("data" #> $1) = 'array' then "data" #> $1 else '[]'::jsonb end) as e1(v) where (case when jsonb_typeof(e1.v) = 'string' and ${dateTextGuard("(e1.v #>> '{}')")} then ((case when char_length((e1.v #>> '{}')) = 10 then (e1.v #>> '{}') || 'T00:00:00Z' else (e1.v #>> '{}') end)::timestamptz > $2) else false end)`,
     );
   });
 

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
+  dateTextGuard,
   fieldAccess,
   assertField,
   renderNullCheck,
@@ -300,5 +301,23 @@ describe('DATE_SHAPE — one definition for every engine', () => {
   it('is the pattern the shared case file states, which data-filter checks its own copy against', () => {
     const file = JSON.parse(readFileSync(join(__dirname, '../../contract/date-dirty-values.json'), 'utf8')) as { dateShape: string };
     expect(DATE_SHAPE).toBe(file.dateShape);
+  });
+});
+
+describe('dateTextGuard — the SQL form of DATE_SHAPE', () => {
+  // That it accepts exactly what DATE_SHAPE accepts is proved against PostgreSQL in test/date-shape.e2e.spec.ts.
+  const sql = dateTextGuard('T');
+  it('checks the layout first and everything else inside the THEN of that CASE', () => {
+    expect(sql).toMatch(/^\(case when T ~ '\^[^']+\$' then .* else false end\)$/);
+    // The one cast in it, of the year, comes after the layout check.
+    expect(sql.indexOf('::int')).toBeGreaterThan(sql.indexOf(' then '));
+  });
+  it('matches a pattern far smaller than DATE_SHAPE, with no bounded fraction (both are slow on every row)', () => {
+    const pattern = /~ '([^']+)'/.exec(sql)![1];
+    expect(pattern.length).toBeLessThan(DATE_SHAPE.length / 2);
+    expect(pattern).not.toContain('{1,9}');
+  });
+  it('holds nothing a string setting or a placeholder rewrite could change', () => {
+    expect(sql).not.toMatch(/[\\?]|\$\d/);
   });
 });

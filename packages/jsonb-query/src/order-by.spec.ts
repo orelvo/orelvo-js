@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildJsonbOrderBy, buildNamedJsonbOrderBy } from './order-by';
 import { JsonbQueryError } from './errors';
-import { DATE_SHAPE } from './dialect';
+import { dateTextGuard } from './dialect';
 
 describe('buildJsonbOrderBy', () => {
   it('single column defaults to asc, casts by dataType behind a stored-type guard', () => {
@@ -21,7 +21,7 @@ describe('buildJsonbOrderBy', () => {
     expect(
       buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date', direction: 'asc', nulls: 'first' }]).orderBy,
     ).toBe(
-      `(case when jsonb_typeof("data" #> $1) = 'string' and ("data" #>> $1) ~ '${DATE_SHAPE}' then (case when char_length(("data" #>> $1)) = 10 then ("data" #>> $1) || 'T00:00:00Z' else ("data" #>> $1) end)::timestamptz end) asc nulls first`,
+      `(case when jsonb_typeof("data" #> $1) = 'string' and ${dateTextGuard('("data" #>> $1)')} then (case when char_length(("data" #>> $1)) = 10 then ("data" #>> $1) || 'T00:00:00Z' else ("data" #>> $1) end)::timestamptz end) asc nulls first`,
     );
   });
 

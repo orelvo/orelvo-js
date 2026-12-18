@@ -43,6 +43,9 @@ const TIME = 'T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,9}|)(Z|[+-](0
  * the real cast. `24:00:00` and a 60th second are refused although the cast
  * would take them: JS does not read them the same way.
  *
+ * JS matches this pattern as it is (condition values, data-filter). SQL does
+ * not: see `dateTextGuard`, which accepts the same set at a fraction of the cost.
+ *
  * Written without `\`, `?` or `$n` so no string setting or placeholder rewrite
  * can change it. @orelvo/data-filter keeps a copy (src/match/dateShape.ts);
  * contract/date-dirty-values.json states the pattern as `dateShape` and each
@@ -83,9 +86,49 @@ export function dateParam<T>(value: T): T | string {
   return typeof value === 'string' && value.length === 10 ? `${value}T00:00:00Z` : value;
 }
 
-/** True where the stored value is a string shaped like a date; use it as a CASE condition before `::timestamptz`. */
+/**
+ * DATE_SHAPE without what makes it slow to match on every row. PostgreSQL
+ * builds its matcher anew for each row, at a cost that grows with the pattern
+ * and jumps once the pattern is large (on PostgreSQL 17, DATE_SHAPE costs
+ * about seven times this one, and a bounded `{1,9}` alone five times). So this
+ * keeps the layout and the ranges of month, day, hour, minute and second, and
+ * leaves to `dateTextGuard`: year 0000, the days a month does not have, the
+ * length of the fraction, and an offset hour of 16–19.
+ */
+const DATE_LAYOUT =
+  '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])(T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]+|)(Z|[+-][01][0-9]:[0-5][0-9])|)$';
+
+/**
+ * True where the text `t` matches DATE_SHAPE, at close to the cost of the
+ * plain layout check. Reading `t` is what costs (it is a jsonb extraction each
+ * time it is written), so after DATE_LAYOUT there are only three more looks at
+ * it, for what the layout leaves open:
+ *
+ * - year 0000;
+ * - the month and day together: February 29 needs a leap year, and six other
+ *   pairs do not exist;
+ * - the length, which caps the fraction at nine digits (19 characters, a
+ *   point, nine digits, then `Z` or a six-character offset), and the offset
+ *   hour: the last five characters of an offset are `HH:MM`, and must sort
+ *   before `16`. A plain date ends in `MM-DD`, which always does.
+ *
+ * They sit in the THEN of a CASE, so they only ever see a text of the right
+ * layout — which is what makes casting the four year digits to int safe.
+ * test/date-shape.e2e.spec.ts proves on every server that this accepts exactly
+ * what DATE_SHAPE accepts.
+ */
+export function dateTextGuard(t: string): string {
+  const year = `substr(${t}, 1, 4)::int`;
+  const leap = `(${year} % 4 = 0 and (${year} % 100 <> 0 or ${year} % 400 = 0))`;
+  const noSuchDay = ['02-30', '02-31', '04-31', '06-31', '09-31', '11-31'].map((monthDay) => ` when '${monthDay}' then false`).join('');
+  const dayExists = `(case substr(${t}, 6, 5) when '02-29' then ${leap}${noSuchDay} else true end)`;
+  const tailFits = `(case when ${t} like '%Z' then char_length(${t}) <= 30 else char_length(${t}) <= 35 and right(${t}, 5) COLLATE "C" < '16' end)`;
+  return `(case when ${t} ~ '${DATE_LAYOUT}' then ${t} not like '0000%' and ${dayExists} and ${tailFits} else false end)`;
+}
+
+/** True where the stored value is a string holding a real date; use it as a CASE condition before `::timestamptz`. */
 export function dateGuard(jsonb: string, text: string): string {
-  return `jsonb_typeof(${jsonb}) = 'string' and ${text} ~ '${DATE_SHAPE}'`;
+  return `jsonb_typeof(${jsonb}) = 'string' and ${dateTextGuard(text)}`;
 }
 
 export interface RenderContext {
