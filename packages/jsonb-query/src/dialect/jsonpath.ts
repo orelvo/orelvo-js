@@ -96,7 +96,9 @@ interface Predicate {
  */
 function normalizeDateValue(value: JsonbValue): JsonbValue {
   const text = value instanceof Date ? value.toISOString() : value;
-  return typeof text === 'string' ? text.replace(/Z$/, '+00:00') : text;
+  // .datetime() reads at most six fraction digits and matches nothing beyond that; Go and Java write nine.
+  // shortcut: the extra digits are cut, where the legacy cast rounds them; the two can differ by one microsecond.
+  return typeof text === 'string' ? text.replace(/Z$/, '+00:00').replace(/(\.\d{6})\d+/, '$1') : text;
 }
 
 function scalarPredicate(

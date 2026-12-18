@@ -223,3 +223,14 @@ describe('jsonbText', () => {
     }
   });
 });
+
+describe('jsonbText and boxed strings', () => {
+  it('checks a String object as the string it is written as', async () => {
+    const { jsonbText } = await import('./base');
+    expect(() => jsonbText({ k: new String('a\u0000') }, 'INVALID_OBJECT_VALUE')).toThrow();
+    expect(() => jsonbText({ k: new String('\ud800') }, 'INVALID_OBJECT_VALUE')).toThrow();
+    // Would otherwise come out as the bare number 5: the text of our own bigint mark.
+    expect(() => jsonbText({ v: new String('\u0000n5') }, 'INVALID_OBJECT_VALUE')).toThrow();
+    expect(jsonbText({ k: new String('plain') }, 'INVALID_OBJECT_VALUE')).toBe('{"k":"plain"}');
+  });
+});

@@ -533,7 +533,8 @@ a valid `Date` or a string in one of the two shapes above. Anything else
 value is compared as text, so any string is taken and a `Date` is not.
 `validateJsonbFilter` checks the same thing; pass it `dateMode: 'isoText'` if
 you build with that mode. As with stored values, only the shape is checked: a
-value such as `2026-02-30` still fails when the query runs.
+value such as `2026-02-30` raises when the query runs in the legacy dialect, and
+matches nothing in the jsonpath dialect.
 - A *non-array stored value* under an array condition still diverges between
   dialects (jsonpath lax mode wraps the scalar — see the Semantics notes).
 

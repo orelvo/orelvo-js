@@ -119,8 +119,10 @@ export function jsonbText(value: unknown, code: JsonbQueryErrorCode): string {
   try {
     // The replacer sees every key and every value as it will be written (after toJSON).
     text = JSON.stringify(value, (key, item: unknown) => {
-      if (!isStorableText(key) || (typeof item === 'string' && !isStorableText(item))) unstorable = true;
-      return typeof item === 'bigint' ? `\u0000n${item}` : item;
+      // JSON.stringify unboxes a String object after the replacer has run, so unbox it here to check it.
+      const seen: unknown = item instanceof String ? item.valueOf() : item;
+      if (!isStorableText(key) || (typeof seen === 'string' && !isStorableText(seen))) unstorable = true;
+      return typeof seen === 'bigint' ? `\u0000n${seen}` : seen;
     });
   } catch {
     text = undefined;

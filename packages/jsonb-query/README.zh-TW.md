@@ -464,7 +464,7 @@ PostgreSQL 對整個查詢報錯。日期請在寫入時就檢查。
 `INVALID_SCALAR_VALUE` / `INVALID_ARRAY_VALUE`。`dateMode: 'isoText'` 是照文字比，
 所以任何字串都收，`Date` 不收。`validateJsonbFilter` 檢查的是同一件事；如果你用 `isoText`
 建構，也要傳 `dateMode: 'isoText'` 給它。跟存的值一樣，這裡只檢查寫法：`2026-02-30`
-這種值仍然會在執行查詢時失敗。
+這種值在 legacy 方言執行查詢時會報錯，在 jsonpath 方言則是什麼都比不到。
 - 陣列條件遇到**非陣列的儲存值**時，兩種方言仍不同（jsonpath lax 模式會把純量包成陣列——見語意注意事項）。
 
 ### 語意注意事項

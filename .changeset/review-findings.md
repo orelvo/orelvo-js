@@ -21,7 +21,9 @@ dates stop matching.
   - `string` takes only a string (`string eq 7` used to match a stored number in
     the jsonpath dialect).
   - `numeric` takes a finite number or a `bigint`. An integer past 2^53 given as
-    a JS number is refused: it has already lost digits. Pass a `bigint`.
+    a JS number is refused, whether or not that particular number is exact:
+    past 2^53 a JS number cannot tell neighbouring integers apart. Pass a `bigint`
+    (`lt 1e18` becomes `lt 10n ** 18n`).
   - `date` takes a valid `Date`, or a string shaped as `YYYY-MM-DD` or
     `YYYY-MM-DDTHH:MM:SS[.fff]` followed by `Z` or `±HH:MM`. Other spellings
     PostgreSQL could read as a value (`2026-01-15 08:00:00+00`, no offset) are
