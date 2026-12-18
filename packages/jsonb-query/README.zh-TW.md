@@ -153,7 +153,8 @@ try {
 
 ## 日期以 ISO 文字比較
 
-預設 `date` 條件與排序會把取出的文字轉型為 `::timestamptz`。這個轉型不是
+預設 `date` 條件與排序會把取出的文字轉型為 `::timestamptz`（只轉寫法像日期的字串，
+見[日期的值](#日期的值)）。這個轉型不是
 `IMMUTABLE`，PostgreSQL 不允許用在 expression 索引。使用
 `dateMode: 'isoText'` 時，文字直接以明確的 `COLLATE "C"`（逐位元組）比較，
 因此可以建索引：
@@ -205,7 +206,9 @@ const ob = buildJsonbOrderBy('data', [
   { field: 'age', dataType: 'numeric', direction: 'desc', nulls: 'last' },
   { field: 'name', dataType: 'string' }, // direction 預設 'asc'
 ], { paramOffset: values.length });
-// ob.orderBy: '("data" #>> $3)::numeric desc nulls last, ("data" #>> $4) asc'
+// ob.orderBy:
+//   (case when jsonb_typeof("data" #> $3) = 'number' then ("data" #>> $3)::numeric end) desc nulls last,
+//   (case when jsonb_typeof("data" #> $4) = 'string' then ("data" #>> $4) COLLATE "C" end) asc
 await client.query(
   `SELECT * FROM t WHERE ${where} ORDER BY ${ob.orderBy}`,
   [...values, ...ob.values],
@@ -216,6 +219,16 @@ await client.query(
 `NULLS FIRST`）。空的 `sorts` 會回傳空字串 `orderBy`（直接省略 `ORDER BY`）。
 只有純量 `dataType` 可排序；不合法的 `dataType` / `direction` / `nulls` 會丟
 `JsonbQueryError`（code `INVALID_SORT`）。
+
+排序跟條件一樣會看值存成什麼型別。型別不對的值當成 `NULL` 排，不會讓查詢失敗：
+
+| `dataType` | 會排序的值 | 當成 `NULL` 的值 |
+| --- | --- | --- |
+| `string` | 存成字串的值，照字元編號排（`COLLATE "C"`）：`"B"` 在 `"a"` 前面，`"10"` 在 `"9"` 前面 | 存成數字、布林、物件、陣列的值 |
+| `numeric` / `boolean` | 存成數字／布林的值 | 其他的值，例如文字 `"30"` |
+| `date` | 寫法像日期的字串（見[日期的值](#日期的值)） | 其他的值，例如 `"not a date"`、`""`、數字 |
+
+排序用的是一個 `CASE` 運算式，所以單純建在 `data #>> '{name}'` 上的索引幫不到這個 `ORDER BY`。
 
 對具名綁定的查詢層（TypeORM QueryBuilder、Knex），用 `buildNamedJsonbOrderBy`
 （`:pN` 輸出）—— 即 `buildNamedJsonbQuery` 的 ORDER BY 對應版：
@@ -391,7 +404,33 @@ boolean → `eq terms`。
   PostgreSQL、JavaScript、Go 的順序都相同；照語言習慣的排序三邊做不到一致。
   固定寬度的代號與 ISO 日期用這個順序剛好正確。
 - `exists` 用來分辨「鍵不存在」與「存了 `null`」；`isnull` 兩者都為 true。
-- 套件內附的 `contract/missing-values.json` 是共用案例，兩種方言與 `@orelvo/data-filter` 都要通過。
+  存成空陣列 `[]` 是有值，`isnull` 為 false。
+- 條件的值也要是宣告的型別，否則 `buildJsonbQuery` 會丟 `INVALID_SCALAR_VALUE` /
+  `INVALID_ARRAY_VALUE`：`string` 要字串，`numeric` 要有限的數字或 `bigint`（`"30"` 不行），
+  `boolean` 要布林，`date` 要字串或有效的 `Date`。陣列元素、`terms` / `range` /
+  `containsall` 的清單、`elemmatch` 裡的條件都一樣。
+- 字串的值、鍵、欄位裡如果有 U+0000 或只有半個的代理字元（surrogate），建構時就會丟錯
+  （欄位是 `INVALID_FIELD`）：PostgreSQL 存不了這種文字，查詢會失敗。
+- 套件內附的 `contract/*.json` 是共用案例，兩種方言與 `@orelvo/data-filter` 都要通過。
+  哪個引擎的答案還不一樣，案例會寫在 `expect.by`，並說明原因。
+
+### 日期的值
+
+預設的 `dateMode: 'cast'` 下，legacy 方言與 `buildJsonbOrderBy` 只有在值是 JSON 字串、
+而且是下面兩種寫法之一時，才會轉成 `timestamptz`：
+
+- 日期：`YYYY-MM-DD`
+- 時間點：`YYYY-MM-DDTHH:MM:SS`，可加 `.` 與小數，最後是 `Z` 或 `±HH:MM`
+
+這就是 `@orelvo/data-transform` 的 `toDateText` / `toDateTimeText` 寫出來的樣子。
+其他的值——`"not a date"`、`""`、數字、布林、物件、陣列，或是別種寫法的時間（例如
+`2026-01-15 08:00:00`，或沒寫時區）——不會符合日期條件，會符合 `neq` / `not`，
+排序時當成 `NULL`，也不會讓查詢失敗。`elementType: 'date'` 的陣列元素也是同樣的規則。
+
+這裡只檢查寫法。寫法對但不存在的日期（例如 `2026-02-30T00:00:00Z`）仍然會讓
+PostgreSQL 對整個查詢報錯。日期請在寫入時就檢查。
+
+條件自己的值不檢查寫法：PostgreSQL 讀不懂的 `date` 值，仍然會在執行查詢時失敗。
 - 陣列條件遇到**非陣列的儲存值**時，兩種方言仍不同（jsonpath lax 模式會把純量包成陣列——見語意注意事項）。
 
 ### 語意注意事項
@@ -405,7 +444,7 @@ boolean → `eq terms`。
   `Date#toISOString()` 輸出的 `Z` 後綴。查詢端的值由建構器自動正規化
   （`Z` → `+00:00`、`Date` 實例序列化為帶偏移量的格式），但**儲存端**的
   `"…Z"` 字串會解析失敗，且 lax 模式會默默視為不符合。請以偏移量格式
-  （`+00:00`）儲存——或改用 legacy 方言，其 `::timestamptz` 轉型接受所有
-  常見格式。
+  （`+00:00`）儲存——或改用 legacy 方言，`Z` 與 `±HH:MM` 它都讀得懂
+  （可接受的寫法見[日期的值](#日期的值)）。
   PostgreSQL 17+ 的 `.datetime()` 已能解析 `Z` 後綴，因此在 PG 17 上儲存端的
   `"…Z"` 字串在 jsonpath 下也會符合。

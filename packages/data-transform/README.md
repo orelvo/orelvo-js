@@ -114,7 +114,12 @@ dayRange('2026-12-18', 'Asia/Taipei');
 dayRange('2026-12-01', 'Asia/Taipei', '2026-12-31');   // the whole month
 ```
 
-- Time zones are IANA names. Days that are 23 or 25 hours long are handled.
+- Time zones are IANA names, and one is required: a missing or empty zone
+  throws. Days that are 23 or 25 hours long are handled.
+- A few zones skipped a whole day when they moved across the date line
+  (`Pacific/Apia` has no 2011-12-30). The day before it ends where the next
+  existing day starts; asking for the skipped day itself throws.
+- The result must fit between years 0001 and 9999, so `9999-12-31` throws.
 - Do not use it on a field that stores a plain date; compare that with the
   date text itself.
 - Zone rules come from the runtime (`Intl`), so a zone whose rules changed

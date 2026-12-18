@@ -112,7 +112,13 @@ engines do, so the in-memory engine agrees with them:
   `gt` / `lt` / `eq` results, so convert on write (see `@orelvo/data-transform`).
 - The filter value itself is still converted: `value: "100"` on a numeric
   condition works, and a value that is not a number (`""`, `"abc"`) throws.
-- `isnull` / `isnotnull` do not look at the type.
+- `isnull` / `isnotnull` do not look at the type. A stored empty array `[]` is
+  a value, not null: `isnull` is false for it.
+- `range` takes its two bounds in the order given, like SQL `BETWEEN`:
+  `range [40, 1]` matches nothing.
+- A numeric condition takes a `bigint` value and compares it exactly.
+- An object `eq` / `neq` / `contains` needs a plain object as its value and
+  throws without one.
 - A missing or `null` field: `eq` is false, `neq` is true. `not` and `nor`
   follow the same rule, so `not(eq)` always equals `neq`.
 - `exists` is true when the key is present, even if its value is `null`;
