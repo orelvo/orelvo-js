@@ -110,3 +110,73 @@ describe('evaluateConditional', () => {
     expect(values).toEqual({ age: '30', name: '7' });
   });
 });
+
+// Form values are a flat record keyed by field key, and a field key may hold dots.
+describe('evaluateConditional — a field key that contains a dot', () => {
+  const eq = (field: string, value: string): ConditionalRule => ({
+    logic: 'and',
+    filters: [{ field, dataType: 'string', operator: 'eq', value }],
+  });
+
+  it('addresses the flat key exactly', () => {
+    expect(evaluateConditional(eq('a.b', 'x'), { 'a.b': 'x' })).toBe(true);
+    expect(evaluateConditional(eq('a.b', 'x'), { 'a.b': 'y' })).toBe(false);
+    expect(evaluateConditional(eq('a.b', 'x'), {})).toBe(false);
+  });
+
+  it('works for a key with several dots, a trailing dot or two dots in a row', () => {
+    expect(evaluateConditional(eq('billing.address.city', 'Taipei'), { 'billing.address.city': 'Taipei' })).toBe(true);
+    expect(evaluateConditional(eq('a.', 'x'), { 'a.': 'x' })).toBe(true);
+    expect(evaluateConditional(eq('a..b', 'x'), { 'a..b': 'x' })).toBe(true);
+    // Not filled in yet: missing, not an error.
+    expect(evaluateConditional(eq('a..b', 'x'), {})).toBe(false);
+    expect(evaluateConditional({ logic: 'and', filters: [{ field: 'a.', dataType: 'string', operator: 'isnull' }] }, {})).toBe(true);
+  });
+
+  it('the flat key wins over a nested value of the same path', () => {
+    const values = { 'a.b': 'flat', a: { b: 'nested' } };
+    expect(evaluateConditional(eq('a.b', 'flat'), values)).toBe(true);
+    expect(evaluateConditional(eq('a.b', 'nested'), values)).toBe(false);
+  });
+
+  it('still reads a nested value when there is no flat key of that name', () => {
+    expect(evaluateConditional(eq('a.b', 'nested'), { a: { b: 'nested' } })).toBe(true);
+  });
+
+  it('converts a numeric input under a dotted key, and inside nested groups', () => {
+    const rule: ConditionalRule = {
+      logic: 'or',
+      filters: [
+        { logic: 'and', filters: [{ field: 'order.amount', dataType: 'numeric', operator: 'gte', value: 100 }] },
+        { field: 'order.note', dataType: 'string', operator: 'eq', value: 'rush' },
+      ],
+    };
+    const values = { 'order.amount': '150', 'order.note': '' };
+    expect(evaluateConditional(rule, values)).toBe(true);
+    expect(values).toEqual({ 'order.amount': '150', 'order.note': '' });
+    expect(evaluateConditional(rule, { 'order.amount': '50', 'order.note': 'rush' })).toBe(true);
+    expect(evaluateConditional(rule, { 'order.amount': '', 'order.note': 'slow' })).toBe(false);
+  });
+
+  it('does not collide with a value key that looks like an alias', () => {
+    expect(evaluateConditional(eq('a.b', 'x'), { 'a.b': 'x', __field0: 'other', __field_0: 'other' })).toBe(true);
+    expect(evaluateConditional(eq('__field0', 'other'), { 'a.b': 'x', __field0: 'other' })).toBe(true);
+  });
+
+  it('leaves the sub-conditions of an elemmatch alone: they are relative to the element', () => {
+    const rule: ConditionalRule = {
+      logic: 'and',
+      filters: [
+        {
+          field: 'order.items',
+          dataType: 'array',
+          elementType: 'object',
+          operator: 'elemmatch',
+          filters: { logic: 'and', filters: [{ field: 'sku', dataType: 'string', operator: 'eq', value: 'x' }] },
+        },
+      ],
+    };
+    expect(evaluateConditional(rule, { 'order.items': [{ sku: 'x' }], sku: 'no' })).toBe(true);
+    expect(evaluateConditional(rule, { 'order.items': [{ sku: 'y' }], sku: 'x' })).toBe(false);
+  });
+});
