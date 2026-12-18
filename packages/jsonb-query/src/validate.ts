@@ -5,6 +5,7 @@ import {
   OBJECT_OPERATORS,
   OPERATORS_BY_TYPE,
   isStorableText,
+  jsonbText,
   valueMismatch,
 } from './dialect/base';
 
@@ -73,14 +74,6 @@ const TEXT_MATCH: ReadonlySet<string> = new Set([
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date);
 
-/** As `valueMismatch`, and a number past 2^53 is refused too. */
-function mismatch(value: unknown, type: JsonbScalarType, isoText: boolean): string | undefined {
-  const wanted = valueMismatch(value, type, isoText);
-  if (wanted || type !== 'numeric' || typeof value !== 'number') return wanted;
-  // Past 2^53 a JS number has already lost digits; comparing it would be silently wrong.
-  return Number.isInteger(value) && !Number.isSafeInteger(value) ? 'a BigInt (the integer is beyond 2^53)' : undefined;
-}
-
 /**
  * Check a filter without building SQL. Collects every problem, each with its
  * place in the tree. Never throws, whatever it is given.
@@ -116,7 +109,7 @@ export function validateJsonbFilter(filter: unknown, limits: JsonbFilterLimits =
   };
 
   const checkScalar = (value: unknown, type: JsonbScalarType, path: string): void => {
-    const wanted = mismatch(value, type, limits.dateMode === 'isoText');
+    const wanted = valueMismatch(value, type, limits.dateMode === 'isoText');
     if (wanted) {
       const empty = value === null || value === undefined;
       add(empty ? 'invalid' : 'type_mismatch', path, empty ? 'a value is required' : `expected ${wanted}`);
@@ -231,8 +224,16 @@ export function validateJsonbFilter(filter: unknown, limits: JsonbFilterLimits =
           if (typeof item !== 'string') add('invalid', itemPath, 'a key name is required');
           else checkString(item, itemPath, 'the key');
         });
-      } else if (!NO_VALUE.has(operator) && !isRecord(value)) {
-        add('invalid', valuePath, 'an object is required');
+      } else if (!NO_VALUE.has(operator)) {
+        if (!isRecord(value)) add('invalid', valuePath, 'an object is required');
+        else {
+          // The same writer the builder binds the value with, so the two cannot disagree.
+          try {
+            jsonbText(value, 'INVALID_OBJECT_VALUE');
+          } catch (error) {
+            add('invalid', valuePath, error instanceof Error ? error.message : 'the value cannot be written as JSON');
+          }
+        }
       }
     } else if (dataType === 'array' && elementType === 'object') {
       if (operator !== 'elemmatch') unsupported();

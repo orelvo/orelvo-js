@@ -563,7 +563,7 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
           await client.query('create temp table if not exists big_t (id int primary key, data jsonb)');
           await client.query('truncate big_t');
           await client.query(
-            `insert into big_t values (1, '{"n":12345678901234567890}'), (2, '{"n":12345678901234567891}'), (3, '{"ns":[1, 12345678901234567891]}')`,
+            `insert into big_t values (1, '{"n":12345678901234567890}'), (2, '{"n":12345678901234567891}'), (3, '{"ns":[1, 12345678901234567891]}'), (4, '{"o":{"k":12345678901234567891,"x":1}}'), (5, '{"o":{"k":12345678901234567890}}')`,
           );
           const run = async (filter: JsonbFilterGroup, dialect: JsonbDialect): Promise<number[]> => {
             const { where, values } = buildJsonbQuery('data', filter, { dialect });
@@ -585,6 +585,20 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
               await run({ logic: 'and', filters: [{ field: 'ns', dataType: 'array', elementType: 'numeric', operator: 'eq', value: 12345678901234567891n }] }, dialect),
               dialect,
             ).toEqual([3]);
+            // values bound as jsonb text keep every digit too
+            const big = 12345678901234567891n;
+            const cond = (c: JsonbFilterGroup['filters'][number]): JsonbFilterGroup => ({ logic: 'and', filters: [c] });
+            expect(
+              await run(cond({ field: 'ns', dataType: 'array', elementType: 'numeric', operator: 'containsall', value: [big] }), dialect),
+              dialect,
+            ).toEqual([3]);
+            expect(
+              await run(cond({ field: 'ns', dataType: 'array', elementType: 'numeric', operator: 'containsall', value: [big - 1n] }), dialect),
+              dialect,
+            ).toEqual([]);
+            expect(await run(cond({ field: 'o', dataType: 'object', operator: 'contains', value: { k: big } }), dialect), dialect).toEqual([4]);
+            expect(await run(cond({ field: 'o', dataType: 'object', operator: 'eq', value: { k: big - 1n } }), dialect), dialect).toEqual([5]);
+            expect(await run(cond({ field: 'o', dataType: 'object', operator: 'neq', value: { k: big - 1n } }), dialect), dialect).toEqual([1, 2, 3, 4]);
           }
         });
       });

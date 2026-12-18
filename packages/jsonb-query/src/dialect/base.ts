@@ -161,7 +161,9 @@ export function valueMismatch(value: unknown, type: JsonbScalarType, isoText = f
       : 'a date as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS with Z or ±HH:MM, or a Date';
   }
   if (typeof value === 'bigint') return undefined;
-  return typeof value === 'number' && Number.isFinite(value) ? undefined : 'a finite number';
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 'a finite number';
+  // Past 2^53 a JS number has already lost digits; comparing it would be silently wrong.
+  return Number.isInteger(value) && !Number.isSafeInteger(value) ? 'a BigInt (the integer is beyond 2^53)' : undefined;
 }
 
 const NO_VALUE: ReadonlySet<string> = new Set(['isnull', 'isnotnull', 'exists', 'isempty', 'isnotempty']);

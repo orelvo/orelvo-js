@@ -103,16 +103,19 @@ const result = validateJsonbFilter(filter, {
 設 `dataTypeOptional: true` 時，條件可以不寫 `dataType`（陣列條件可以不寫 `elementType`），型別改從值
 推斷（字串配上 `gt` 這類比較運算子時視為日期）。適合不知道欄位型別、交給伺服器決定的用戶端。`buildJsonbQuery` 本身一定需要型別。
 
-它對值比 `buildJsonbQuery` 嚴格：值的型別必須符合條件宣告的型別（`numeric` 要給數字，不是 `"30"`），
-文字比對不能是空字串。
+`buildJsonbQuery` 會拒絕的值，它也會拒絕：值的型別必須符合條件宣告的型別（`numeric` 要給數字，
+不是 `"30"`），日期的值要是日期的寫法，文字裡不能有 U+0000 或只有半個的代理字元。日期的值跟建構時用的
+模式有關：如果你用 `dateMode: 'isoText'` 建構，也要把它跟上限一起傳進來（預設是 `'cast'`）。
+它只有兩個地方比較嚴格：文字比對（`contains`、`startswith`…）不能是空字串，欄位不能是空的。
 
 它用的運算子表有匯出：`JSONB_OPERATORS_BY_TYPE`、`JSONB_OBJECT_OPERATORS`、
 `JSONB_ARRAY_OPERATORS_BY_ELEMENT`、`JSONB_LOGICS`。
 
 ### 超過 2^53 的整數
 
-JavaScript 的 number 無法精確表示這種整數，所以檢查函式會拒絕它，不拿錯的值去比。請改傳 `bigint`，
-兩種方言都會逐位比較：
+JavaScript 的 number 無法精確表示這種整數，所以 `buildJsonbQuery` 與檢查函式都會拒絕它
+（`INVALID_SCALAR_VALUE` / `INVALID_ARRAY_VALUE`），不拿錯的值去比。請改傳 `bigint`，
+兩種方言都會逐位比較，放在 `containsall` 或物件的值裡面也一樣：
 
 ```typescript
 { field: 'serial', dataType: 'numeric', operator: 'eq', value: 12345678901234567891n }

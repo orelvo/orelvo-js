@@ -117,16 +117,22 @@ With `dataTypeOptional: true` a condition may leave out `dataType` (and an array
 comparison such as `gt` counts as a date). That suits a client that does not know the field
 types and leaves them to a server. `buildJsonbQuery` itself always needs them.
 
-It is stricter than `buildJsonbQuery` about values: the value must have the type the condition
-declares (`numeric` takes a number, not `"30"`), and a text match may not be an empty string.
+It refuses the same values `buildJsonbQuery` refuses: the value must have the type the condition
+declares (`numeric` takes a number, not `"30"`), a date value must be shaped like a date, and no
+text may hold U+0000 or half of a surrogate pair. Date values depend on the mode you build with:
+pass `dateMode: 'isoText'` next to the limits if you build with it (the default is `'cast'`).
+It is stricter in two ways only: a text match (`contains`, `startswith`, …) may not be an empty
+string, and a field may not be empty.
 
 The operator tables it uses are exported as `JSONB_OPERATORS_BY_TYPE`, `JSONB_OBJECT_OPERATORS`,
 `JSONB_ARRAY_OPERATORS_BY_ELEMENT` and `JSONB_LOGICS`.
 
 ### Integers beyond 2^53
 
-A JavaScript number cannot hold such an integer exactly, so the validator refuses it rather than
-compare the wrong value. Pass a `bigint` instead; both dialects compare it digit for digit:
+A JavaScript number cannot hold such an integer exactly, so `buildJsonbQuery` and the validator
+refuse it (`INVALID_SCALAR_VALUE` / `INVALID_ARRAY_VALUE`) rather than compare the wrong value. Pass
+a `bigint` instead; both dialects compare it digit for digit, also inside `containsall` and inside
+an object value:
 
 ```typescript
 { field: 'serial', dataType: 'numeric', operator: 'eq', value: 12345678901234567891n }
