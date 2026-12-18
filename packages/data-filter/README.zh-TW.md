@@ -106,7 +106,7 @@ resolvePath(data, 'user.missing', { fallbackOnEmpty: false }); // null instead o
 | `string` | 只比對存成字串的值。存成數字或布林的值一律不符合,也不拋錯。`gt` / `lt` / `range` 照字元編號排序 | `{ n: 1 }` `eq "1"` → false,`neq "1"` → true |
 | `numeric` | 只比對存成數字的值。文字、布林等其他型別一律不符合,也不拋錯 | `amount: "30"` 配 `lt 100` → false,配 `neq 100` → true |
 | `boolean` | 只比對存成 `true` / `false` 的值。`"true"`、`1`、`"yes"` 一律不符合,也不拋錯 | `ok: "true"` 配 `eq true` → false,配 `neq true` → true |
-| `date` | 用 `new Date(...)` 解析;解析不了的日期不會符合任何條件(行為不變) | |
+| `date` | 只比對寫法像日期的字串:`YYYY-MM-DD`,或 `YYYY-MM-DDTHH:MM:SS`,可帶小數秒,結尾是 `Z` 或 `±HH:MM`。只有日期的值當成 UTC 午夜。數字、布林、沒寫時區的時間、其他文字(`"Jan 15 2026"`、`"2026/01/15"`)一律不符合,也不拋錯。記憶體裡的 `Date` 物件照它代表的時刻比 | `d: 20260115` 配 `gte "2026-01-01"` → false,配 `neq "2026-01-15"` → true |
 
 - `neq` 永遠是 `eq` 的相反。
 - 存成陣列或物件的值,不是字串、數字、布林,也不是日期。單值條件不會往裡面看:
@@ -114,6 +114,8 @@ resolvePath(data, 'user.missing', { fallbackOnEmpty: false }); // null instead o
   都是 false,`neq "a"` 是 true。要比對陣列裡的元素,請用 `dataType: 'array'`。
 - 數字請存成數字。數值欄位裡的 `"30"` 不會出現在 `gt` / `lt` / `eq` 的結果裡,也不會報錯,
   所以要在寫入時轉型(見 `@orelvo/data-transform`)。
+- `date` 條件的值必須是有效的 `Date`,或上表寫法的字串;其他的(`"garbage"`、`"2026/01/15"`、數字、
+  沒寫時區的時間)會拋錯,跟 `@orelvo/jsonb-query` 建構查詢時一樣。
 - 條件的值本身仍會轉型:數值條件給 `value: "100"` 可以用;給的不是數字(`""`、`"abc"`)會拋錯。
 - `isnull` / `isnotnull` 不看型別。存成空陣列 `[]` 是有值,不是 null:`isnull` 為 false。
 - `range` 的兩個值照給的順序用,跟 SQL 的 `BETWEEN` 一樣:`range [40, 1]` 什麼都不符合。

@@ -5,21 +5,13 @@ import { TextMatch } from './TextMatch';
 import { NumericMatch } from './NumericMatch';
 import { DateMatch } from './DateMatch';
 import { BooleanMatch } from './BooleanMatch';
+import { dateValue, storedDate } from './dateShape';
 import type { MatchQueryDataType, ObjectData } from '../types';
-
-function toTimestamp(value: unknown): number {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-  const d = typeTransfer(value, 'date');
-  return d instanceof Date ? d.getTime() : Number(d);
-}
 
 /** Strict, transform-aware per-element equality (∃ uses this for eq/containsall). */
 function eqElement(el: unknown, value: unknown, elementType: MatchQueryDataType): boolean {
-  if (elementType === 'date') {
-    // `new Date(['2026-01-15'])` would read a nested array as a date.
-    const a = Array.isArray(el) ? NaN : toTimestamp(el);
-    return !Number.isNaN(a) && a === toTimestamp(value);
-  }
+  // NaN (an element that is not a date) equals nothing.
+  if (elementType === 'date') return storedDate(el) === dateValue(value, 'eq', 'an array element');
   // `==`: the value may be a bigint, which equals the number it stands for.
   if (elementType === 'numeric') return typeof el === 'number' && el == typeTransfer(value, 'number');
   if (elementType === 'boolean') return typeof el === 'boolean' && el === typeTransfer(value, 'boolean');

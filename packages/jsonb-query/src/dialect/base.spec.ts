@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
   fieldAccess,
@@ -272,5 +274,12 @@ describe('assertField — an empty path or segment is refused', () => {
   });
   it.each(['a', 'a.b', '$a', 'a[0]', 'a.0', ' '])('takes %j', (field) => {
     expect(assertField(field)).toBe(field);
+  });
+});
+
+describe('DATE_SHAPE — one definition for every engine', () => {
+  it('is the pattern the shared case file states, which data-filter checks its own copy against', () => {
+    const file = JSON.parse(readFileSync(join(__dirname, '../../contract/date-dirty-values.json'), 'utf8')) as { dateShape: string };
+    expect(DATE_SHAPE).toBe(file.dateShape);
   });
 });

@@ -1,5 +1,6 @@
 {
   "description": "Date conditions on values that are not dates. The rule: a date condition compares only a stored string shaped as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS[.fff](Z|±HH:MM); any other stored value does not match and does not fail the query. A stored datetime ending in Z (what Date#toISOString and toDateTimeText write) matches in every engine and on every PostgreSQL version. Shared by jsonb-query (both dialects) and data-filter. These are the answers of dateMode 'cast', which compares moments: a stored offset time or a time without milliseconds matches, and a plain date compares with a datetime. An engine that compares dates as fixed-width text (dateMode 'isoText', Funda) answers differently and does not run this file.",
+  "dateShape": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+|)(Z|[+-][0-9]{2}:[0-9]{2})|)$",
   "requires": {
     "jsonb-query.jsonpath": {
       "postgres": ">=12"
@@ -231,18 +232,7 @@
         "ids": [
           1,
           2
-        ],
-        "by": {
-          "data-filter": {
-            "ids": [
-              1,
-              2,
-              5,
-              6
-            ],
-            "reason": "data-filter reads a stored number or boolean as milliseconds since 1970 (docs 5 and 6)"
-          }
-        }
+        ]
       }
     },
     {
@@ -489,16 +479,7 @@
       "expect": {
         "ids": [
           12
-        ],
-        "by": {
-          "data-filter": {
-            "ids": [
-              12,
-              13
-            ],
-            "reason": "data-filter reads a stored number as milliseconds since 1970 (the 7 in doc 13)"
-          }
-        }
+        ]
       }
     },
     {
@@ -620,17 +601,7 @@
         "ids": [
           14,
           18
-        ],
-        "by": {
-          "data-filter": {
-            "ids": [
-              14,
-              15,
-              18
-            ],
-            "reason": "data-filter reads a stored number as milliseconds since 1970 (the 5 in doc 15)"
-          }
-        }
+        ]
       }
     },
     {

@@ -1,7 +1,7 @@
-import { typeTransfer } from '../filter/matchQuery';
 import type { DateFilterOperator, ValueType, ObjectData } from '../types';
 import { resolvePath } from '../path/resolve';
 import { DATE_OPERATORS, assertOperator } from './operators';
+import { dateValue, storedDate } from './dateShape';
 
 export class DateMatch {
   isMatch = false;
@@ -22,27 +22,15 @@ export class DateMatch {
       this.validPath = false;
     }
 
-    this.values = (Array.isArray(value) ? value : [value]).map((i) =>
-      this.toTimestamp(i),
-    );
-
-    // A stored array is not a date: it is never spread into its elements (and
-    // `new Date(['2026-01-15'])` would read it as one).
-    const targets = Array.isArray(target) ? [] : [this.toTimestamp(target as string | number | boolean | Date)];
-    this.targets = targets;
-
-    this.missing = target === null || target === undefined;
-    if (this.missing) {
-      this.targets = [];
-    }
-
     assertOperator('date', this.operator, DATE_OPERATORS);
-    this.isMatch = this[this.operator as Exclude<typeof this.operator, 'exists'>]();
-  }
+    const nullCheck = operator === 'isnull' || operator === 'isnotnull';
+    this.values = nullCheck ? [] : (Array.isArray(value) ? value : [value]).map((i) => dateValue(i, operator, field));
 
-  private toTimestamp(val: string | number | boolean | Date): number {
-    const transferred = typeTransfer(val, 'date');
-    return transferred instanceof Date ? transferred.getTime() : Number(transferred);
+    // Only a stored string shaped like a date is one (NaN otherwise, which
+    // compares false with everything): not a number, not an array, not a Date.
+    this.missing = target === null || target === undefined;
+    this.targets = this.missing ? [] : [storedDate(target)];
+    this.isMatch = this[this.operator as Exclude<typeof this.operator, 'exists'>]();
   }
 
   private eq() {

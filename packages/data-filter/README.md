@@ -113,7 +113,7 @@ engines do, so the in-memory engine agrees with them:
 | `string` | Only a stored string is compared. A stored number or boolean never matches and never throws. `gt` / `lt` / `range` order by code point | `{ n: 1 }` `eq "1"` → false, `neq "1"` → true |
 | `numeric` | Only a stored number is compared. Text, booleans and anything else never match and never throw | `amount: "30"` with `lt 100` → false, `neq 100` → true |
 | `boolean` | Only a stored `true` / `false` is compared. `"true"`, `1`, `"yes"` never match and never throw | `ok: "true"` with `eq true` → false, `neq true` → true |
-| `date` | Parsed with `new Date(...)`; an unparseable date matches nothing (unchanged) | |
+| `date` | Only a stored string shaped like a date is compared: `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM:SS` with an optional fraction and `Z` or `±HH:MM`. A plain date is midnight UTC. A number, a boolean, a time without an offset and any other text (`"Jan 15 2026"`, `"2026/01/15"`) never match and never throw. A `Date` object in memory is taken as the moment it is | `d: 20260115` with `gte "2026-01-01"` → false, `neq "2026-01-15"` → true |
 
 - `neq` is always the opposite of `eq`.
 - A stored array or object is not a string, a number, a boolean or a date. A
@@ -123,6 +123,9 @@ engines do, so the in-memory engine agrees with them:
   `dataType: 'array'`.
 - Store numbers as numbers. `"30"` in a numeric field is silently left out of
   `gt` / `lt` / `eq` results, so convert on write (see `@orelvo/data-transform`).
+- A `date` condition value must be a valid `Date` or a string in the shape of
+  the table above; anything else (`"garbage"`, `"2026/01/15"`, a number, a time
+  without an offset) throws, as `@orelvo/jsonb-query` does when it builds a query.
 - The filter value itself is still converted: `value: "100"` on a numeric
   condition works, and a value that is not a number (`""`, `"abc"`) throws.
 - `isnull` / `isnotnull` do not look at the type. A stored empty array `[]` is
