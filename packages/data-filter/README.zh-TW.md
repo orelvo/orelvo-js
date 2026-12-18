@@ -160,7 +160,8 @@ supportedOperators('array', 'string');  // readonly ['eq', 'contains', …] — 
 
 範圍:**只驗詞彙**。不驗樹的形狀(那是
 [`@orelvo/filter-builder`](../filter-builder) 的 `parseFilterGroup`),也不驗 `value`
-與運算子的搭配(`range` 需要剛好兩個值,仍是執行期例外)。
+與運算子的搭配(`range` 需要剛好兩個值,仍是執行期例外)。只有一種值會驗:物件的
+`eq` / `neq` / `contains` 沒給物件當值時,會回報 `invalidValue`,因為執行時會拋錯。
 
 > `MatchQueryDataType` **不是**這份清單,它是較窄的純量/元素詞彙
 > (`string | numeric | boolean | date`),也就是 `array` 條件的 `elementType` 可用值。

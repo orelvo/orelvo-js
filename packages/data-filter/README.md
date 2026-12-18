@@ -175,7 +175,9 @@ engine then rejects. The lists are `Object.keys` of presence maps typed against
 Scope: **vocabulary only**. It does not check the tree's shape (use
 `parseFilterGroup` from [`@orelvo/filter-builder`](../filter-builder)) nor whether
 `value` suits the operator (`range` wanting exactly two values is still a
-runtime throw).
+runtime throw). One value is checked: an object `eq` / `neq` / `contains`
+without a plain object value is reported as `invalidValue`, because the
+evaluator throws on it.
 
 > `MatchQueryDataType` is **not** this list — it is the narrower scalar/element
 > vocabulary (`string | numeric | boolean | date`), which is what an `array`

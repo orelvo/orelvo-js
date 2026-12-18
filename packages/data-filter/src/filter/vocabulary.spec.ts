@@ -7,7 +7,7 @@ import {
   validateCondition,
   validateMatchQuery,
 } from './vocabulary';
-import { createMatchQuery } from './matchQuery';
+import { createMatchQuery, matchQuery } from './matchQuery';
 import type { MatchQueryMetadata, ObjectData } from '../types';
 
 /** A row rich enough that every dataType resolves to a plausible value. */
@@ -375,5 +375,45 @@ describe('validateCondition — non-string tokens and unresolvable fields', () =
   it('rejects a non-string field', () => {
     const result = validateCondition({ field: 42, dataType: 'string', operator: 'eq', value: 'x' });
     expect(result.ok === false && result.issues[0]!.code).toBe('unsupportedPath');
+  });
+});
+
+describe('an object condition without a plain object value', () => {
+  const object = (operator: string, value?: unknown) => ({ field: 'o', dataType: 'object', operator, value });
+  it.each(['eq', 'neq', 'contains'])('%s is refused, as matchQuery throws on it', (operator) => {
+    for (const value of [undefined, null, 'x', 5, true, ['a'], new Date(0)]) {
+      const condition = object(operator, value);
+      const result = validateCondition(condition);
+      expect(result).toMatchObject({ ok: false, issues: [{ code: 'invalidValue', path: '' }] });
+      let thrown = '';
+      try {
+        matchQuery({ o: {} }, { logic: 'and', filters: [condition as never] });
+      } catch (error) {
+        thrown = (error as Error).message;
+      }
+      // same wording as the evaluator
+      expect(result.ok === false && result.issues[0]!.message).toBe(thrown);
+    }
+    expect(validateCondition(object(operator, {})).ok).toBe(true);
+    expect(validateCondition(object(operator, { a: 1 })).ok).toBe(true);
+    // an '=' expression is resolved by the async api before the matcher sees it
+    expect(validateCondition(object(operator, '=ctx.profile')).ok).toBe(true);
+  });
+  it('is found inside groups and elemmatch, with its path', () => {
+    const result = validateMatchQuery({
+      logic: 'and',
+      filters: [
+        { field: 'items', dataType: 'array', elementType: 'object', operator: 'elemmatch', filters: { logic: 'and', filters: [object('contains')] } },
+        { logic: 'or', filters: [object('eq', 'x')] },
+      ],
+    });
+    expect(result.ok === false && result.issues.map((i) => [i.code, i.path])).toEqual([
+      ['invalidValue', 'filters[0].filters.filters[0]'],
+      ['invalidValue', 'filters[1].filters[0]'],
+    ]);
+  });
+  it.each(['isnull', 'isnotnull', 'exists'])('%s needs no value', (operator) => {
+    expect(validateCondition(object(operator)).ok).toBe(true);
+    expect(validateCondition(object(operator, 'stray')).ok).toBe(true);
   });
 });
