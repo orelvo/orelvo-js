@@ -37,7 +37,7 @@ function renderCondition(
   dialect: JsonbQueryDialect,
   ctx: RenderContext,
 ): string {
-  assertCondition(node);
+  assertCondition(node, dialect === legacyIsoTextDialect);
   if (isElemMatch(node)) {
     return dialect.renderElemMatch(column, node, ctx);
   }

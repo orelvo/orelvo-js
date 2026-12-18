@@ -430,7 +430,12 @@ boolean → `eq terms`。
 這裡只檢查寫法。寫法對但不存在的日期（例如 `2026-02-30T00:00:00Z`）仍然會讓
 PostgreSQL 對整個查詢報錯。日期請在寫入時就檢查。
 
-條件自己的值不檢查寫法：PostgreSQL 讀不懂的 `date` 值，仍然會在執行查詢時失敗。
+條件自己的值也是同樣的規則，兩種方言都一樣：`date` 的值要是有效的 `Date`，或是上面兩種寫法
+之一的字串。其他的值（`"garbage"`、`""`、沒寫時區的時間）在建構查詢時就會丟
+`INVALID_SCALAR_VALUE` / `INVALID_ARRAY_VALUE`。`dateMode: 'isoText'` 是照文字比，
+所以任何字串都收，`Date` 不收。`validateJsonbFilter` 檢查的是同一件事；如果你用 `isoText`
+建構，也要傳 `dateMode: 'isoText'` 給它。跟存的值一樣，這裡只檢查寫法：`2026-02-30`
+這種值仍然會在執行查詢時失敗。
 - 陣列條件遇到**非陣列的儲存值**時，兩種方言仍不同（jsonpath lax 模式會把純量包成陣列——見語意注意事項）。
 
 ### 語意注意事項

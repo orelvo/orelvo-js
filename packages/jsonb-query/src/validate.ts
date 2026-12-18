@@ -1,4 +1,4 @@
-import type { JsonbScalarType } from './types';
+import type { JsonbDateMode, JsonbScalarType } from './types';
 import {
   ARRAY_OPERATORS_BY_ELEMENT,
   LOGICS,
@@ -44,6 +44,11 @@ export interface JsonbFilterLimits {
    * itself always needs the types.
    */
   dataTypeOptional?: boolean;
+  /**
+   * Not a limit: the `dateMode` the filter will be built with (default 'cast').
+   * It decides what a date value may be — see `validateJsonbFilter`.
+   */
+  dateMode?: JsonbDateMode;
 }
 
 const OBJECT_ONLY: ReadonlySet<unknown> = new Set(['haskey', 'hasanykey', 'hasallkeys']);
@@ -69,8 +74,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date);
 
 /** As `valueMismatch`, and a number past 2^53 is refused too. */
-function mismatch(value: unknown, type: JsonbScalarType): string | undefined {
-  const wanted = valueMismatch(value, type);
+function mismatch(value: unknown, type: JsonbScalarType, isoText: boolean): string | undefined {
+  const wanted = valueMismatch(value, type, isoText);
   if (wanted || type !== 'numeric' || typeof value !== 'number') return wanted;
   // Past 2^53 a JS number has already lost digits; comparing it would be silently wrong.
   return Number.isInteger(value) && !Number.isSafeInteger(value) ? 'a BigInt (the integer is beyond 2^53)' : undefined;
@@ -79,6 +84,11 @@ function mismatch(value: unknown, type: JsonbScalarType): string | undefined {
 /**
  * Check a filter without building SQL. Collects every problem, each with its
  * place in the tree. Never throws, whatever it is given.
+ *
+ * It accepts what `buildJsonbQuery` accepts for the same `dateMode`. With the
+ * default 'cast' a date value is a valid `Date` or a string shaped as
+ * `YYYY-MM-DD` / `YYYY-MM-DDTHH:MM:SS[.fff]` + `Z` or `±HH:MM`; pass
+ * `dateMode: 'isoText'` if you build with it (any string, no `Date`).
  */
 export function validateJsonbFilter(filter: unknown, limits: JsonbFilterLimits = {}): JsonbFilterValidation {
   const issues: JsonbFilterIssue[] = [];
@@ -106,7 +116,7 @@ export function validateJsonbFilter(filter: unknown, limits: JsonbFilterLimits =
   };
 
   const checkScalar = (value: unknown, type: JsonbScalarType, path: string): void => {
-    const wanted = mismatch(value, type);
+    const wanted = mismatch(value, type, limits.dateMode === 'isoText');
     if (wanted) {
       const empty = value === null || value === undefined;
       add(empty ? 'invalid' : 'type_mismatch', path, empty ? 'a value is required' : `expected ${wanted}`);

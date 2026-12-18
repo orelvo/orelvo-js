@@ -490,8 +490,14 @@ Only the shape is checked. A date that has the shape but does not exist, such
 as `2026-02-30T00:00:00Z`, still makes PostgreSQL raise an error for the whole
 query. Validate dates when you write them.
 
-The condition value itself is not checked for shape: a `date` value PostgreSQL
-cannot read as a time still fails when the query runs.
+The condition value follows the same rule, in both dialects: a `date` value is
+a valid `Date` or a string in one of the two shapes above. Anything else
+(`"garbage"`, `""`, a time without an offset) throws `INVALID_SCALAR_VALUE` /
+`INVALID_ARRAY_VALUE` when the query is built. With `dateMode: 'isoText'` the
+value is compared as text, so any string is taken and a `Date` is not.
+`validateJsonbFilter` checks the same thing; pass it `dateMode: 'isoText'` if
+you build with that mode. As with stored values, only the shape is checked: a
+value such as `2026-02-30` still fails when the query runs.
 - A *non-array stored value* under an array condition still diverges between
   dialects (jsonpath lax mode wraps the scalar — see the Semantics notes).
 

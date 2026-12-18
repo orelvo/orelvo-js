@@ -119,13 +119,23 @@ export function assertField(field: string): string {
   return field;
 }
 
-/** What a condition value must be to be compared as `type`; `undefined` when it fits. */
-export function valueMismatch(value: unknown, type: JsonbScalarType): string | undefined {
+const DATE_VALUE = /* @__PURE__ */ new RegExp(DATE_SHAPE);
+
+/**
+ * What a condition value must be to be compared as `type`; `undefined` when it
+ * fits. A date string must have the shape a stored date must have (DATE_SHAPE):
+ * anything else would raise in PostgreSQL (legacy) or match nothing (jsonpath).
+ * With `isoText` a date is compared as text, so any string will do, and only a string.
+ */
+export function valueMismatch(value: unknown, type: JsonbScalarType, isoText = false): string | undefined {
   if (type === 'string') return typeof value === 'string' ? undefined : 'a string';
   if (type === 'boolean') return typeof value === 'boolean' ? undefined : 'a boolean';
   if (type === 'date') {
+    if (isoText) return typeof value === 'string' ? undefined : 'a string (dateMode "isoText" compares text)';
     if (value instanceof Date) return Number.isNaN(value.getTime()) ? 'a valid date' : undefined;
-    return typeof value === 'string' ? undefined : 'a date string';
+    return typeof value === 'string' && DATE_VALUE.test(value)
+      ? undefined
+      : 'a date as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS with Z or ±HH:MM, or a Date';
   }
   if (typeof value === 'bigint') return undefined;
   return typeof value === 'number' && Number.isFinite(value) ? undefined : 'a finite number';
@@ -138,14 +148,19 @@ const NO_VALUE: ReadonlySet<string> = new Set(['isnull', 'isnotnull', 'exists', 
  * A mistyped value would fail the cast in one dialect and match a value of the
  * other type in the other.
  */
-function assertTypedValue(operator: string, value: JsonbValue | JsonbValue[] | undefined, type: JsonbScalarType): void {
+function assertTypedValue(
+  operator: string,
+  value: JsonbValue | JsonbValue[] | undefined,
+  type: JsonbScalarType,
+  isoText: boolean,
+): void {
   if (NO_VALUE.has(operator)) return;
   const list = operator === 'range' || operator === 'terms' || operator === 'containsall';
   const items = list
     ? assertArrayValue(operator, value, operator === 'range' ? 2 : undefined)
     : [assertScalarValue(operator, value)];
   for (const item of items) {
-    const wanted = valueMismatch(item, type);
+    const wanted = valueMismatch(item, type, isoText);
     const problem = wanted ? `requires ${wanted}` : typeof item === 'string' && !isStorableText(item) ? UNSTORABLE : undefined;
     if (problem) {
       throw new JsonbQueryError(
@@ -301,7 +316,8 @@ export const ARRAY_OPERATORS_BY_ELEMENT: Record<JsonbScalarType, ReadonlySet<str
   boolean: new Set(['eq', 'neq', 'terms', 'isnull', 'isnotnull', 'exists', 'isempty', 'isnotempty']),
 };
 
-export function assertCondition(node: JsonbCondition): void {
+/** `isoText`: dates are compared as text (dateMode 'isoText'), which changes what a date value may be. */
+export function assertCondition(node: JsonbCondition, isoText = false): void {
   assertField(node.field);
   if (node.dataType === 'object') {
     if (!OBJECT_OPERATORS.has(node.operator)) {
@@ -345,11 +361,11 @@ export function assertCondition(node: JsonbCondition): void {
         'UNSUPPORTED_OPERATOR',
       );
     }
-    assertTypedValue(node.operator, node.value, node.elementType);
+    assertTypedValue(node.operator, node.value, node.elementType, isoText);
     return;
   }
   assertOperatorForType(node.dataType, node.operator);
-  assertTypedValue(node.operator, node.value, node.dataType);
+  assertTypedValue(node.operator, node.value, node.dataType, isoText);
 }
 
 /**
