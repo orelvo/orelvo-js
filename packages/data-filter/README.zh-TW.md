@@ -206,6 +206,10 @@ matchQuery(data, wrap({ field: 'tags', dataType: 'array', elementType: 'string',
 matchQuery(data, wrap({ field: 'tags', dataType: 'array', elementType: 'string', operator: 'containsall', value: ['a', 'b'] }));
 
 // arrays of objects: elemmatch — the SAME element must satisfy all sub-conditions
+// 只比對是物件的元素:null、單值、巢狀陣列永遠不算符合,就算裡面用 neq / isnull / not
+// 也一樣(`items` 裡混進一個 null,不會讓 `status neq "done"` 成立)。記憶體裡的 Date
+// 也不算物件(存起來就是字串);其他物件照它自己的鍵來讀。
+// 陣列裡一個物件都沒有時,not(elemmatch) 成立。
 matchQuery(data, wrap({
   field: 'items', dataType: 'array', elementType: 'object', operator: 'elemmatch',
   filters: { logic: 'and', filters: [

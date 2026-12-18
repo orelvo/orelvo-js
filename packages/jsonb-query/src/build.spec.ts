@@ -256,7 +256,7 @@ describe('buildJsonbQuery — phase 2', () => {
     expect(buildJsonbQuery('data', filter)).toEqual({
       where:
         `(exists (select 1 from jsonb_array_elements(${GUARD('"data"', '$1')}) as e1 ` +
-        `where (((e1.value #>> $2) = $3) and jsonb_typeof(e1.value #> $2) = 'string') and (case when jsonb_typeof(e1.value #> $4) = 'number' then ((e1.value #>> $4)::numeric > $5) else false end)))`,
+        `where case when jsonb_typeof(e1.value) = 'object' then (((e1.value #>> $2) = $3) and jsonb_typeof(e1.value #> $2) = 'string') and (case when jsonb_typeof(e1.value #> $4) = 'number' then ((e1.value #>> $4)::numeric > $5) else false end) else false end))`,
       values: [['items'], ['sku'], 'x', ['qty'], 1],
       from: [],
     });
@@ -287,7 +287,7 @@ describe('buildJsonbQuery — phase 2', () => {
     expect(buildJsonbQuery('data', filter, { dialect: 'jsonpath' })).toEqual({
       where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)',
       values: [
-        'strict $."items"[*] ? (@."sku" == $v0 && (@."qty" > $v1 || @."flag" == $v2))',
+        'strict $."items"[*] ? (@.type() == "object" && (@."sku" == $v0 && (@."qty" > $v1 || @."flag" == $v2)))',
         { v0: 'x', v1: 10, v2: true },
       ],
       from: [],
@@ -316,13 +316,13 @@ describe('buildJsonbQuery — phase 2', () => {
     expect(buildJsonbQuery('data', filter)).toEqual({
       where:
         `(exists (select 1 from jsonb_array_elements(${GUARD('"data"', '$1')}) as e1 ` +
-        `where (((e1.value #>> $2) = $3) and jsonb_typeof(e1.value #> $2) = 'string') and ` +
-        `(exists (select 1 from jsonb_array_elements(${GUARD('e1.value', '$4')}) as e2 where (((e2.value #>> $5) = $6) and jsonb_typeof(e2.value #> $5) = 'string')))))`,
+        `where case when jsonb_typeof(e1.value) = 'object' then (((e1.value #>> $2) = $3) and jsonb_typeof(e1.value #> $2) = 'string') and ` +
+        `(exists (select 1 from jsonb_array_elements(${GUARD('e1.value', '$4')}) as e2 where case when jsonb_typeof(e2.value) = 'object' then (((e2.value #>> $5) = $6) and jsonb_typeof(e2.value #> $5) = 'string') else false end)) else false end))`,
       values: [['orders'], ['status'], 'open', ['lines'], ['sku'], 'x'],
       from: [],
     });
     expect(buildJsonbQuery('data', filter, { dialect: 'jsonpath' }).values).toEqual([
-      'strict $."orders"[*] ? (@."status" == $v0 && exists (@."lines"[*] ? (@."sku" == $v1)))',
+      'strict $."orders"[*] ? (@.type() == "object" && (@."status" == $v0 && exists (@."lines"[*] ? (@.type() == "object" && (@."sku" == $v1)))))',
       { v0: 'open', v1: 'x' },
     ]);
   });
@@ -391,7 +391,7 @@ describe('buildJsonbQuery — phase 2', () => {
     // legacy: outer EXISTS over elements; the inner scalar-array neq is a
     // negated nested EXISTS.
     const legacy = buildJsonbQuery('data', filter).where;
-    expect(legacy).toContain('as e1 where (not coalesce((exists');
+    expect(legacy).toContain("as e1 where case when jsonb_typeof(e1.value) = 'object' then (not coalesce((exists");
     expect(legacy).toContain("where (((e2.v #>> '{}') = $3) and jsonb_typeof(e2.v) = 'string')");
     // jsonpath: native path predicate with the negated inner exists.
     const jp = buildJsonbQuery('data', filter, { dialect: 'jsonpath' });
@@ -419,8 +419,8 @@ describe('buildJsonbQuery — phase 2', () => {
         },
       ],
     };
-    // legacy renders `where (false)`; jsonpath renders the `1 == 0` identity.
-    expect(buildJsonbQuery('data', nestedEmpty).where).toContain('where (false)');
+    // legacy renders `then (false)`; jsonpath renders the `1 == 0` identity.
+    expect(buildJsonbQuery('data', nestedEmpty).where).toContain("where case when jsonb_typeof(e1.value) = 'object' then (false) else false end");
     expect(buildJsonbQuery('data', nestedEmpty, { dialect: 'jsonpath' }).values[0]).toContain('1 == 0');
   });
 
@@ -524,7 +524,7 @@ describe('buildJsonbQuery — nor/not logical operators', () => {
       }).where,
     ).toBe(
       `(exists (select 1 from jsonb_array_elements(${GUARD2('"data"', '$1')}) as e1 ` +
-        `where (((e1.value #>> $2) = $3) and jsonb_typeof(e1.value #> $2) = 'string') and ((not coalesce(((case when jsonb_typeof(e1.value #> $4) = 'number' then ((e1.value #>> $4)::numeric > $5) else false end)), false)))))`,
+        `where case when jsonb_typeof(e1.value) = 'object' then (((e1.value #>> $2) = $3) and jsonb_typeof(e1.value #> $2) = 'string') and ((not coalesce(((case when jsonb_typeof(e1.value #> $4) = 'number' then ((e1.value #>> $4)::numeric > $5) else false end)), false))) else false end))`,
     );
   });
 

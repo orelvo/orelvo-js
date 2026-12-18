@@ -41,6 +41,15 @@ function pathNot(pred: string): string {
   return `(${pred}) is unknown || !(${pred})`;
 }
 
+/**
+ * An elemmatch body, for object elements only: null, a scalar or a nested array
+ * never satisfies it. The SQL form (legacy renderElemMatch) has the same test.
+ * `.type()` is in every version that has jsonpath (PostgreSQL 12).
+ */
+function objectElement(pred: string): string {
+  return `@.type() == "object" && (${pred})`;
+}
+
 const COMPARATORS: Partial<Record<JsonbScalarOperator, string>> = {
   eq: '==',
   gt: '>',
@@ -234,7 +243,7 @@ function conditionPredicate(node: JsonbCondition, sink: VarSink): string {
     if (inner.length === 0) {
       throw new JsonbQueryError('Operator "elemmatch" requires a filter group with at least one condition', 'EMPTY_FILTER_GROUP');
     }
-    return `exists (${memberAccessor('@', node.field)}[*] ? (${inner}))`;
+    return `exists (${memberAccessor('@', node.field)}[*] ? (${objectElement(inner)}))`;
   }
   if (node.dataType === 'array') {
     // scalar-element array nested inside elemmatch.
@@ -336,7 +345,7 @@ export const jsonpathDialect: JsonbQueryDialect = {
     }
     return pathExists(
       column,
-      `strict ${memberAccessor('$', condition.field)}[*] ? (${pred})`,
+      `strict ${memberAccessor('$', condition.field)}[*] ? (${objectElement(pred)})`,
       sink.vars,
       ctx.params,
     );

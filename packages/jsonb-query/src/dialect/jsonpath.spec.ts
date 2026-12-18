@@ -202,7 +202,7 @@ describe('jsonpathDialect.renderElemMatch', () => {
       }),
     ).toEqual({
       where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)',
-      values: ['strict $."items"[*] ? (@."sku" == $v0 && @."qty" > $v1)', { v0: 'x', v1: 1 }],
+      values: ['strict $."items"[*] ? (@.type() == "object" && (@."sku" == $v0 && @."qty" > $v1))', { v0: 'x', v1: 1 }],
     });
   });
 
@@ -222,7 +222,7 @@ describe('jsonpathDialect.renderElemMatch', () => {
         ],
       }).values[0],
     ).toBe(
-      'strict $."items"[*] ? (@."sku" == $v0 && ((@."qty" >= $v1 && @."qty" <= $v2) || (@."tag" == $v3 || @."tag" == $v4)))',
+      'strict $."items"[*] ? (@.type() == "object" && (@."sku" == $v0 && ((@."qty" >= $v1 && @."qty" <= $v2) || (@."tag" == $v3 || @."tag" == $v4))))',
     );
   });
 
@@ -238,7 +238,7 @@ describe('jsonpathDialect.renderElemMatch', () => {
         ],
       }).values[0],
     ).toBe(
-      'strict $."items"[*] ? (@."detail"."x" == $v0 && @."s" starts with $v1 && ((@."n" != null) is unknown || !(@."n" != null)) && @."m" != null)',
+      'strict $."items"[*] ? (@.type() == "object" && (@."detail"."x" == $v0 && @."s" starts with $v1 && ((@."n" != null) is unknown || !(@."n" != null)) && @."m" != null))',
     );
   });
 
@@ -254,7 +254,7 @@ describe('jsonpathDialect.renderElemMatch', () => {
           },
         ],
       }).values[0],
-    ).toBe('strict $."orders"[*] ? (@."status" == $v0 && exists (@."lines"[*] ? (@."sku" == $v1)))');
+    ).toBe('strict $."orders"[*] ? (@.type() == "object" && (@."status" == $v0 && exists (@."lines"[*] ? (@.type() == "object" && (@."sku" == $v1)))))');
   });
 
   it('passes an empty vars object when no vars are used', () => {
@@ -265,7 +265,7 @@ describe('jsonpathDialect.renderElemMatch', () => {
       }),
     ).toEqual({
       where: `jsonb_path_exists("data", $1::jsonpath, '{}', true)`,
-      values: ['strict $."items"[*] ? (@."s" like_regex "x")'],
+      values: ['strict $."items"[*] ? (@.type() == "object" && (@."s" like_regex "x"))'],
     });
   });
 
@@ -275,7 +275,7 @@ describe('jsonpathDialect.renderElemMatch', () => {
         logic: 'and',
         filters: [{ field: 'a"b', dataType: 'string', operator: 'eq', value: 'x' }],
       }).values[0],
-    ).toBe('strict $."items"[*] ? (@."a\\"b" == $v0)');
+    ).toBe('strict $."items"[*] ? (@.type() == "object" && (@."a\\"b" == $v0))');
   });
 
   it('renders scalar-array conditions inside elemmatch as a nested path predicate', () => {
@@ -346,7 +346,7 @@ describe('jsonpathDialect.renderElemMatch — nor/not groups', () => {
           { field: 'b', dataType: 'numeric', operator: 'eq', value: 2 },
         ],
       }).values[0],
-    ).toBe('strict $."items"[*] ? ((@."a" == $v0 || @."b" == $v1) is unknown || !(@."a" == $v0 || @."b" == $v1))');
+    ).toBe('strict $."items"[*] ? (@.type() == "object" && ((@."a" == $v0 || @."b" == $v1) is unknown || !(@."a" == $v0 || @."b" == $v1)))');
   });
 
   it('negates a nested not group with (…) is unknown || !(…) and wraps it in the conjunction', () => {
@@ -361,7 +361,7 @@ describe('jsonpathDialect.renderElemMatch — nor/not groups', () => {
           },
         ],
       }).values[0],
-    ).toBe('strict $."items"[*] ? (@."sku" == $v0 && ((@."qty" > $v1) is unknown || !(@."qty" > $v1)))');
+    ).toBe('strict $."items"[*] ? (@.type() == "object" && (@."sku" == $v0 && ((@."qty" > $v1) is unknown || !(@."qty" > $v1))))');
   });
 });
 
