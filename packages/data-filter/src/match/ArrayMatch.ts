@@ -5,24 +5,18 @@ import { TextMatch } from './TextMatch';
 import { NumericMatch } from './NumericMatch';
 import { DateMatch } from './DateMatch';
 import { BooleanMatch } from './BooleanMatch';
+import { dateValue, storedDate } from './dateShape';
 import type { MatchQueryDataType, ObjectData } from '../types';
-
-function toTimestamp(value: unknown): number {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-  const d = typeTransfer(value, 'date');
-  return d instanceof Date ? d.getTime() : Number(d);
-}
 
 /** Strict, transform-aware per-element equality (∃ uses this for eq/containsall). */
 function eqElement(el: unknown, value: unknown, elementType: MatchQueryDataType): boolean {
-  if (elementType === 'date') {
-    const a = toTimestamp(el);
-    return !Number.isNaN(a) && a === toTimestamp(value);
-  }
+  // An element that is not a date (undefined) equals nothing.
+  if (elementType === 'date') return dateValue(value, 'eq', 'an array element') === storedDate(el);
   // `==`: the value may be a bigint, which equals the number it stands for.
-  if (elementType === 'numeric') return typeof el === 'number' && el == typeTransfer(value, 'number');
-  if (elementType === 'boolean') return typeof el === 'boolean' && el === typeTransfer(value, 'boolean');
-  return typeof el === 'string' && el === typeTransfer(value, 'string');
+  // The value is converted first, so that a bad one throws whatever the element is.
+  if (elementType === 'numeric') return el == typeTransfer(value, 'number') && typeof el === 'number';
+  if (elementType === 'boolean') return el === typeTransfer(value, 'boolean') && typeof el === 'boolean';
+  return el === typeTransfer(value, 'string') && typeof el === 'string';
 }
 
 /** Reuse a scalar matcher over the resolved elements for the ∃ comparison ops. */
@@ -32,19 +26,23 @@ function scalarElementMatch(
   value: unknown,
   elements: unknown[],
 ): { isMatch: boolean } {
-  const data = { __el__: elements } as unknown as ObjectData;
-  switch (elementType) {
-    case 'string':
-      return new TextMatch('__el__', operator as never, value as never, data);
-    case 'numeric':
-      return new NumericMatch('__el__', operator as never, value as never, data);
-    case 'date':
-      return new DateMatch('__el__', operator as never, value as never, data);
-    case 'boolean':
-      return new BooleanMatch('__el__', operator as never, value as never, data);
-    default:
-      return { isMatch: false };
-  }
+  // One matcher per element: an element that is itself an array is not a scalar.
+  const one = (el: unknown): { isMatch: boolean } => {
+    const data = { __el__: el } as unknown as ObjectData;
+    switch (elementType) {
+      case 'string':
+        return new TextMatch('__el__', operator as never, value as never, data);
+      case 'numeric':
+        return new NumericMatch('__el__', operator as never, value as never, data);
+      case 'date':
+        return new DateMatch('__el__', operator as never, value as never, data);
+      case 'boolean':
+        return new BooleanMatch('__el__', operator as never, value as never, data);
+      default:
+        return { isMatch: false };
+    }
+  };
+  return { isMatch: elements.some((el) => one(el).isMatch) };
 }
 
 export class ArrayMatch {
@@ -75,6 +73,11 @@ export class ArrayMatch {
       this.isMatch = raw !== null && raw !== undefined;
       return;
     }
+    // The value is checked whatever the row holds: a bad one throws for an
+    // empty array and for a missing field too, not only once an element turns up.
+    if (operator === 'eq') eqElement(undefined, value, elementType);
+    else if (operator === 'containsall') (Array.isArray(value) ? value : [value]).forEach((w) => eqElement(undefined, w, elementType));
+    else scalarElementMatch(elementType, operator, value, [undefined]);
     if (!Array.isArray(raw)) {
       this.isMatch = false; // non-array → empty → no match
       return;

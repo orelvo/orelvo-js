@@ -68,8 +68,8 @@ describe('buildJsonbQuery', () => {
       filters: [{ field: 'name', dataType: 'string', operator: 'eq', value: 'bob' }],
     };
     expect(buildJsonbQuery('data', filter, { dialect: 'jsonpath' })).toEqual({
-      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb)',
-      values: ['$."name" ? (@ == $v)', { v: 'bob' }],
+      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)',
+      values: ['strict $."name" ? (@ == $v)', { v: 'bob' }],
       from: [],
     });
   });
@@ -202,8 +202,8 @@ describe('buildJsonbQuery — phase 2', () => {
       from: [],
     });
     expect(buildJsonbQuery('data', filter, { dialect: 'jsonpath' })).toEqual({
-      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb)',
-      values: ['$."tags"[*] ? (@ == $v)', { v: 'a' }],
+      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)',
+      values: ['strict $."tags"[*] ? (@ == $v)', { v: 'a' }],
       from: [],
     });
   });
@@ -285,9 +285,9 @@ describe('buildJsonbQuery — phase 2', () => {
       ],
     };
     expect(buildJsonbQuery('data', filter, { dialect: 'jsonpath' })).toEqual({
-      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb)',
+      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)',
       values: [
-        '$."items"[*] ? (@."sku" == $v0 && (@."qty" > $v1 || @."flag" == $v2))',
+        'strict $."items"[*] ? (@."sku" == $v0 && (@."qty" > $v1 || @."flag" == $v2))',
         { v0: 'x', v1: 10, v2: true },
       ],
       from: [],
@@ -322,7 +322,7 @@ describe('buildJsonbQuery — phase 2', () => {
       from: [],
     });
     expect(buildJsonbQuery('data', filter, { dialect: 'jsonpath' }).values).toEqual([
-      '$."orders"[*] ? (@."status" == $v0 && exists (@."lines"[*] ? (@."sku" == $v1)))',
+      'strict $."orders"[*] ? (@."status" == $v0 && exists (@."lines"[*] ? (@."sku" == $v1)))',
       { v0: 'open', v1: 'x' },
     ]);
   });
@@ -395,7 +395,7 @@ describe('buildJsonbQuery — phase 2', () => {
     expect(legacy).toContain("where (((e2.v #>> '{}') = $3) and jsonb_typeof(e2.v) = 'string')");
     // jsonpath: native path predicate with the negated inner exists.
     const jp = buildJsonbQuery('data', filter, { dialect: 'jsonpath' });
-    expect(jp.values[0]).toContain('(!exists (@."codes"[*] ? (@ == $v0)))');
+    expect(jp.values[0]).toContain('((exists (@."codes"[*] ? (@ == $v0))) is unknown || !(exists (@."codes"[*] ? (@ == $v0))))');
   });
 
   it('elemmatch with empty OWN filters throws; empty NESTED group renders as identity', () => {
@@ -481,8 +481,8 @@ describe('buildJsonbQuery — nor/not logical operators', () => {
       from: [],
     });
     expect(buildJsonbQuery('data', filter, { dialect: 'jsonpath' })).toEqual({
-      where: '(not coalesce((jsonb_path_exists("data", $1::jsonpath, $2::jsonb)), false))',
-      values: ['$."tags"[*] ? (@ == $v)', { v: 'a' }],
+      where: '(not coalesce((jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)), false))',
+      values: ['strict $."tags"[*] ? (@ == $v)', { v: 'a' }],
       from: [],
     });
   });
@@ -541,8 +541,8 @@ describe('buildJsonbQuery — array element neq', () => {
     expect(
       buildJsonbQuery('data', one({ field: 'tags', dataType: 'array', elementType: 'string', operator: 'neq', value: 'a' }), { dialect: 'jsonpath' }),
     ).toEqual({
-      where: '(not coalesce(jsonb_path_exists("data", $1::jsonpath, $2::jsonb), false))',
-      values: ['$."tags"[*] ? (@ == $v)', { v: 'a' }],
+      where: '(not coalesce(jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true), false))',
+      values: ['strict $."tags"[*] ? (@ == $v)', { v: 'a' }],
       from: [],
     });
   });
@@ -578,8 +578,8 @@ describe('buildJsonbQuery — key existence & case-insensitive end-to-end', () =
       from: [],
     });
     expect(buildJsonbQuery('data', filter, { dialect: 'jsonpath' })).toEqual({
-      where: 'jsonb_path_exists("data", $1::jsonpath)',
-      values: ['$."name" ? (@ like_regex "Bob" flag "i")'],
+      where: `jsonb_path_exists("data", $1::jsonpath, '{}', true)`,
+      values: ['strict $."name" ? (@ like_regex "Bob" flag "i")'],
       from: [],
     });
   });

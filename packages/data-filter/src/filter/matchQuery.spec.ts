@@ -39,7 +39,7 @@ describe('createMatchQuery dataType validation', () => {
 // #318: coercion follows the legacy SQL dialect (`#>>` text, then cast by dataType).
 describe('type coercion (#318)', () => {
   const m = (row: Record<string, unknown>, f: Record<string, unknown>) =>
-    matchQuery(row, { logic: 'and', filters: [f as never] });
+    matchQuery(row as never, { logic: 'and', filters: [f as never] });
 
   describe('string only matches values stored as strings; neq is the complement of eq', () => {
     it.each([
@@ -131,11 +131,11 @@ describe('type coercion (#318)', () => {
   });
 });
 
-describe('eq/neq on a field holding an array (intentional, see README)', () => {
-  it('both are false when only some elements equal the value', () => {
+describe('eq/neq on a field holding an array (see README)', () => {
+  it('a stored array is not a string: eq is false and neq is true', () => {
     const f = { field: 'tags', dataType: 'string' as const, value: 'a' };
     const row = { tags: ['a', 'b'] };
     expect(matchQuery(row, { logic: 'and', filters: [{ ...f, operator: 'eq' }] })).toBe(false);
-    expect(matchQuery(row, { logic: 'and', filters: [{ ...f, operator: 'neq' }] })).toBe(false);
+    expect(matchQuery(row, { logic: 'and', filters: [{ ...f, operator: 'neq' }] })).toBe(true);
   });
 });

@@ -5,6 +5,7 @@ import {
   OBJECT_OPERATORS,
   OPERATORS_BY_TYPE,
   isStorableText,
+  isoRangeMismatch,
   jsonbText,
   valueMismatch,
 } from './dialect/base';
@@ -81,7 +82,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
  * It accepts what `buildJsonbQuery` accepts for the same `dateMode`. With the
  * default 'cast' a date value is a valid `Date` or a string shaped as
  * `YYYY-MM-DD` / `YYYY-MM-DDTHH:MM:SS[.fff]` + `Z` or `±HH:MM`; pass
- * `dateMode: 'isoText'` if you build with it (any string, no `Date`).
+ * `dateMode: 'isoText'` if you build with it (a string as `YYYY-MM-DD` or
+ * `YYYY-MM-DDTHH:MM:SS.sssZ`, no `Date`).
  */
 export function validateJsonbFilter(filter: unknown, limits: JsonbFilterLimits = {}): JsonbFilterValidation {
   const issues: JsonbFilterIssue[] = [];
@@ -134,7 +136,12 @@ export function validateJsonbFilter(filter: unknown, limits: JsonbFilterLimits =
       checkList(value, path, (item, itemPath) => checkScalar(item, type, itemPath));
     } else if (operator === 'range') {
       if (!Array.isArray(value) || value.length !== 2) add('invalid', path, 'exactly two values are required');
-      else value.forEach((item, i) => checkScalar(item, type, `${path}[${i}]`));
+      else {
+        value.forEach((item, i) => checkScalar(item, type, `${path}[${i}]`));
+        if (type === 'date' && limits.dateMode === 'isoText' && isoRangeMismatch(value)) {
+          add('invalid', path, 'both bounds must be dates, or both datetimes');
+        }
+      }
     } else {
       checkScalar(value, type, path);
       if (TEXT_MATCH.has(operator) && value === '') add('invalid', path, 'an empty string matches everything');
@@ -204,6 +211,7 @@ export function validateJsonbFilter(filter: unknown, limits: JsonbFilterLimits =
       add('invalid', at(path, 'field'), 'field must be a non-empty string');
     } else {
       checkString(field, at(path, 'field'), 'the field');
+      if (field.split('.').includes('')) add('invalid', at(path, 'field'), 'the field has an empty path segment');
       if (over(limits.maxPathSegments, field.split('.').length)) {
         add('invalid', at(path, 'field'), `more than ${limits.maxPathSegments} path segments`);
       }

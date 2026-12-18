@@ -33,11 +33,13 @@ function arrayOps(elementType?: string): string[] {
   // For exact array membership use `terms` (any) / `containsall` (all); `contains`
   // is per-element substring by design, not membership (see issue #267 and the
   // data-filter README operator table).
-  // `containsall` is string/numeric/date only — data-filter's
-  // BOOLEAN_ARRAY_OPERATORS does not carry it, and offering it here produced a
-  // condition the engine throws on (caught by the vocabulary-subset guard).
+  // `containsall` is string/numeric only — data-filter's boolean and date array
+  // operators do not carry it (the SQL engines refuse it for dates too), and
+  // offering it here produced a condition the engine throws on (caught by the
+  // vocabulary-subset guard).
   if (elementType === "boolean") return ["eq", ...NULL_OPS];
-  if (elementType === "numeric" || elementType === "date") {
+  if (elementType === "date") return ["eq", "gt", "gte", "lt", "lte", "range", "terms", ...NULL_OPS];
+  if (elementType === "numeric") {
     return ["eq", "gt", "gte", "lt", "lte", "range", "terms", "containsall", ...NULL_OPS];
   }
   // string — advertise the ∃ substring i-ops too (icontains/istartswith/iendswith),

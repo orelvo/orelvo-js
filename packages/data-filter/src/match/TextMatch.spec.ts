@@ -24,7 +24,7 @@ describe('arrayQuery', () => {
                 const query = new TextMatch(
                     'a2.string',
                     'isnotnull',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.isMatch).toEqual(false);
@@ -34,7 +34,7 @@ describe('arrayQuery', () => {
                 const query = new TextMatch(
                     'a1.nullText',
                     'isnotnull',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.isMatch).toEqual(false);
@@ -44,7 +44,7 @@ describe('arrayQuery', () => {
                 const query = new TextMatch(
                     'a1.string',
                     'isnotnull',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.isMatch).toEqual(true);
@@ -56,7 +56,7 @@ describe('arrayQuery', () => {
                 const query = new TextMatch(
                     'a2.number',
                     'isnull',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.isMatch).toEqual(true);
@@ -66,7 +66,7 @@ describe('arrayQuery', () => {
                 const query = new TextMatch(
                     'a1.nullText',
                     'isnull',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.isMatch).toEqual(true);
@@ -94,14 +94,14 @@ describe('arrayQuery', () => {
                 expect(query.isMatch).toEqual(false);
             });
 
-            it('textArray item 2 - 2ture: true', () => {
+            it('a stored array is not a scalar (textArray item 2 - 2ture): false', () => {
                 const query = new TextMatch(
                     'a1.textArray',
                     'endswith',
                     ['la', 'jour'],
                     testData1,
                 );
-                expect(query.isMatch).toEqual(true);
+                expect(query.isMatch).toEqual(false);
             });
 
             it('textArray item 2 - 2false: false', () => {
@@ -114,14 +114,14 @@ describe('arrayQuery', () => {
                 expect(query.isMatch).toEqual(false);
             });
 
-            it('textArray item 2 - 1true 1false: true', () => {
+            it('a stored array is not a scalar (textArray item 2 - 1true 1false): false', () => {
                 const query = new TextMatch(
                     'a1.textArray',
                     'endswith',
                     ['ho', 'la'],
                     testData1,
                 );
-                expect(query.isMatch).toEqual(true);
+                expect(query.isMatch).toEqual(false);
             });
 
             it('text item 2 - 1true 1false: true', () => {
@@ -186,14 +186,14 @@ describe('arrayQuery', () => {
                 expect(query.isMatch).toEqual(false);
             });
 
-            it('textArray item 2 - 2ture: true', () => {
+            it('a stored array is not a scalar (textArray item 2 - 2ture): false', () => {
                 const query = new TextMatch(
                     'a1.textArray',
                     'startswith',
                     ['hel', 'bon'],
                     testData1,
                 );
-                expect(query.isMatch).toEqual(true);
+                expect(query.isMatch).toEqual(false);
             });
 
             it('textArray item 2 - 2false: false', () => {
@@ -206,14 +206,14 @@ describe('arrayQuery', () => {
                 expect(query.isMatch).toEqual(false);
             });
 
-            it('textArray item 2 - 1true 1false: true', () => {
+            it('a stored array is not a scalar (textArray item 2 - 1true 1false): false', () => {
                 const query = new TextMatch(
                     'a1.textArray',
                     'startswith',
                     ['ho', 'la'],
                     testData1,
                 );
-                expect(query.isMatch).toEqual(true);
+                expect(query.isMatch).toEqual(false);
             });
 
             it('text item 2 - 1true 1false: true', () => {
@@ -288,14 +288,14 @@ describe('arrayQuery', () => {
                 expect(query.isMatch).toEqual(false);
             });
 
-            it('stringArray 1 item: true', () => {
+            it('a stored array is not a scalar (stringArray 1 item): false', () => {
                 const query = new TextMatch(
                     'a1.stringArray',
                     'contains',
                     ['C'],
                     testData1,
                 );
-                expect(query.isMatch).toEqual(true);
+                expect(query.isMatch).toEqual(false);
             });
 
             it('string: true', () => {
@@ -350,14 +350,14 @@ describe('arrayQuery', () => {
                 expect(query.isMatch).toEqual(false);
             });
 
-            it('stringArray 1 match: true', () => {
+            it('a stored array is not a scalar (stringArray 1 match): false', () => {
                 const query = new TextMatch(
                     'a1.stringArray',
                     'terms',
                     'D2',
                     testData1,
                 );
-                expect(query.isMatch).toEqual(true);
+                expect(query.isMatch).toEqual(false);
             });
 
             it('stringArray 2 items - 2false: false', () => {
@@ -370,14 +370,14 @@ describe('arrayQuery', () => {
                 expect(query.isMatch).toEqual(false);
             });
 
-            it('stringArray 2 items - 1 true, 1false: true', () => {
+            it('a stored array is not a scalar (stringArray 2 items - 1 true, 1false): false', () => {
                 const query = new TextMatch(
                     'a1.stringArray',
                     'terms',
                     ['C1', 'Z'],
                     testData1,
                 );
-                expect(query.isMatch).toEqual(true);
+                expect(query.isMatch).toEqual(false);
             });
 
             it('string 2 items - 1true, 1false: true', () => {
@@ -553,8 +553,8 @@ describe('arrayQuery', () => {
         it('scalar: no match when the value equals', () => {
             expect(new TextMatch('name', 'neq', 'Alice', { name: 'Alice' }).isMatch).toBe(false);
         });
-        it('array: no match when the value is present', () => {
-            expect(new TextMatch('tags', 'neq', 'B', { tags: ['A', 'B'] }).isMatch).toBe(false);
+        it('a stored array is not a scalar (array): true', () => {
+            expect(new TextMatch('tags', 'neq', 'B', { tags: ['A', 'B'] }).isMatch).toBe(true);
         });
         it('array: matches when the value is absent', () => {
             expect(new TextMatch('tags', 'neq', 'Z', { tags: ['A', 'B'] }).isMatch).toBe(true);

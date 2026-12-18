@@ -1,3 +1,4 @@
+// Used by alias templates (`${user.name}`) only. A filter field is resolved by ./resolve, which reads object keys only.
 // The same path grammar as lodash `_.get`: dots, `[0]`, `["quoted key"]`.
 const PATH_PART = /[^.[\]]+|\[(?:(-?\d+(?:\.\d+)?)|(["'])((?:(?!\2)[^\\]|\\.)*?)\2)\]|(?=(?:\.|\[\])(?:\.|\[\]|$))/g;
 // Without a dot or a closed bracket the path is one key, however odd it looks.

@@ -26,7 +26,7 @@ describe('arrayQuery', () => {
                 const query = new BooleanMatch(
                     'a2.number',
                     'isnotnull',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.isMatch).toEqual(false);
@@ -36,7 +36,7 @@ describe('arrayQuery', () => {
                 const query = new BooleanMatch(
                     'a1.nullText',
                     'isnotnull',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.isMatch).toEqual(false);
@@ -46,7 +46,7 @@ describe('arrayQuery', () => {
                 const query = new BooleanMatch(
                     'a1.number',
                     'isnotnull',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.isMatch).toEqual(true);
@@ -68,7 +68,7 @@ describe('arrayQuery', () => {
                 const query = new BooleanMatch(
                     'a1.nullText',
                     'isnull',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.isMatch).toEqual(true);
@@ -96,16 +96,14 @@ describe('arrayQuery', () => {
                 expect(query.isMatch).toEqual(true);
             });
 
-            it('booleanArray neq false: false (value present)', () => {
-                // booleanArray = [true, false, true, false, false] contains
-                // false, so "not equal to false" (value-absent) is false.
+            it('a stored array is not a scalar (booleanArray neq false): true', () => {
                 const query = new BooleanMatch(
                     'a1.booleanArray',
                     'neq',
                     false,
                     testData1,
                 );
-                expect(query.isMatch).toEqual(false);
+                expect(query.isMatch).toEqual(true);
             });
 
             it('booleanArray neq false: true (value absent)', () => {
@@ -195,7 +193,7 @@ describe('arrayQuery', () => {
                 const query = new BooleanMatch(
                     'a2.number',
                     'eq',
-                    null,
+                    null as never,
                     testData1,
                 );
                 expect(query.validPath).toEqual(false);

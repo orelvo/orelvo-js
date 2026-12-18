@@ -5,7 +5,7 @@ import { DateMatch } from '../match/DateMatch';
 import { ObjectMatch } from '../match/ObjectMatch';
 import { ArrayMatch } from '../match/ArrayMatch';
 import { ElemMatch } from '../match/ElemMatch';
-import { hasWildcardSyntax, resolvePath } from '../path/resolve';
+import { assertSupportedPath, resolvePath } from '../path/resolve';
 import { assertOperator } from '../match/operators';
 import type {
   DataType,
@@ -97,6 +97,8 @@ export function createMatchQuery(
   data: ObjectData,
   metadata: MatchQueryMetadata,
 ): { isMatch: boolean } {
+  // Before anything reads it as a string: a field off the wire may be anything.
+  assertSupportedPath(metadata.field);
   if (
     isExpression(metadata.field) ||
     ('value' in metadata &&
@@ -138,18 +140,8 @@ export function createMatchQuery(
     case 'date':
       return new DateMatch(metadata.field, metadata.operator, metadata.value, data);
     case 'object':
-      if (hasWildcardSyntax(metadata.field)) {
-        throw new Error(
-          `[data-filter] wildcard field is not supported for dataType 'object'; point field at the value`,
-        );
-      }
       return new ObjectMatch(metadata.field, metadata.operator, metadata.value, data);
     case 'array':
-      if (hasWildcardSyntax(metadata.field)) {
-        throw new Error(
-          `[data-filter] wildcard field is not supported for dataType 'array'; point field at the value, or compose with elemmatch`,
-        );
-      }
       if (metadata.elementType === 'object') {
         return new ElemMatch(
           metadata.field,
@@ -188,16 +180,26 @@ const BOOLEAN_TEXT: Record<string, boolean> = {
 const asText = (value: unknown): string =>
   typeof value === 'string' ? value : JSON.stringify(value);
 
+/** The rule of @orelvo/jsonb-query for a numeric condition value: finite, and an integer past 2^53 only as a BigInt. */
+const checkedNumber = (n: number, value: unknown): number => {
+  if (!Number.isFinite(n)) throw new Error(`[data-filter] cannot cast ${String(value)} to numeric: a finite number is needed`);
+  if (Number.isInteger(n) && !Number.isSafeInteger(n)) {
+    throw new Error(`[data-filter] cannot cast ${String(value)} to numeric: an integer beyond 2^53 has lost digits as a number; pass a BigInt`);
+  }
+  return n;
+};
+
 const toNumber = (value: unknown): number => {
   // shortcut: null/undefined keep the old Number() result (0/NaN); NULL semantics are a separate question.
-  if (value == null || typeof value === 'number') return Number(value);
+  if (value == null) return Number(value);
+  if (typeof value === 'number') return checkedNumber(value, value);
   // A bigint stays one: JS compares it with a number exactly, and JSON.stringify below refuses it.
   if (typeof value === 'bigint') return value as unknown as number;
   const text = asText(value).trim();
   if (!NUMERIC_TEXT.test(text)) {
     throw new Error(`[data-filter] cannot cast ${JSON.stringify(value)} to numeric`);
   }
-  return Number(text);
+  return checkedNumber(Number(text), value);
 };
 
 const toBoolean = (value: unknown): boolean => {

@@ -20,22 +20,115 @@ export const SCALAR_CASTS: Record<JsonbScalarType, string> = {
   boolean: '::boolean',
 };
 
+const LEAP_YY = '(0[48]|[2468][048]|[13579][26])';
+/** 0001–9999: the cast refuses year 0000. */
+const YEAR = '([0-9]{3}[1-9]|[0-9]{2}[1-9][0-9]|[0-9][1-9][0-9]{2}|[1-9][0-9]{3})';
+/** Divisible by 4, and by 400 if by 100 (PostgreSQL and JS both count back with today's rule). */
+const LEAP_YEAR = `([0-9]{2}${LEAP_YY}|${LEAP_YY}00)`;
+const MONTH_DAY =
+  '((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|1[0-9]|2[0-8]))';
+const DAY = `(${YEAR}-${MONTH_DAY}|${LEAP_YEAR}-02-29)`;
+const TIME = 'T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,9}|)(Z|[+-](0[0-9]|1[0-5]):[0-5][0-9])';
+
 /**
  * The text a date cast may see, as a POSIX regex: `YYYY-MM-DD`, or
  * `YYYY-MM-DDTHH:MM:SS`, an optional fraction, then `Z` or `±HH:MM` — the two
  * shapes `toDateText` / `toDateTimeText` of @orelvo/data-transform write.
- * Only the shape is checked: a date that does not exist, such as
- * `2026-02-30T00:00:00Z`, still reaches the cast and PostgreSQL raises. A
- * calendar is not something to re-implement in SQL; validate dates on write.
+ *
+ * It takes real dates and times only, so that nothing it lets through makes
+ * `::timestamptz` raise (one such row would fail the whole query): year
+ * 0001–9999, a day that exists in that month and year (leap years included),
+ * hour 00–23, minute and second 00–59, 1 to 9 fraction digits, an offset up to
+ * ±15:59. test/date-shape.e2e.spec.ts walks the calendar and the clock against
+ * the real cast. `24:00:00` and a 60th second are refused although the cast
+ * would take them: JS does not read them the same way.
+ *
+ * JS matches this pattern as it is (condition values, data-filter). SQL does
+ * not: see `dateTextGuard`, which accepts the same set at a fraction of the cost.
+ *
  * Written without `\`, `?` or `$n` so no string setting or placeholder rewrite
- * can change it.
+ * can change it. @orelvo/data-filter keeps a copy (src/match/dateShape.ts);
+ * contract/date-dirty-values.json states the pattern as `dateShape` and each
+ * package tests its copy against that file.
  */
-export const DATE_SHAPE =
-  '^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+|)(Z|[+-][0-9]{2}:[0-9]{2})|)$';
+export const DATE_SHAPE = `^${DAY}(${TIME}|)$`;
 
-/** True where the stored value is a string shaped like a date; use it as a CASE condition before `::timestamptz`. */
+const ISO_DATE = '[0-9]{4}-[0-9]{2}-[0-9]{2}';
+const ISO_TIME = 'T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z';
+
+/**
+ * The two fixed-width forms `dateMode: 'isoText'` compares, as POSIX regexes
+ * keyed by their length: a date `YYYY-MM-DD` (10) and a UTC datetime
+ * `YYYY-MM-DDTHH:MM:SS.sssZ` (24). Text order is date order only between two
+ * strings of the same form, so a value is compared with stored strings of its
+ * own form and nothing else.
+ */
+export const ISO_TEXT_SHAPES: Readonly<Record<number, string>> = {
+  10: `^${ISO_DATE}$`,
+  24: `^${ISO_DATE}${ISO_TIME}$`,
+};
+
+/** Either form of ISO_TEXT_SHAPES; what an isoText sort takes as a date. */
+export const ISO_TEXT_SHAPE = `^${ISO_DATE}(${ISO_TIME}|)$`;
+
+/**
+ * `text::timestamptz` for a text `dateGuard` has let through. A plain date (10
+ * characters) is midnight UTC: left alone, the cast would read it as midnight
+ * in the session TimeZone, so the same row would match in one connection and
+ * not in another. A datetime states its own offset.
+ */
+export function dateCast(text: string): string {
+  return `(case when char_length(${text}) = 10 then ${text} || 'T00:00:00Z' else ${text} end)::timestamptz`;
+}
+
+/** The same for a condition value: a plain date is sent as midnight UTC. A `Date` is a moment already. */
+export function dateParam<T>(value: T): T | string {
+  return typeof value === 'string' && value.length === 10 ? `${value}T00:00:00Z` : value;
+}
+
+/**
+ * DATE_SHAPE without what makes it slow to match on every row. PostgreSQL
+ * builds its matcher anew for each row, at a cost that grows with the pattern
+ * and jumps once the pattern is large (on PostgreSQL 17, DATE_SHAPE costs
+ * about seven times this one, and a bounded `{1,9}` alone five times). So this
+ * keeps the layout and the ranges of month, day, hour, minute and second, and
+ * leaves to `dateTextGuard`: year 0000, the days a month does not have, the
+ * length of the fraction, and an offset hour of 16–19.
+ */
+const DATE_LAYOUT =
+  '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])(T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]+|)(Z|[+-][01][0-9]:[0-5][0-9])|)$';
+
+/**
+ * True where the text `t` matches DATE_SHAPE, at close to the cost of the
+ * plain layout check. Reading `t` is what costs (it is a jsonb extraction each
+ * time it is written), so after DATE_LAYOUT there are only three more looks at
+ * it, for what the layout leaves open:
+ *
+ * - year 0000;
+ * - the month and day together: February 29 needs a leap year, and six other
+ *   pairs do not exist;
+ * - the length, which caps the fraction at nine digits (19 characters, a
+ *   point, nine digits, then `Z` or a six-character offset), and the offset
+ *   hour: the last five characters of an offset are `HH:MM`, and must sort
+ *   before `16`. A plain date ends in `MM-DD`, which always does.
+ *
+ * They sit in the THEN of a CASE, so they only ever see a text of the right
+ * layout — which is what makes casting the four year digits to int safe.
+ * test/date-shape.e2e.spec.ts proves on every server that this accepts exactly
+ * what DATE_SHAPE accepts.
+ */
+export function dateTextGuard(t: string): string {
+  const year = `substr(${t}, 1, 4)::int`;
+  const leap = `(${year} % 4 = 0 and (${year} % 100 <> 0 or ${year} % 400 = 0))`;
+  const noSuchDay = ['02-30', '02-31', '04-31', '06-31', '09-31', '11-31'].map((monthDay) => ` when '${monthDay}' then false`).join('');
+  const dayExists = `(case substr(${t}, 6, 5) when '02-29' then ${leap}${noSuchDay} else true end)`;
+  const tailFits = `(case when ${t} like '%Z' then char_length(${t}) <= 30 else char_length(${t}) <= 35 and right(${t}, 5) COLLATE "C" < '16' end)`;
+  return `(case when ${t} ~ '${DATE_LAYOUT}' then ${t} not like '0000%' and ${dayExists} and ${tailFits} else false end)`;
+}
+
+/** True where the stored value is a string holding a real date; use it as a CASE condition before `::timestamptz`. */
 export function dateGuard(jsonb: string, text: string): string {
-  return `jsonb_typeof(${jsonb}) = 'string' and ${text} ~ '${DATE_SHAPE}'`;
+  return `jsonb_typeof(${jsonb}) = 'string' and ${dateTextGuard(text)}`;
 }
 
 export interface RenderContext {
@@ -69,6 +162,29 @@ export interface JsonbQueryDialect {
 
 export function fieldSegments(field: string): string[] {
   return field.split('.');
+}
+
+/** A segment `#>` / `#>>` would read as an array index when it stands on an array (strtol: spaces, a sign, digits). */
+const INDEX_LIKE = /^\s*[+-]?[0-9]+$/;
+
+/**
+ * The value at a dot path of `column`, as jsonb and as text. A path is object
+ * keys only. `#>` / `#>>` read a numeric segment as an array index when it
+ * stands on an array, so a path holding such a segment is written as a chain
+ * of `->` with text keys, which answers NULL on an array. Every other path
+ * keeps `#>` / `#>>` with one text[] parameter: the form an expression index
+ * on `(data #>> '{a,b}')` is built for.
+ */
+export function fieldAccess(column: string, field: string, params: ParamBuilder): { jsonb: string; text: string } {
+  const segments = fieldSegments(field);
+  if (!segments.some((segment) => INDEX_LIKE.test(segment))) {
+    const path = params.add(segments);
+    return { jsonb: `${column} #> ${path}`, text: `(${column} #>> ${path})` };
+  }
+  const keys = segments.map((segment) => `${params.add(segment)}::text`);
+  const last = keys.pop() as string;
+  const parent = [column, ...keys].join(' -> ');
+  return { jsonb: `${parent} -> ${last}`, text: `(${parent} ->> ${last})` };
 }
 
 export function isFilterGroup(
@@ -136,27 +252,43 @@ export function jsonbText(value: unknown, code: JsonbQueryErrorCode): string {
 
 export function assertField(field: string): string {
   if (typeof field !== 'string') {
-    throw new JsonbQueryError(`Invalid field: ${JSON.stringify(field)}`, 'INVALID_FIELD');
+    // Not JSON.stringify: it throws on a bigint or a cycle, and a filter off the wire may hold anything.
+    throw new JsonbQueryError(`Invalid field: expected a string, got ${field === null ? 'null' : typeof field}`, 'INVALID_FIELD');
   }
   if (!isStorableText(field)) {
     throw new JsonbQueryError(`Invalid field: ${JSON.stringify(field)} ${UNSTORABLE}`, 'INVALID_FIELD');
+  }
+  // A path is object keys separated by dots; `#>` would read an empty key as "".
+  if (fieldSegments(field).includes('')) {
+    throw new JsonbQueryError(`Invalid field: ${JSON.stringify(field)} is empty or has an empty path segment`, 'INVALID_FIELD');
   }
   return field;
 }
 
 const DATE_VALUE = /* @__PURE__ */ new RegExp(DATE_SHAPE);
+const ISO_TEXT_VALUE = /* @__PURE__ */ new RegExp(ISO_TEXT_SHAPE);
+
+/** With isoText a date and a datetime are never compared, so the two bounds of a range must have one form. */
+export function isoRangeMismatch(value: unknown): boolean {
+  return Array.isArray(value) && typeof value[0] === 'string' && typeof value[1] === 'string' && value[0].length !== value[1].length;
+}
 
 /**
  * What a condition value must be to be compared as `type`; `undefined` when it
  * fits. A date string must have the shape a stored date must have (DATE_SHAPE):
  * anything else would raise in PostgreSQL (legacy) or match nothing (jsonpath).
- * With `isoText` a date is compared as text, so any string will do, and only a string.
+ * With `isoText` a date is compared as text with stored strings of its own
+ * form, so it must be a string in one of the two forms of ISO_TEXT_SHAPES.
  */
 export function valueMismatch(value: unknown, type: JsonbScalarType, isoText = false): string | undefined {
   if (type === 'string') return typeof value === 'string' ? undefined : 'a string';
   if (type === 'boolean') return typeof value === 'boolean' ? undefined : 'a boolean';
   if (type === 'date') {
-    if (isoText) return typeof value === 'string' ? undefined : 'a string (dateMode "isoText" compares text)';
+    if (isoText) {
+      return typeof value === 'string' && ISO_TEXT_VALUE.test(value)
+        ? undefined
+        : 'a string as YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS.sssZ (dateMode "isoText" compares fixed-width text)';
+    }
     if (value instanceof Date) return Number.isNaN(value.getTime()) ? 'a valid date' : undefined;
     return typeof value === 'string' && DATE_VALUE.test(value)
       ? undefined
@@ -196,6 +328,12 @@ function assertTypedValue(
       );
     }
   }
+  if (isoText && type === 'date' && operator === 'range' && isoRangeMismatch(items)) {
+    throw new JsonbQueryError(
+      'Operator "range" on type "date" with dateMode "isoText": both bounds must be dates, or both datetimes',
+      'INVALID_ARRAY_VALUE',
+    );
+  }
 }
 
 function isScalar(value: unknown): value is JsonbValue {
@@ -211,13 +349,13 @@ export function renderNullCheck(
   operator: 'isnull' | 'isnotnull',
   params: ParamBuilder,
 ): string {
-  const F = `(${column} #>> ${params.add(fieldSegments(field))})`;
+  const F = fieldAccess(column, field, params).text;
   return operator === 'isnull' ? `(${F} is null)` : `(${F} is not null)`;
 }
 
 /** The key is present, whatever its value (a JSON null counts). */
 export function renderExists(column: string, field: string, params: ParamBuilder): string {
-  return `((${column} #> ${params.add(fieldSegments(field))}) is not null)`;
+  return `((${fieldAccess(column, field, params).jsonb}) is not null)`;
 }
 
 /** `not`, with SQL NULL ("unknown") read as false: a condition on a missing value does not match. */
@@ -232,7 +370,7 @@ export function renderArrayEmptiness(
   operator: 'isempty' | 'isnotempty',
   params: ParamBuilder,
 ): string {
-  const arr = `${column} #> ${params.add(fieldSegments(field))}`;
+  const arr = fieldAccess(column, field, params).jsonb;
   const cmp = operator === 'isempty' ? '= 0' : '> 0';
   // CASE (not AND): Postgres does not guarantee AND short-circuits, so
   // jsonb_array_length must never reach a non-array value (it errors on scalars).
@@ -251,8 +389,8 @@ export function renderJsonbContains(
   params: ParamBuilder,
   code: JsonbQueryErrorCode = 'INVALID_OBJECT_VALUE',
 ): string {
-  const fParam = params.add(fieldSegments(field));
-  return `((${column} #> ${fParam}) @> ${params.add(jsonbText(value, code))}::jsonb)`;
+  const { jsonb } = fieldAccess(column, field, params);
+  return `((${jsonb}) @> ${params.add(jsonbText(value, code))}::jsonb)`;
 }
 
 export function assertScalarValue(
@@ -404,7 +542,8 @@ export function assertCondition(node: JsonbCondition, isoText = false): void {
 /**
  * True when any node in this elemmatch predicate subtree cannot be expressed as
  * a SQL/JSON path predicate (it needs `@>` / `#>>` instead): an object
- * condition, or a scalar-array `containsall`. Recurses through nested groups and
+ * condition, a date condition (a guarded `::timestamptz` cast), or a
+ * scalar-array `containsall`. Recurses through nested groups and
  * nested elemmatch — an outer path predicate can only embed a nested elemmatch
  * when the nested predicate is itself path-expressible.
  */
@@ -423,7 +562,7 @@ function conditionNeedsSqlFallback(node: JsonbCondition): boolean {
     if (node.elementType === 'object') {
       return groupNeedsSqlFallback(node.filters);
     }
-    return node.operator === 'containsall' || node.operator === 'isempty' || node.operator === 'isnotempty';
+    return node.elementType === 'date' || node.operator === 'containsall' || node.operator === 'isempty' || node.operator === 'isnotempty';
   }
-  return false;
+  return node.dataType === 'date';
 }

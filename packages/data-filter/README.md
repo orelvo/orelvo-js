@@ -61,10 +61,22 @@ const results = matchAndMap<T>(
 
 #### `resolvePath(data, path, options)`
 
-Resolve a plain dot/bracket path (`a.b[0].c`). Wildcard/jsonpath forms
-(`users[*].name`, `$..x`, `[?(...)]`, slices, unions, `$.` roots) are **not
-supported and throw** — use `dataType: 'array'` / `elemmatch`, or an `=`
-expression instead.
+Resolve a field path. A path is **object keys separated by dots** (`a.b.c`),
+the same grammar the SQL engines use, and nothing else:
+
+- A numeric segment is a key name, never an array index: `tags.0` does not
+  reach into `tags: ["a"]`. Neither does `tags[0]`; brackets are ordinary
+  characters of a key name.
+- A key that itself contains a dot cannot be addressed: `a.b` always means key
+  `b` inside key `a`.
+- A key may start with `$` (`$a`).
+- Only an object's own keys are read: `name.length` is missing.
+- An empty path or an empty segment (`""`, `a..b`, `.a`, `a.`) throws.
+
+`*`, `?`, commas and colons have no meaning either: `users[*].name` is the key
+`name` inside the key `users[*]`. There is no wildcard path; to test the
+elements of an array use `dataType: 'array'` / `elemmatch`, or an `=`
+expression.
 
 ```typescript
 import { resolvePath } from '@orelvo/data-filter';
@@ -102,14 +114,32 @@ engines do, so the in-memory engine agrees with them:
 | `string` | Only a stored string is compared. A stored number or boolean never matches and never throws. `gt` / `lt` / `range` order by code point | `{ n: 1 }` `eq "1"` → false, `neq "1"` → true |
 | `numeric` | Only a stored number is compared. Text, booleans and anything else never match and never throw | `amount: "30"` with `lt 100` → false, `neq 100` → true |
 | `boolean` | Only a stored `true` / `false` is compared. `"true"`, `1`, `"yes"` never match and never throw | `ok: "true"` with `eq true` → false, `neq true` → true |
-| `date` | Parsed with `new Date(...)`; an unparseable date matches nothing (unchanged) | |
+| `date` | Only a stored string shaped like a date is compared: `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM:SS` with an optional fraction and `Z` or `±HH:MM`. A plain date is midnight UTC. A number, a boolean, a time without an offset and any other text (`"Jan 15 2026"`, `"2026/01/15"`) never match and never throw. A `Date` object in memory is taken as the moment it is | `d: 20260115` with `gte "2026-01-01"` → false, `neq "2026-01-15"` → true |
 
-- On a scalar field, `neq` is always the opposite of `eq`. When the field holds
-  an array (e.g. `tags: ["a", "b"]` under `dataType: 'string'`) they are not
-  opposites, by design: `eq` means every element equals the value, `neq` means
-  the value is absent. So `["a", "b"]` against `"a"` is false for both.
+- `neq` is always the opposite of `eq`.
+- A stored array or object is not a string, a number, a boolean or a date. A
+  scalar condition never looks inside it: `tags: ["a", "b"]` under
+  `dataType: 'string'` is false for `eq "a"`, `contains "a"`, `terms` and every
+  other operator, and true for `neq "a"`. To test the elements, use
+  `dataType: 'array'`.
 - Store numbers as numbers. `"30"` in a numeric field is silently left out of
   `gt` / `lt` / `eq` results, so convert on write (see `@orelvo/data-transform`).
+- Dates compare to the microsecond, as PostgreSQL does: the seventh to ninth
+  fraction digits are rounded to the nearest microsecond (`…00.9999999Z` is the
+  next second), for stored values and condition values alike.
+- A `date` condition value is a string in the shape of the table above, a valid
+  `Date`, or a finite number of milliseconds since 1970 (`Date.now()`,
+  `getTime()`). Any other string (`"garbage"`, `"2026/01/15"`, a time without an
+  offset) throws. `@orelvo/jsonb-query` takes the string and the `Date` and
+  refuses the number: SQL has no use for a JS timestamp, an in-memory engine
+  does. Only a condition value may be a number; a stored number is not a date.
+- A date comparison (`eq`, `neq`, `gt`, …) takes one value; `range` and `terms`
+  take a list. `containsall` is not available for an array of dates.
+- A numeric condition value must be finite, and an integer beyond 2^53 must be a
+  `bigint` (`1e308` throws), as in `@orelvo/jsonb-query`.
+- `validateCondition` / `validateMatchQuery` report every condition value the
+  engine would throw on (code `invalidValue`), so a filter that validates does
+  not throw on a value later.
 - The filter value itself is still converted: `value: "100"` on a numeric
   condition works, and a value that is not a number (`""`, `"abc"`) throws.
 - `isnull` / `isnotnull` do not look at the type. A stored empty array `[]` is
@@ -231,8 +261,8 @@ or `containsall` (all) for membership; reserve `contains` for genuine substring
 search. `terms` is the membership operator that stays portable across the SQL
 and JSONB engines.
 
-`array` `neq` is excluded (use `not` + `eq` for "does not contain"). Wildcard/jsonpath
-`field` forms (`users[*].x`) are **not supported and throw** — compose with
+`array` `neq` is excluded (use `not` + `eq` for "does not contain"). A `field`
+has no wildcard form: `users[*].x` is a plain key name. Compose with
 `elemmatch`/`array`, or use an `=` expression instead.
 
 #### When to use collection dataTypes

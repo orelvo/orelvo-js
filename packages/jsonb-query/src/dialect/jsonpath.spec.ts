@@ -37,73 +37,62 @@ function run(
 describe('jsonpathDialect', () => {
   it('eq string uses jsonb_path_exists with a vars object', () => {
     expect(run('name', 'string', 'eq', 'bob')).toEqual({
-      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb)',
-      values: ['$."name" ? (@ == $v)', { v: 'bob' }],
+      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)',
+      values: ['strict $."name" ? (@ == $v)', { v: 'bob' }],
     });
   });
 
   it('nested field escapes each member', () => {
     expect(run('address.city', 'string', 'eq', 'TP').values[0]).toBe(
-      '$."address"."city" ? (@ == $v)',
+      'strict $."address"."city" ? (@ == $v)',
     );
   });
 
   it('neq is a null-safe SQL negation of the eq path', () => {
     expect(run('name', 'string', 'neq', 'bob')).toEqual({
-      where: '(not coalesce(jsonb_path_exists("data", $1::jsonpath, $2::jsonb), false))',
-      values: ['$."name" ? (@ == $v)', { v: 'bob' }],
+      where: '(not coalesce(jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true), false))',
+      values: ['strict $."name" ? (@ == $v)', { v: 'bob' }],
     });
   });
 
-  it('date eq uses .datetime() on both sides', () => {
-    expect(run('d', 'date', 'eq', '2020-01-01').values[0]).toBe(
-      '$."d" ? (@.datetime() == $v.datetime())',
-    );
-  });
-
-  it('cuts a date value to six fraction digits, which is all .datetime() reads', () => {
-    expect(run('d', 'date', 'lte', '2026-01-15T08:00:00.123456789Z').values[1]).toEqual({ v: '2026-01-15T08:00:00.123456+00:00' });
-    expect(run('d', 'date', 'lte', '2026-01-15T08:00:00.123Z').values[1]).toEqual({ v: '2026-01-15T08:00:00.123+00:00' });
-  });
-
   it('comparisons', () => {
-    expect(run('age', 'numeric', 'gt', 1).values[0]).toBe('$."age" ? (@ > $v)');
-    expect(run('age', 'numeric', 'lte', 1).values[0]).toBe('$."age" ? (@ <= $v)');
-    expect(run('age', 'numeric', 'gte', 1).values[0]).toBe('$."age" ? (@ >= $v)');
-    expect(run('age', 'numeric', 'lt', 1).values[0]).toBe('$."age" ? (@ < $v)');
+    expect(run('age', 'numeric', 'gt', 1).values[0]).toBe('strict $."age" ? (@ > $v)');
+    expect(run('age', 'numeric', 'lte', 1).values[0]).toBe('strict $."age" ? (@ <= $v)');
+    expect(run('age', 'numeric', 'gte', 1).values[0]).toBe('strict $."age" ? (@ >= $v)');
+    expect(run('age', 'numeric', 'lt', 1).values[0]).toBe('strict $."age" ? (@ < $v)');
   });
 
   it('range', () => {
     expect(run('age', 'numeric', 'range', [1, 9])).toEqual({
-      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb)',
-      values: ['$."age" ? (@ >= $lo && @ <= $hi)', { lo: 1, hi: 9 }],
+      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)',
+      values: ['strict $."age" ? (@ >= $lo && @ <= $hi)', { lo: 1, hi: 9 }],
     });
   });
 
   it('terms OR-expands with indexed vars', () => {
     expect(run('tag', 'string', 'terms', ['a', 'b'])).toEqual({
-      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb)',
-      values: ['$."tag" ? (@ == $v0 || @ == $v1)', { v0: 'a', v1: 'b' }],
+      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)',
+      values: ['strict $."tag" ? (@ == $v0 || @ == $v1)', { v0: 'a', v1: 'b' }],
     });
   });
 
   it('startswith uses the native predicate with a var', () => {
     expect(run('s', 'string', 'startswith', 'x')).toEqual({
-      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb)',
-      values: ['$."s" ? (@ starts with $v)', { v: 'x' }],
+      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)',
+      values: ['strict $."s" ? (@ starts with $v)', { v: 'x' }],
     });
   });
 
   it('contains embeds a regex-escaped literal (no vars)', () => {
     expect(run('s', 'string', 'contains', 'a.b')).toEqual({
-      where: 'jsonb_path_exists("data", $1::jsonpath)',
-      values: ['$."s" ? (@ like_regex "a\\\\.b")'],
+      where: `jsonb_path_exists("data", $1::jsonpath, '{}', true)`,
+      values: ['strict $."s" ? (@ like_regex "a\\\\.b")'],
     });
   });
 
   it('endswith anchors the regex literal', () => {
     expect(run('s', 'string', 'endswith', 'x').values[0]).toBe(
-      '$."s" ? (@ like_regex "x$")',
+      'strict $."s" ? (@ like_regex "x$")',
     );
   });
 
@@ -123,28 +112,28 @@ describe('jsonpathDialect', () => {
   });
 
   it('case-insensitive operators use like_regex with flag "i"', () => {
-    expect(run('name', 'string', 'icontains', 'Bo').values[0]).toBe('$."name" ? (@ like_regex "Bo" flag "i")');
-    expect(run('name', 'string', 'istartswith', 'Bo').values[0]).toBe('$."name" ? (@ like_regex "^Bo" flag "i")');
-    expect(run('name', 'string', 'iendswith', 'ob').values[0]).toBe('$."name" ? (@ like_regex "ob$" flag "i")');
-    expect(run('name', 'string', 'ieq', 'Bob').values[0]).toBe('$."name" ? (@ like_regex "^Bob$" flag "i")');
+    expect(run('name', 'string', 'icontains', 'Bo').values[0]).toBe('strict $."name" ? (@ like_regex "Bo" flag "i")');
+    expect(run('name', 'string', 'istartswith', 'Bo').values[0]).toBe('strict $."name" ? (@ like_regex "^Bo" flag "i")');
+    expect(run('name', 'string', 'iendswith', 'ob').values[0]).toBe('strict $."name" ? (@ like_regex "ob$" flag "i")');
+    expect(run('name', 'string', 'ieq', 'Bob').values[0]).toBe('strict $."name" ? (@ like_regex "^Bob$" flag "i")');
     // ineq: the ieq path, negated null-safely in SQL.
     expect(run('name', 'string', 'ineq', 'Bob')).toEqual({
-      where: '(not coalesce(jsonb_path_exists("data", $1::jsonpath), false))',
-      values: ['$."name" ? (@ like_regex "^Bob$" flag "i")'],
+      where: `(not coalesce(jsonb_path_exists("data", $1::jsonpath, '{}', true), false))`,
+      values: ['strict $."name" ? (@ like_regex "^Bob$" flag "i")'],
     });
   });
 
   it('icontains regex-escapes the literal', () => {
-    expect(run('name', 'string', 'icontains', 'a.b').values[0]).toBe('$."name" ? (@ like_regex "a\\\\.b" flag "i")');
+    expect(run('name', 'string', 'icontains', 'a.b').values[0]).toBe('strict $."name" ? (@ like_regex "a\\\\.b" flag "i")');
   });
 
   it('anchored case-insensitive operators regex-escape the literal too', () => {
-    expect(run('name', 'string', 'istartswith', 'a.b').values[0]).toBe('$."name" ? (@ like_regex "^a\\\\.b" flag "i")');
-    expect(run('name', 'string', 'iendswith', 'a.b').values[0]).toBe('$."name" ? (@ like_regex "a\\\\.b$" flag "i")');
-    expect(run('name', 'string', 'ieq', 'a.b').values[0]).toBe('$."name" ? (@ like_regex "^a\\\\.b$" flag "i")');
+    expect(run('name', 'string', 'istartswith', 'a.b').values[0]).toBe('strict $."name" ? (@ like_regex "^a\\\\.b" flag "i")');
+    expect(run('name', 'string', 'iendswith', 'a.b').values[0]).toBe('strict $."name" ? (@ like_regex "a\\\\.b$" flag "i")');
+    expect(run('name', 'string', 'ieq', 'a.b').values[0]).toBe('strict $."name" ? (@ like_regex "^a\\\\.b$" flag "i")');
     expect(run('name', 'string', 'ineq', 'a.b')).toEqual({
-      where: '(not coalesce(jsonb_path_exists("data", $1::jsonpath), false))',
-      values: ['$."name" ? (@ like_regex "^a\\\\.b$" flag "i")'],
+      where: `(not coalesce(jsonb_path_exists("data", $1::jsonpath, '{}', true), false))`,
+      values: ['strict $."name" ? (@ like_regex "^a\\\\.b$" flag "i")'],
     });
   });
 });
@@ -158,25 +147,22 @@ describe('jsonpathDialect.renderArray', () => {
 
   it('element eq filters over [*] with phase-1 var naming', () => {
     expect(runArray({ field: 'tags', elementType: 'string', operator: 'eq', value: 'a' })).toEqual({
-      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb)',
-      values: ['$."tags"[*] ? (@ == $v)', { v: 'a' }],
+      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)',
+      values: ['strict $."tags"[*] ? (@ == $v)', { v: 'a' }],
     });
   });
 
-  it('element range / terms / date / contains', () => {
+  it('element range / terms / contains', () => {
     expect(runArray({ field: 'nums', elementType: 'numeric', operator: 'range', value: [1, 9] }).values[0]).toBe(
-      '$."nums"[*] ? (@ >= $lo && @ <= $hi)',
+      'strict $."nums"[*] ? (@ >= $lo && @ <= $hi)',
     );
     expect(runArray({ field: 'tags', elementType: 'string', operator: 'terms', value: ['a', 'b'] }).values[0]).toBe(
-      '$."tags"[*] ? (@ == $v0 || @ == $v1)',
+      'strict $."tags"[*] ? (@ == $v0 || @ == $v1)',
     );
-    expect(runArray({ field: 'dates', elementType: 'date', operator: 'eq', value: '2020-01-01' }).values[0]).toBe(
-      '$."dates"[*] ? (@.datetime() == $v.datetime())',
-    );
-    // contains embeds an escaped regex literal and emits the 2-arg form
+    // contains embeds an escaped regex literal and passes empty vars
     expect(runArray({ field: 'tags', elementType: 'string', operator: 'contains', value: 'a.b' })).toEqual({
-      where: 'jsonb_path_exists("data", $1::jsonpath)',
-      values: ['$."tags"[*] ? (@ like_regex "a\\\\.b")'],
+      where: `jsonb_path_exists("data", $1::jsonpath, '{}', true)`,
+      values: ['strict $."tags"[*] ? (@ like_regex "a\\\\.b")'],
     });
   });
 
@@ -215,8 +201,8 @@ describe('jsonpathDialect.renderElemMatch', () => {
         ],
       }),
     ).toEqual({
-      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb)',
-      values: ['$."items"[*] ? (@."sku" == $v0 && @."qty" > $v1)', { v0: 'x', v1: 1 }],
+      where: 'jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)',
+      values: ['strict $."items"[*] ? (@."sku" == $v0 && @."qty" > $v1)', { v0: 'x', v1: 1 }],
     });
   });
 
@@ -236,24 +222,23 @@ describe('jsonpathDialect.renderElemMatch', () => {
         ],
       }).values[0],
     ).toBe(
-      '$."items"[*] ? (@."sku" == $v0 && ((@."qty" >= $v1 && @."qty" <= $v2) || (@."tag" == $v3 || @."tag" == $v4)))',
+      'strict $."items"[*] ? (@."sku" == $v0 && ((@."qty" >= $v1 && @."qty" <= $v2) || (@."tag" == $v3 || @."tag" == $v4)))',
     );
   });
 
-  it('supports dotted sub-fields, datetime, startswith and null checks', () => {
+  it('supports dotted sub-fields, startswith and null checks', () => {
     expect(
       runElem('items', {
         logic: 'and',
         filters: [
           { field: 'detail.x', dataType: 'numeric', operator: 'eq', value: 1 },
-          { field: 'd', dataType: 'date', operator: 'gte', value: '2020-01-01' },
           { field: 's', dataType: 'string', operator: 'startswith', value: 'x' },
           { field: 'n', dataType: 'string', operator: 'isnull' },
           { field: 'm', dataType: 'string', operator: 'isnotnull' },
         ],
       }).values[0],
     ).toBe(
-      '$."items"[*] ? (@."detail"."x" == $v0 && @."d".datetime() >= $v1.datetime() && @."s" starts with $v2 && (!exists (@."n") || @."n" == null) && (exists (@."m") && @."m" != null))',
+      'strict $."items"[*] ? (@."detail"."x" == $v0 && @."s" starts with $v1 && ((@."n" != null) is unknown || !(@."n" != null)) && @."m" != null)',
     );
   });
 
@@ -269,18 +254,18 @@ describe('jsonpathDialect.renderElemMatch', () => {
           },
         ],
       }).values[0],
-    ).toBe('$."orders"[*] ? (@."status" == $v0 && exists (@."lines"[*] ? (@."sku" == $v1)))');
+    ).toBe('strict $."orders"[*] ? (@."status" == $v0 && exists (@."lines"[*] ? (@."sku" == $v1)))');
   });
 
-  it('emits the 2-arg form when no vars are used', () => {
+  it('passes an empty vars object when no vars are used', () => {
     expect(
       runElem('items', {
         logic: 'and',
         filters: [{ field: 's', dataType: 'string', operator: 'contains', value: 'x' }],
       }),
     ).toEqual({
-      where: 'jsonb_path_exists("data", $1::jsonpath)',
-      values: ['$."items"[*] ? (@."s" like_regex "x")'],
+      where: `jsonb_path_exists("data", $1::jsonpath, '{}', true)`,
+      values: ['strict $."items"[*] ? (@."s" like_regex "x")'],
     });
   });
 
@@ -290,7 +275,7 @@ describe('jsonpathDialect.renderElemMatch', () => {
         logic: 'and',
         filters: [{ field: 'a"b', dataType: 'string', operator: 'eq', value: 'x' }],
       }).values[0],
-    ).toBe('$."items"[*] ? (@."a\\"b" == $v0)');
+    ).toBe('strict $."items"[*] ? (@."a\\"b" == $v0)');
   });
 
   it('renders scalar-array conditions inside elemmatch as a nested path predicate', () => {
@@ -361,7 +346,7 @@ describe('jsonpathDialect.renderElemMatch — nor/not groups', () => {
           { field: 'b', dataType: 'numeric', operator: 'eq', value: 2 },
         ],
       }).values[0],
-    ).toBe('$."items"[*] ? ((@."a" == $v0 || @."b" == $v1) is unknown || !(@."a" == $v0 || @."b" == $v1))');
+    ).toBe('strict $."items"[*] ? ((@."a" == $v0 || @."b" == $v1) is unknown || !(@."a" == $v0 || @."b" == $v1))');
   });
 
   it('negates a nested not group with (…) is unknown || !(…) and wraps it in the conjunction', () => {
@@ -376,73 +361,61 @@ describe('jsonpathDialect.renderElemMatch — nor/not groups', () => {
           },
         ],
       }).values[0],
-    ).toBe('$."items"[*] ? (@."sku" == $v0 && ((@."qty" > $v1) is unknown || !(@."qty" > $v1)))');
+    ).toBe('strict $."items"[*] ? (@."sku" == $v0 && ((@."qty" > $v1) is unknown || !(@."qty" > $v1)))');
   });
 });
 
-describe('jsonpathDialect — datetime normalization and _tz switch', () => {
-  it('date comparisons emit jsonb_path_exists_tz', () => {
-    expect(run('d', 'date', 'eq', '2020-01-01')).toEqual({
-      where: 'jsonb_path_exists_tz("data", $1::jsonpath, $2::jsonb)',
-      values: ['$."d" ? (@.datetime() == $v.datetime())', { v: '2020-01-01' }],
+describe('jsonpathDialect — date conditions', () => {
+  // `.datetime()` cannot read a stored `...Z` before PostgreSQL 17, so a date
+  // condition is the same guarded-cast SQL in both dialects.
+  const both = (filter: JsonbFilterGroup) => [
+    buildJsonbQuery('data', filter, { dialect: 'jsonpath' }),
+    buildJsonbQuery('data', filter, { dialect: 'legacy' }),
+  ];
+  const date = { field: 'd', dataType: 'date', operator: 'gte', value: '2026-12-18T16:00:00.000Z' } as const;
+
+  it('renders a scalar date condition as the legacy dialect does', () => {
+    const [jp, legacy] = both({ logic: 'and', filters: [date] });
+    expect(jp).toEqual(legacy);
+    expect(jp.where).toContain('::timestamptz');
+    expect(jp.values).toEqual([['d'], '2026-12-18T16:00:00.000Z']);
+  });
+
+  it('renders neq, range, terms and a Date value as the legacy dialect does', () => {
+    for (const [operator, value] of [
+      ['neq', '2026-01-15'],
+      ['range', ['2026-01-01', new Date('2026-02-01T00:00:00Z')]],
+      ['terms', ['2026-01-15', '2026-01-16T00:00:00+08:00']],
+    ] as const) {
+      const [jp, legacy] = both({ logic: 'and', filters: [{ field: 'd', dataType: 'date', operator, value } as never] });
+      expect(jp).toEqual(legacy);
+    }
+  });
+
+  it('renders an array of dates as the legacy dialect does', () => {
+    const [jp, legacy] = both({
+      logic: 'and',
+      filters: [{ field: 'ds', dataType: 'array', elementType: 'date', operator: 'eq', value: '2026-01-15' }],
     });
+    expect(jp).toEqual(legacy);
   });
 
-  it('non-date conditions keep jsonb_path_exists', () => {
-    expect(run('name', 'string', 'eq', 'bob').where).toBe(
-      'jsonb_path_exists("data", $1::jsonpath, $2::jsonb)',
-    );
-  });
-
-  it('normalizes a trailing Z (JS toISOString format) to +00:00', () => {
-    expect(run('d', 'date', 'eq', '2020-01-15T08:30:00Z').values[1]).toEqual({
-      v: '2020-01-15T08:30:00+00:00',
-    });
-  });
-
-  it('normalizes Date instances to an offset ISO string', () => {
-    expect(run('d', 'date', 'eq', new Date('2020-01-15T08:30:00Z')).values[1]).toEqual({
-      v: '2020-01-15T08:30:00.000+00:00',
-    });
-  });
-
-  it('normalizes range and terms date values', () => {
-    expect(
-      run('d', 'date', 'range', ['2020-01-01T00:00:00Z', '2021-01-01T00:00:00Z']).values[1],
-    ).toEqual({ lo: '2020-01-01T00:00:00+00:00', hi: '2021-01-01T00:00:00+00:00' });
-    expect(run('d', 'date', 'terms', ['2020-01-01T00:00:00Z']).values[1]).toEqual({
-      v0: '2020-01-01T00:00:00+00:00',
-    });
-  });
-
-  it('renderArray with date elements uses _tz and normalized values', () => {
-    const p = new ParamBuilder();
-    const where = jsonpathDialect.renderArray(
-      '"data"',
-      { field: 'dates', dataType: 'array', elementType: 'date', operator: 'gt', value: '2020-06-01T00:00:00Z' },
-      makeCtx(p),
-    );
-    expect(where).toBe('jsonb_path_exists_tz("data", $1::jsonpath, $2::jsonb)');
-    expect(p.values[1]).toEqual({ v: '2020-06-01T00:00:00+00:00' });
-  });
-
-  it('elemmatch containing a date sub-condition switches the whole path to _tz', () => {
-    const p = new ParamBuilder();
-    const where = jsonpathDialect.renderElemMatch(
-      '"data"',
-      {
-        field: 'items', dataType: 'array', elementType: 'object', operator: 'elemmatch',
-        filters: {
-          logic: 'and',
-          filters: [
-            { field: 'sku', dataType: 'string', operator: 'eq', value: 'y' },
-            { field: 'ship', dataType: 'date', operator: 'gt', value: '2020-12-31T00:00:00Z' },
-          ],
+  it('an elemmatch holding a date condition uses the SQL shell; the other conditions stay jsonpath', () => {
+    const [jp] = both({
+      logic: 'and',
+      filters: [
+        {
+          field: 'items',
+          dataType: 'array',
+          elementType: 'object',
+          operator: 'elemmatch',
+          filters: { logic: 'and', filters: [{ ...date, field: 'at' }, { field: 'sku', dataType: 'string', operator: 'eq', value: 'x' }] },
         },
-      },
-      makeCtx(p),
-    );
-    expect(where).toBe('jsonb_path_exists_tz("data", $1::jsonpath, $2::jsonb)');
-    expect(p.values[1]).toEqual({ v0: 'y', v1: '2020-12-31T00:00:00+00:00' });
+      ],
+    });
+    expect(jp.where).toContain('jsonb_array_elements(');
+    expect(jp.where).toContain('::timestamptz');
+    expect(jp.where).toContain('jsonb_path_exists(e1.value,');
+    expect(jp.where).not.toContain('_tz');
   });
 });

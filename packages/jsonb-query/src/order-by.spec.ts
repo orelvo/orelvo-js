@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildJsonbOrderBy, buildNamedJsonbOrderBy } from './order-by';
 import { JsonbQueryError } from './errors';
-import { DATE_SHAPE } from './dialect';
+import { dateTextGuard } from './dialect';
 
 describe('buildJsonbOrderBy', () => {
   it('single column defaults to asc, casts by dataType behind a stored-type guard', () => {
@@ -21,7 +21,7 @@ describe('buildJsonbOrderBy', () => {
     expect(
       buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date', direction: 'asc', nulls: 'first' }]).orderBy,
     ).toBe(
-      `(case when jsonb_typeof("data" #> $1) = 'string' and ("data" #>> $1) ~ '${DATE_SHAPE}' then ("data" #>> $1)::timestamptz end) asc nulls first`,
+      `(case when jsonb_typeof("data" #> $1) = 'string' and ${dateTextGuard('("data" #>> $1)')} then (case when char_length(("data" #>> $1)) = 10 then ("data" #>> $1) || 'T00:00:00Z' else ("data" #>> $1) end)::timestamptz end) asc nulls first`,
     );
   });
 
@@ -102,5 +102,20 @@ describe('buildJsonbOrderBy — field text PostgreSQL cannot hold', () => {
     expect(() => buildJsonbOrderBy('data', [{ field, dataType: 'string' }])).toThrow(
       expect.objectContaining({ code: 'INVALID_FIELD' }),
     );
+  });
+});
+
+describe('buildJsonbOrderBy — field path grammar', () => {
+  it.each(['', 'a..b', '.a', 'a.'])('refuses the empty path or segment in %j', (field) => {
+    expect(() => buildJsonbOrderBy('data', [{ field, dataType: 'string' }])).toThrow(
+      expect.objectContaining({ code: 'INVALID_FIELD' }),
+    );
+  });
+
+  it('a numeric segment sorts by an object key, never an array index', () => {
+    expect(buildJsonbOrderBy('data', [{ field: 'a.0', dataType: 'numeric' }])).toEqual({
+      orderBy: `(case when jsonb_typeof("data" -> $1::text -> $2::text) = 'number' then ("data" -> $1::text ->> $2::text)::numeric end) asc`,
+      values: ['a', '0'],
+    });
   });
 });

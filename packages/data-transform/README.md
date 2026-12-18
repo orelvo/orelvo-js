@@ -87,6 +87,8 @@ toDateTimeText('2026-12-24T00:00:00.1239Z');       // '2026-12-24T00:00:00.123Z'
 toDateTimeText(new Date());                        // same 24-character UTC text
 toDateTimeText('2026-12-24');                      // throws: a date is not a moment
 toDateTimeText('2026-12-24T08:00:00');             // throws: no time zone
+toDateTimeText('2026-12-24T08:00:00+16:00');       // throws: an offset is at most ±15:59
+toDateTimeText('2026-12-24T00:00:00.1234567890Z'); // throws: at most 9 fraction digits
 ```
 
 | Kind | Stored as | Length |

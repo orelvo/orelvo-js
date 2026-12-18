@@ -45,9 +45,16 @@ describe('collection dataTypes via matchQuery', () => {
     expect(matchQuery({ users: [{ tags: ['x', 'y'] }, { tags: ['z'] }] }, f)).toBe(true);
     expect(matchQuery({ users: [{ tags: ['z'] }] }, f)).toBe(false);
   });
-  it('throws on a wildcard field for a collection dataType', () => {
-    expect(() =>
-      matchQuery({ users: [] }, wrap({ field: 'users[*].tags', dataType: 'array', elementType: 'string', operator: 'contains', value: 'x' })),
-    ).toThrow(/wildcard field is not supported/);
+  it('a star or brackets in the field of a collection dataType are part of the key name', () => {
+    const f = wrap({ field: 'users[*].tags', dataType: 'array', elementType: 'string', operator: 'contains', value: 'x' });
+    expect(matchQuery({ users: [{ tags: ['x'] }] }, f)).toBe(false);
+    expect(matchQuery({ 'users[*]': { tags: ['x'] } }, f)).toBe(true);
+  });
+  it('a field that is not a string is a usage error, not a TypeError', () => {
+    for (const field of [7, null, undefined, {}]) {
+      expect(() => matchQuery({ a: 1 }, wrap({ field, dataType: 'string', operator: 'eq', value: 'x' } as never))).toThrow(
+        /\[data-filter\] condition field must be a string/,
+      );
+    }
   });
 });

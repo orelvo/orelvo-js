@@ -61,9 +61,17 @@ const results = matchAndMap<T>(
 
 #### `resolvePath(data, path, options)`
 
-純路徑解析(`a.b[0].c`)。wildcard/jsonpath 形式(`users[*].name`、`$..x`、
-`[?(...)]`、slice、union、`$.` 根)**不支援、會丟錯**——改用 `dataType: 'array'`／
-`elemmatch`,或 `=` 運算式。
+解析欄位路徑。路徑就是**用點隔開的物件鍵**(`a.b.c`),跟 SQL 引擎同一套寫法,沒有別的:
+
+- 數字段是鍵名,不是陣列索引:`tags.0` 不會讀進 `tags: ["a"]`。`tags[0]` 也不會,
+  方括號只是鍵名裡的普通字元。
+- 鍵名本身含點的,無法指到:`a.b` 一律是鍵 `a` 裡面的鍵 `b`。
+- 鍵名可以用 `$` 開頭(`$a`)。
+- 只讀物件自己的鍵:`name.length` 視為不存在。
+- 空路徑或空的段(`""`、`a..b`、`.a`、`a.`)會丟錯。
+
+`*`、`?`、逗號、冒號也都沒有特殊意義:`users[*].name` 是鍵 `users[*]` 裡面的鍵 `name`。
+沒有 wildcard 路徑這種東西;要比對陣列裡的元素,請用 `dataType: 'array'`／`elemmatch`,或 `=` 運算式。
 
 ```typescript
 import { resolvePath } from '@orelvo/data-filter';
@@ -98,13 +106,24 @@ resolvePath(data, 'user.missing', { fallbackOnEmpty: false }); // null instead o
 | `string` | 只比對存成字串的值。存成數字或布林的值一律不符合,也不拋錯。`gt` / `lt` / `range` 照字元編號排序 | `{ n: 1 }` `eq "1"` → false,`neq "1"` → true |
 | `numeric` | 只比對存成數字的值。文字、布林等其他型別一律不符合,也不拋錯 | `amount: "30"` 配 `lt 100` → false,配 `neq 100` → true |
 | `boolean` | 只比對存成 `true` / `false` 的值。`"true"`、`1`、`"yes"` 一律不符合,也不拋錯 | `ok: "true"` 配 `eq true` → false,配 `neq true` → true |
-| `date` | 用 `new Date(...)` 解析;解析不了的日期不會符合任何條件(行為不變) | |
+| `date` | 只比對寫法像日期的字串:`YYYY-MM-DD`,或 `YYYY-MM-DDTHH:MM:SS`,可帶小數秒,結尾是 `Z` 或 `±HH:MM`。只有日期的值當成 UTC 午夜。數字、布林、沒寫時區的時間、其他文字(`"Jan 15 2026"`、`"2026/01/15"`)一律不符合,也不拋錯。記憶體裡的 `Date` 物件照它代表的時刻比 | `d: 20260115` 配 `gte "2026-01-01"` → false,配 `neq "2026-01-15"` → true |
 
-- 單值欄位上,`neq` 永遠是 `eq` 的相反。欄位值是陣列時(例如 `dataType: 'string'` 配
-  `tags: ["a", "b"]`)兩者刻意不互為相反:`eq` 是每個元素都等於該值,`neq` 是該值不存在。
-  所以 `["a", "b"]` 對 `"a"` 兩者都是 false。
+- `neq` 永遠是 `eq` 的相反。
+- 存成陣列或物件的值,不是字串、數字、布林,也不是日期。單值條件不會往裡面看:
+  `dataType: 'string'` 配 `tags: ["a", "b"]`,`eq "a"`、`contains "a"`、`terms` 等所有運算子
+  都是 false,`neq "a"` 是 true。要比對陣列裡的元素,請用 `dataType: 'array'`。
 - 數字請存成數字。數值欄位裡的 `"30"` 不會出現在 `gt` / `lt` / `eq` 的結果裡,也不會報錯,
   所以要在寫入時轉型(見 `@orelvo/data-transform`)。
+- 日期比到微秒,跟 PostgreSQL 一樣:小數秒的第 7 到第 9 位會四捨五入到最接近的微秒
+  (`…00.9999999Z` 就是下一秒),存的值與條件的值都一樣。
+- `date` 條件的值可以是上表寫法的字串、有效的 `Date`,或一個有限的數字(1970 年起算的毫秒數,
+  也就是 `Date.now()`、`getTime()` 的結果)。其他字串(`"garbage"`、`"2026/01/15"`、沒寫時區的時間)會拋錯。
+  `@orelvo/jsonb-query` 收字串與 `Date`,不收數字:SQL 用不到 JS 的時間戳,記憶體引擎用得到。
+  只有條件的值可以是數字;存成數字的值不算日期。
+- 日期的比較(`eq`、`neq`、`gt`…)只收一個值;`range` 與 `terms` 才收清單。日期陣列沒有 `containsall`。
+- 數值條件的值必須是有限的數字;超過 2^53 的整數要用 `bigint`(`1e308` 會拋錯),跟 `@orelvo/jsonb-query` 一樣。
+- `validateCondition` / `validateMatchQuery` 會回報引擎會拋錯的每一個條件值(代碼 `invalidValue`),
+  所以驗證通過的條件,之後不會因為值而拋錯。
 - 條件的值本身仍會轉型:數值條件給 `value: "100"` 可以用;給的不是數字(`""`、`"abc"`)會拋錯。
 - `isnull` / `isnotnull` 不看型別。存成空陣列 `[]` 是有值,不是 null:`isnull` 為 false。
 - `range` 的兩個值照給的順序用,跟 SQL 的 `BETWEEN` 一樣:`range [40, 1]` 什麼都不符合。
@@ -211,8 +230,8 @@ matchQuery(data, wrap({
 `eq 'manager'` 不會(精確成員)。成員判定請用 `terms`(任一)或 `containsall`(全部);
 `contains` 只保留給真正的子字串搜尋。`terms` 是能跨 SQL、JSONB 引擎沿用的成員運算子。
 
-`array` 的 `neq` 已排除(「不含」用 `not` + `eq`)。wildcard/jsonpath `field` 形式
-(`users[*].x`)**不支援、會丟錯**——用 `elemmatch`／`array` 組合,或 `=` 運算式。
+`array` 的 `neq` 已排除(「不含」用 `not` + `eq`)。`field` 沒有 wildcard 寫法:
+`users[*].x` 只是普通的鍵名。請用 `elemmatch`／`array` 組合,或 `=` 運算式。
 
 #### 何時用 collection dataType
 

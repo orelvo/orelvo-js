@@ -41,11 +41,16 @@ buildJsonbQuery('data', filter, { dialect: 'jsonpath' });
 
 - `legacy` (default) — `#>>` extraction with casts. Works on all supported
   PostgreSQL versions.
-- `jsonpath` — `jsonb_path_exists` with SQL/JSON path. Requires PostgreSQL 12+.
-  `date` conditions render `jsonb_path_exists_tz` with `.datetime()` and
-  require PostgreSQL 13+.
+- `jsonpath` — `jsonb_path_exists` with a strict-mode SQL/JSON path. Requires
+  PostgreSQL 12+. `date` and `object` conditions are the same SQL in both
+  dialects.
 
-Both dialects accept the same filter metadata.
+**Tested versions.** The test suite runs against PostgreSQL 11.16 (legacy
+dialect only), 16 and 17 (both dialects). PostgreSQL 12 to 15 are **not run**:
+the jsonpath dialect uses only features documented from 12 (`strict` paths, the
+`silent` argument), but nobody has executed it there.
+
+Both dialects accept the same filter metadata and return the same rows.
 
 ### Embedding in a larger query
 
@@ -163,16 +168,32 @@ try {
 
 ## Indexing
 
-| Operators | Index that helps |
-| --- | --- |
-| object `contains`/`containsall` (`@>`), `haskey`/`hasanykey`/`hasallkeys` (`?`/`?|`/`?&`) | default `GIN (col jsonb_ops)` |
-| `jsonpath` dialect predicates (`jsonb_path_exists(...)`) | none: GIN serves the `@?` / `@@` operators, not function calls, so these scan |
-| `legacy` scalar comparisons on a hot path | b-tree **expression** index, e.g. `CREATE INDEX ON t ((data #>> '{status}'))` |
-| `legacy` `date` comparisons / sorts with `dateMode: 'isoText'` | `CREATE INDEX ON t (((data #>> '{d}') COLLATE "C"))` (see [Date as ISO text](#date-as-iso-text)) |
+The legacy dialect binds the path as a parameter (`data #>> $1`). PostgreSQL
+can match that to an expression index only when it plans the statement with
+the parameter values in hand, which is what it does for an ordinary
+parameterized query. **Under a generic plan** (a server-side prepared statement
+after its first executions, or `plan_cache_mode = force_generic_plan`) the path
+is unknown at planning time and every condition below is a sequential scan.
 
-`contains` / `icontains` / `startswith` / `istartswith` / `endswith` /
-`iendswith` are **not** index-served (they scan); for heavy substring search use
-a `pg_trgm` GIN index.
+What was observed with `EXPLAIN` on PostgreSQL 17 (200,000 rows, the SQL this
+package emits, parameter values known to the planner):
+
+| Condition (legacy dialect) | Index | Used? |
+| --- | --- | --- |
+| `string` `eq`, `terms` | `CREATE INDEX ON t ((data #>> '{status}'))` | yes |
+| `string` `gt` `gte` `lt` `lte` `range` | the index above | no: they compare under `COLLATE "C"` |
+| `string` `gt` `gte` `lt` `lte` `range` | `CREATE INDEX ON t (((data #>> '{status}') COLLATE "C"))` | yes |
+| `isnull` | the `COLLATE "C"` index above (the one the planner chose with both present) | yes |
+| `string` `neq`, `ineq`, `ieq`, `contains`, `startswith`, `endswith` and the `i…` forms | — | no, sequential scan |
+| `numeric` and `boolean` comparisons, `date` comparisons (default `dateMode`) | — | no: the cast sits inside a `CASE` that checks the stored type first |
+| `date` comparisons with `dateMode: 'isoText'` | `CREATE INDEX ON t (((data #>> '{d}') COLLATE "C"))` (see [Date as ISO text](#date-as-iso-text)) | yes |
+| array `containsall`, object `contains`, `haskey` / `hasanykey` / `hasallkeys` | `CREATE INDEX ON t USING gin ((data #> '{tags}'))` — a GIN index on the same path | yes |
+| the same three | `USING gin (data)` on the whole column | no: the condition is on `data #> '{tags}'`, not on `data` |
+| array element conditions (`eq`, `gt`, …), `elemmatch` | — | no, sequential scan |
+| any `ORDER BY` from `buildJsonbOrderBy` | the indexes above | no: the sort key is a `CASE` expression |
+| every `jsonpath` dialect predicate (`jsonb_path_exists(...)`) | — | no: GIN serves the `@?` / `@@` operators, not function calls |
+
+For heavy substring search use a `pg_trgm` GIN index and your own SQL.
 
 ## Date as ISO text
 
@@ -187,32 +208,47 @@ buildJsonbQuery('data', {
   logic: 'and',
   filters: [{ field: 'd', dataType: 'date', operator: 'gt', value: '2024-01-01T00:00:00.000Z' }],
 }, { dateMode: 'isoText' });
-// where:  (("data" #>> $1) COLLATE "C" > $2)
+// where:  ((("data" #>> $1) COLLATE "C" > $2) and jsonb_typeof("data" #> $1) = 'string' and ("data" #>> $1) ~ '^[0-9]{4}-…Z$')
 
 buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date', direction: 'desc' }], { dateMode: 'isoText' });
-// orderBy: ("data" #>> $1) COLLATE "C" desc
+// orderBy: (case when jsonb_typeof("data" #> $1) = 'string' and ("data" #>> $1) ~ '…' then ("data" #>> $1) COLLATE "C" end) desc
 ```
 
 ```sql
+-- serves the filter
 CREATE INDEX ON t (((data #>> '{d}') COLLATE "C"));
 ```
 
-Bytewise order equals chronological order **only** if every stored value and
-every filter value uses the same fixed-width format. The caller normalizes at
-write time; the builder never rewrites values:
+Text order is date order only between two strings of the same fixed-width
+form. `isoText` knows two forms, and the caller writes them; the builder never
+rewrites a value:
 
-- date: `YYYY-MM-DD`
-- datetime: UTC, `YYYY-MM-DDTHH:MM:SS.sssZ` (always milliseconds, always `Z`, no offsets)
-- do not mix the two formats in one field
+- date: `YYYY-MM-DD` (exactly 10 characters)
+- datetime: UTC, `YYYY-MM-DDTHH:MM:SS.sssZ` (exactly 24 characters: always
+  milliseconds, always `Z`, no offsets)
 
 Rules:
 
+- **A value is compared only with stored strings of its own form.** A date
+  value compares with stored dates, a datetime value with stored datetimes. A
+  date and a datetime never match each other, not even for the same moment.
+- **Any other stored value does not match** and does not fail the query:
+  another string (`"2026-01-15T08:00:00+00:00"`, `"2026-01-15T08:00:00Z"`,
+  `"not a date"`, `""`), a number, a boolean, an object, an array, `null`, a
+  missing key. `neq` / `not` / `nor` therefore match it. Only the shape is
+  checked, not the calendar.
+- A condition value must be a string in one of the two forms; anything else
+  (an offset, no milliseconds, a `Date`, a number) throws
+  `INVALID_SCALAR_VALUE` / `INVALID_ARRAY_VALUE` when the query is built. The
+  two bounds of a `range` must have the same form. `terms` may mix the forms.
+- A sort treats a value in neither form as `NULL`. The sort key is a `CASE`
+  expression, so the index above serves the filter but not the `ORDER BY`;
+  index the same `CASE` expression if you need an index-ordered scan.
 - **Legacy dialect only** — `dialect: 'jsonpath'` with `dateMode: 'isoText'`
   throws `JsonbQueryError` (`INVALID_DIALECT`).
 - Applies to `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `range`, `terms`
   (`= ANY($n::text[])`) and to date elements of scalar arrays / `elemmatch`.
-- Values must be strings (`Date` or numbers throw `INVALID_SCALAR_VALUE` /
-  `INVALID_ARRAY_VALUE`).
+- `contract/date-text-dirty-values.json` pins these answers.
 - `COLLATE "C"` is explicit so results and index matching do not depend on the
   database's default collation.
 - Other data types, and the default `dateMode: 'cast'`, are unchanged.
@@ -260,17 +296,8 @@ sorts as `NULL` and never fails the query:
 The sort key is a `CASE` expression, so a plain index on `data #>> '{name}'`
 does not serve the `ORDER BY`.
 
-`buildJsonbOrderBy` has no dialect, so a date sort always follows the rule of
-the legacy dialect, whichever dialect built the `WHERE`. With
-`dialect: 'jsonpath'` a row can therefore match a date condition and still sort
-as `NULL`, because jsonpath's `.datetime()` reads spellings the sort does not:
-
-- a space instead of `T`: `2026-01-15 08:00:00+00:00`
-- no offset: `2026-01-15T08:00:00`
-- a one-element array: `["2026-01-15"]` (jsonpath unwraps it)
-
-Store dates in the two shapes of [Date values](#date-values) and the filter and
-the sort agree.
+`buildJsonbOrderBy` has no dialect. A date filter and a date sort read the same
+stored values as dates, in both dialects (see [Date values](#date-values)).
 
 For named-binding query layers (TypeORM QueryBuilder, Knex), use
 `buildNamedJsonbOrderBy` (`:pN` output) — the ORDER BY counterpart to
@@ -375,13 +402,15 @@ requires every listed value to be present.
 
 `neq` means **"value not present"** (∀ element ≠ value) — the negation of `eq`'s
 "some element matches"; a missing field counts as not-present and matches. It is
-the inline equivalent of wrapping `eq` in a `not` group. (A *non-array* stored
-value diverges between dialects — see the Semantics notes below.)
+the inline equivalent of wrapping `eq` in a `not` group. A stored value that is
+not an array counts as not-present too, in both dialects.
 
 ```typescript
 { field: 'tags', dataType: 'array', elementType: 'string', operator: 'eq', value: 'a' }
-// legacy:   (exists (select 1 from jsonb_array_elements_text(...) as e1(v) where (e1.v = $2)))
-// jsonpath: $."tags"[*] ? (@ == $v)
+// legacy:   (exists (select 1 from jsonb_array_elements(
+//             case when jsonb_typeof("data" #> $1) = 'array' then "data" #> $1 else '[]'::jsonb end) as e1(v)
+//             where (((e1.v #>> '{}') = $2) and jsonb_typeof(e1.v) = 'string')))
+// jsonpath: strict $."tags"[*] ? (@ == $v)
 
 { field: 'tags', dataType: 'array', elementType: 'string', operator: 'containsall', value: ['a', 'b'] }
 // both: (("data" #> $1) @> $2::jsonb)
@@ -396,9 +425,13 @@ boolean → `eq terms`.
 All sub-conditions must hold on the **same element**. Sub-`field`s are relative
 to the element; nested `and`/`or` groups and nested `elemmatch` are supported.
 Object-valued and scalar-array conditions are supported inside `elemmatch`. In
-the `jsonpath` dialect, an `elemmatch` whose body contains an object condition or
-a scalar-array `containsall` (neither expressible as a SQL/JSON path predicate)
-falls back to a SQL `EXISTS` sub-select for that fragment, with the same results.
+the `jsonpath` dialect an `elemmatch` is one SQL/JSON path predicate, unless its
+body (at any depth) holds a condition a path predicate cannot express: any
+`object` condition, any `date` condition (scalar or array element), or an array
+`containsall` / `isempty` / `isnotempty`. Then the `elemmatch` is a SQL `EXISTS`
+sub-select over the elements, as in the legacy dialect, and each condition
+inside it is still rendered by the jsonpath dialect. The rows are the same
+either way.
 
 ```typescript
 {
@@ -411,9 +444,12 @@ falls back to a SQL `EXISTS` sub-select for that fragment, with the same results
     ],
   },
 }
-// legacy:   (exists (select 1 from jsonb_array_elements(...) as e1
-//             where ((e1.value #>> $2) = $3) and ((e1.value #>> $4)::numeric > $5)))
-// jsonpath: $."items"[*] ? (@."sku" == $v0 && @."qty" > $v1)
+// legacy:   (exists (select 1 from jsonb_array_elements(
+//             case when jsonb_typeof("data" #> $1) = 'array' then "data" #> $1 else '[]'::jsonb end) as e1
+//             where (((e1.value #>> $2) = $3) and jsonb_typeof(e1.value #> $2) = 'string')
+//               and (case when jsonb_typeof(e1.value #> $4) = 'number'
+//                         then ((e1.value #>> $4)::numeric > $5) else false end)))
+// jsonpath: strict $."items"[*] ? (@."sku" == $v0 && @."qty" > $v1)
 ```
 
 ### Group logic (`and` / `or` / `nor` / `not`)
@@ -437,12 +473,49 @@ Group `logic` is aligned with `@orelvo/data-filter`'s `LogicalOperator`:
     { field: 'tags', dataType: 'array', elementType: 'string', operator: 'eq', value: 'a' },
   ],
 }
-// legacy:   (not coalesce((exists (select 1 from jsonb_array_elements_text(...) where (e1.v = $2))), false))
-// jsonpath: (not coalesce(jsonb_path_exists("data", $1::jsonpath, $2::jsonb), false))
-// A missing field counts as "does not contain" in both dialects. A non-array
-// stored value diverges (legacy: treated as empty array; jsonpath lax mode
-// wraps the scalar into a one-element array) — see the Semantics notes.
+// legacy:   (not coalesce(((exists (select 1 from jsonb_array_elements(
+//             case when jsonb_typeof("data" #> $1) = 'array' then "data" #> $1 else '[]'::jsonb end) as e1(v)
+//             where (((e1.v #>> '{}') = $2) and jsonb_typeof(e1.v) = 'string')))), false))
+// jsonpath: (not coalesce((jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)), false))
+// A missing field and a stored value that is not an array both count as
+// "does not contain", in both dialects.
 ```
+
+### Field paths
+
+A `field` is **object keys separated by dots** (`profile.vip`), and nothing
+else. The legacy dialect, the jsonpath dialect and `@orelvo/data-filter` read
+it the same way:
+
+- A numeric segment is a key name, never an array index: `tags.0` does not
+  reach into `tags: ["a"]`, and `tags.-1` does not count from the end. To test
+  the elements of an array, use `dataType: 'array'` or `elemmatch`.
+- Brackets and `$` are ordinary characters of a key name: `a[0]` is the key
+  `a[0]`, `$a` is the key `$a`.
+- A key that itself contains a dot cannot be addressed.
+- A path does not step through an array: `items.sku` does not look into
+  `items: [{ "sku": "x" }]`.
+- An empty path or an empty segment (`""`, `a..b`, `.a`, `a.`) throws
+  `INVALID_FIELD`; `validateJsonbFilter` reports it as `invalid`.
+
+The legacy dialect renders a path as `data #>> '{a,b}'`. PostgreSQL would read
+a numeric segment there as an array index, so a path that holds one is rendered
+as a chain of text keys instead (`data -> 'a' ->> '0'`), which is `NULL` on an
+array. If you index such a path, index that expression.
+
+### Stored shapes
+
+**A value of the wrong JSON type does not match.** In both dialects, and in
+`@orelvo/data-filter`:
+
+- A scalar condition (`string`, `numeric`, `boolean`, `date`) never matches a
+  stored array or object. `eq "7"` does not match `["7"]`.
+- An array condition (`dataType: 'array'`) and `elemmatch` match a stored array
+  only, never a scalar, an object or `null`. An element test does not look
+  into a nested array: `[["7"]]` does not contain `"7"`.
+- Inside `elemmatch` every element is tested as it is. An element that is not
+  an object has no keys, so `neq` / `isnull` / `not` hold for it.
+- `neq`, `ineq`, `not` and `nor` match every such row (next section).
 
 ### Missing values and stored types
 
@@ -504,6 +577,13 @@ or without an offset — does not match a date condition, matches `neq` / `not`,
 sorts as `NULL`, and does not fail the query. Array elements of
 `elementType: 'date'` follow the same rule.
 
+**A plain date is midnight UTC**, both as a stored value and as a condition
+value: `2026-01-15` means `2026-01-15T00:00:00Z`. The session `TimeZone`
+setting does not change which rows match or how they sort, and
+`@orelvo/data-filter` reads a plain date the same way. A datetime states its
+own offset. To filter a local calendar day, pass its two ends as datetimes
+(`dayRange` of `@orelvo/data-transform` computes them).
+
 Stored spellings the bare `::timestamptz` cast used to read and this rule does
 not (they no longer match and sort as `NULL`):
 
@@ -522,37 +602,38 @@ without a fraction) and what `to_jsonb(date)` writes (`2026-01-15`) still match,
 and so does `Date#toISOString()`. If your rows hold one of the spellings in the
 table, rewrite them before upgrading, or those rows drop out of date filters.
 
-Only the shape is checked. A date that has the shape but does not exist, such
-as `2026-02-30T00:00:00Z`, still makes PostgreSQL raise an error for the whole
-query. Validate dates when you write them.
+The date and the time must exist. These are not dates either: they do not
+match, sort as `NULL`, and never fail the query:
+
+| Stored text | Example |
+| --- | --- |
+| a day the month does not have | `2026-02-30`, `2026-04-31`, `2026-02-29` (2026 is not a leap year) |
+| month `00` or above `12`, day `00`, year `0000` | `2026-13-01`, `0000-01-01` |
+| hour above `23`, minute or second above `59` | `2026-01-15T24:00:00Z`, `2026-01-15T23:59:60Z` |
+| an offset beyond `±15:59` | `2026-01-15T08:00:00+16:00` |
+| more than 9 fraction digits | `2026-01-15T08:00:00.1234567890Z` |
+
+So no stored value can make a date condition or a date sort raise, in either
+dialect. This is tested against the real cast on PostgreSQL 11, 16 and 17 for
+every day of the years 0001–9999 and every hour, minute, second and offset.
 
 The condition value follows the same rule, in both dialects: a `date` value is
 a valid `Date` or a string in one of the two shapes above. Anything else
 (`"garbage"`, `""`, a time without an offset) throws `INVALID_SCALAR_VALUE` /
 `INVALID_ARRAY_VALUE` when the query is built. With `dateMode: 'isoText'` the
-value is compared as text, so any string is taken and a `Date` is not.
+value must be a string in one of the two fixed-width forms (see
+[Date as ISO text](#date-as-iso-text)), and a `Date` is not taken.
 `validateJsonbFilter` checks the same thing; pass it `dateMode: 'isoText'` if
-you build with that mode. As with stored values, only the shape is checked: a
-value such as `2026-02-30` raises when the query runs in the legacy dialect, and
-matches nothing in the jsonpath dialect.
-- A *non-array stored value* under an array condition still diverges between
-  dialects (jsonpath lax mode wraps the scalar — see the Semantics notes).
+you build with that mode. A value that is not a real date, such as
+`2026-02-30`, is refused the same way.
 
 ### Semantics notes
 
 - Array element values destined for `::jsonb` parameters are `JSON.stringify`-ed
   by the builder; pass plain JS values as usual.
-- When the stored value is **not** an array: the legacy dialect treats it as an
-  empty array (no match); the jsonpath dialect (lax mode) auto-wraps a scalar as
-  a one-element array. Keep stored shapes consistent to avoid the divergence.
+- When the stored value is **not** an array, an array condition does not
+  match, in both dialects (see [Stored shapes](#stored-shapes)).
 - `containsall` on `date` elements is rejected: jsonb containment would compare
   ISO text, not datetimes.
-- **jsonpath `date` format caveat:** PG's `.datetime()` does not recognize the
-  trailing `Z` that JS `Date#toISOString()` emits. Query-side values are
-  normalized by the builder (`Z` → `+00:00`, `Date` instances serialized with
-  an offset), but **stored** `"…Z"` strings fail to parse and lax mode silently
-  treats them as non-matching. Store offset formats (`+00:00`) — or use the
-  legacy dialect, which reads both `Z` and `±HH:MM` (see
-  [Date values](#date-values) for the shapes it accepts).
-  PostgreSQL 17+ `.datetime()` does parse the trailing `Z`, so on PG 17 stored
-  `"…Z"` strings match under jsonpath too.
+- A stored datetime ending in `Z` (what `Date#toISOString()` writes) matches a
+  `date` condition in both dialects, on every supported PostgreSQL version.

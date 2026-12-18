@@ -24,7 +24,8 @@ export class BooleanMatch {
             this.validPath = false;
         }
         // A stored "true" is text, not a boolean: it never matches, and never throws.
-        const all = ([] as unknown[]).concat(target as never);
+        // A stored array is not a boolean: it is never spread into its elements.
+    const all: unknown[] = [target];
         const targets = (nullCheck ? all : all.filter((i) => typeof i === 'boolean')) as boolean[];
         const transVals = (Array.isArray(value) ? value : [value]).map((i) =>
             (nullCheck ? i : typeTransfer(i, 'boolean')),

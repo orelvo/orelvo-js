@@ -27,7 +27,8 @@ export class NumericMatch {
         ) as number[];
         this.values = targetVals;
         // A stored "30" is text, not a number: it never matches, and never throws.
-        const targets = ([] as unknown[]).concat(target as never);
+        // A stored array is not a number: it is never spread into its elements.
+    const targets: unknown[] = [target];
         this.targets = (nullCheck ? targets : targets.filter((i) => typeof i === 'number')) as number[];
         this.missing = target === null || target === undefined;
         if (this.missing) {

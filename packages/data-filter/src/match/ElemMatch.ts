@@ -15,8 +15,8 @@ export class ElemMatch {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const raw = resolvePath(data, field);
     const elements = Array.isArray(raw) ? (raw as unknown[]) : [];
-    this.isMatch = elements.some(
-      (element) => typeof element === 'object' && element !== null && evaluate(element, filters),
-    );
+    // Every element is tested as it is, as the SQL engines do: an element that
+    // is not an object has no keys, so `neq` / `isnull` / `not` hold for it.
+    this.isMatch = elements.some((element) => evaluate(element as object, filters));
   }
 }

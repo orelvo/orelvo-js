@@ -9,7 +9,8 @@ import {
   operatorsForArrayElement,
 } from '../match/operators';
 import { isPlainObject } from '../match/objectCompare';
-import { assertSupportedPath, hasWildcardSyntax } from '../path/resolve';
+import { assertSupportedPath } from '../path/resolve';
+import { createMatchQuery } from './matchQuery';
 import type { LogicalOperator, MatchQueryMetadata } from '../types';
 
 /**
@@ -219,20 +220,6 @@ function collectFieldIssue(
     return push(`[data-filter] condition field must be a string, got ${token(field)}`);
   }
   if (isExpression(field)) return false;
-  // `object` and `array` reject a wildcard field with their own, narrower
-  // wording inside the dispatch switch, before the generic guard ever runs.
-  if (hasWildcardSyntax(field)) {
-    if (dataType === 'object') {
-      return push(
-        `[data-filter] wildcard field is not supported for dataType 'object'; point field at the value`,
-      );
-    }
-    if (dataType === 'array') {
-      return push(
-        `[data-filter] wildcard field is not supported for dataType 'array'; point field at the value, or compose with elemmatch`,
-      );
-    }
-  }
   try {
     assertSupportedPath(field);
   } catch (error) {
@@ -302,6 +289,8 @@ function collectConditionIssues(
     // same way — a bad dataType down there throws just as loudly, so recurse.
     if (elementType === 'object') {
       collectQueryIssues(condition.filters, `${path ? `${path}.` : ''}filters`, issues);
+    } else {
+      collectValueIssue(condition, path, issues);
     }
     return;
   }
@@ -329,6 +318,26 @@ function collectConditionIssues(
       message: `[data-filter] operator '${operator}' on '${token(condition.field)}' needs a plain object value`,
       path,
     });
+    return;
+  }
+  collectValueIssue(condition, path, issues);
+}
+
+/**
+ * Whatever the evaluator would throw for this condition's value, found by
+ * asking the evaluator itself on a row that holds nothing: the matchers check
+ * a value before they look at the row, so "validated, then the engine throws
+ * on the value" cannot happen, and no rule is written twice. An '=' expression
+ * is not a value yet; the async api resolves it first.
+ */
+function collectValueIssue(condition: Record<string, unknown>, path: string, issues: ConditionIssue[]): void {
+  const { field, value } = condition;
+  if (typeof field === 'string' && isExpression(field)) return;
+  if (typeof value === 'string' && isExpression(value)) return;
+  try {
+    createMatchQuery({}, condition as unknown as MatchQueryMetadata);
+  } catch (error) {
+    issues.push({ code: 'invalidValue', message: error instanceof Error ? error.message : String(error), path });
   }
 }
 

@@ -39,9 +39,11 @@ buildJsonbQuery('data', filter, { dialect: 'jsonpath' });
 ```
 
 - `legacy`（預設）— 使用 `#>>` 提取並加型別轉換，相容所有支援的 PostgreSQL 版本。
-- `jsonpath` — 使用 `jsonb_path_exists` 搭配 SQL/JSON 路徑，需要 PostgreSQL 12+。`date` 條件會渲染為 `jsonb_path_exists_tz` 搭配 `.datetime()`，需要 PostgreSQL 13+。
+- `jsonpath` — 使用 `jsonb_path_exists` 搭配 strict 模式的 SQL/JSON 路徑，需要 PostgreSQL 12+。`date` 與 `object` 條件在兩種方言是同一段 SQL。
 
-兩種方言接受相同的過濾條件格式。
+**實際測過的版本。** 測試在 PostgreSQL 11.16（只有 legacy 方言）、16、17（兩種方言）上執行。PostgreSQL 12 到 15 **沒有實際跑過**：jsonpath 方言只用到官方文件寫明 12 起就有的功能（`strict` 路徑、`silent` 參數），但沒有人在那幾版上執行過。
+
+兩種方言接受相同的過濾條件格式，查到的資料也相同。
 
 ### 嵌入較大的查詢
 
@@ -144,15 +146,30 @@ try {
 
 ## 索引
 
-| 運算子 | 有幫助的索引 |
-| --- | --- |
-| 物件 `contains`/`containsall`（`@>`）、`haskey`/`hasanykey`/`hasallkeys`（`?`/`?\|`/`?&`） | 預設 `GIN (col jsonb_ops)` |
-| `jsonpath` 方言述詞（`jsonb_path_exists(...)`） | 無：GIN 只服務 `@?` / `@@` 運算子，不服務函式呼叫，所以會全表掃描 |
-| 熱路徑上的 `legacy` 純量比較 | b-tree **expression** 索引，例如 `CREATE INDEX ON t ((data #>> '{status}'))` |
-| `dateMode: 'isoText'` 下的 `legacy` `date` 比較 / 排序 | `CREATE INDEX ON t (((data #>> '{d}') COLLATE "C"))`（見 [日期以 ISO 文字比較](#日期以-iso-文字比較)） |
+legacy 方言把路徑當成參數綁定（`data #>> $1`）。PostgreSQL 要在規劃查詢時就知道參數的值，
+才對得上 expression 索引；一般的參數化查詢就是這樣規劃的。**用通用計畫（generic plan）時**
+（伺服器端的 prepared statement 執行幾次之後，或 `plan_cache_mode = force_generic_plan`），
+規劃時不知道路徑，下表所有條件都是循序掃描。
 
-`contains` / `icontains` / `startswith` / `istartswith` / `endswith` /
-`iendswith` **不**走索引（全表掃描）；大量子字串搜尋請改用 `pg_trgm` GIN 索引。
+以下是在 PostgreSQL 17 上用 `EXPLAIN` 實際看到的結果（20 萬筆資料、本套件產生的 SQL、
+規劃時知道參數的值）：
+
+| 條件（legacy 方言） | 索引 | 有沒有用到 |
+| --- | --- | --- |
+| `string` 的 `eq`、`terms` | `CREATE INDEX ON t ((data #>> '{status}'))` | 有 |
+| `string` 的 `gt` `gte` `lt` `lte` `range` | 上面那個索引 | 沒有：這些是用 `COLLATE "C"` 比較 |
+| `string` 的 `gt` `gte` `lt` `lte` `range` | `CREATE INDEX ON t (((data #>> '{status}') COLLATE "C"))` | 有 |
+| `isnull` | 上面的 `COLLATE "C"` 索引（兩個都在時，規劃器選的是它） | 有 |
+| `string` 的 `neq`、`ineq`、`ieq`、`contains`、`startswith`、`endswith` 與 `i…` 開頭的幾個 | — | 沒有，循序掃描 |
+| `numeric`、`boolean` 的比較，`date` 的比較（預設 `dateMode`） | — | 沒有：轉型包在先檢查儲存型別的 `CASE` 裡 |
+| `dateMode: 'isoText'` 的 `date` 比較 | `CREATE INDEX ON t (((data #>> '{d}') COLLATE "C"))`（見 [日期以 ISO 文字比較](#日期以-iso-文字比較)） | 有 |
+| 陣列 `containsall`、物件 `contains`、`haskey` / `hasanykey` / `hasallkeys` | `CREATE INDEX ON t USING gin ((data #> '{tags}'))`——建在同一個路徑上的 GIN 索引 | 有 |
+| 同上三種 | 建在整個欄位上的 `USING gin (data)` | 沒有：條件是對 `data #> '{tags}'`，不是對 `data` |
+| 陣列元素條件（`eq`、`gt`…）、`elemmatch` | — | 沒有，循序掃描 |
+| `buildJsonbOrderBy` 產生的任何 `ORDER BY` | 上面的索引 | 沒有：排序用的是 `CASE` 運算式 |
+| `jsonpath` 方言的所有述詞（`jsonb_path_exists(...)`） | — | 沒有：GIN 只服務 `@?` / `@@` 運算子，不服務函式呼叫 |
+
+大量的子字串搜尋，請用 `pg_trgm` GIN 索引搭配自己寫的 SQL。
 
 ## 日期以 ISO 文字比較
 
@@ -167,31 +184,39 @@ buildJsonbQuery('data', {
   logic: 'and',
   filters: [{ field: 'd', dataType: 'date', operator: 'gt', value: '2024-01-01T00:00:00.000Z' }],
 }, { dateMode: 'isoText' });
-// where:  (("data" #>> $1) COLLATE "C" > $2)
+// where:  ((("data" #>> $1) COLLATE "C" > $2) and jsonb_typeof("data" #> $1) = 'string' and ("data" #>> $1) ~ '^[0-9]{4}-…Z$')
 
 buildJsonbOrderBy('data', [{ field: 'd', dataType: 'date', direction: 'desc' }], { dateMode: 'isoText' });
-// orderBy: ("data" #>> $1) COLLATE "C" desc
+// orderBy: (case when jsonb_typeof("data" #> $1) = 'string' and ("data" #>> $1) ~ '…' then ("data" #>> $1) COLLATE "C" end) desc
 ```
 
 ```sql
+-- 給篩選條件用
 CREATE INDEX ON t (((data #>> '{d}') COLLATE "C"));
 ```
 
-只有當所有儲存值與篩選值都使用同一種固定寬度格式時，位元組順序才等於時間
-順序。由呼叫端在寫入時正規化；builder 不會改寫任何值：
+只有兩個「同一種固定寬度寫法」的字串之間，文字順序才等於時間順序。`isoText` 只認兩種寫法，
+由呼叫端在寫入時寫好；builder 不會改寫任何值：
 
-- 日期：`YYYY-MM-DD`
-- 日期時間：UTC、`YYYY-MM-DDTHH:MM:SS.sssZ`（一律帶毫秒、一律 `Z`、不帶時區偏移）
-- 同一欄位不可混用兩種格式
+- 日期：`YYYY-MM-DD`（剛好 10 個字元）
+- 日期時間：UTC、`YYYY-MM-DDTHH:MM:SS.sssZ`（剛好 24 個字元：一律帶毫秒、一律 `Z`、不帶時區偏移）
 
 規則：
 
+- **條件的值只跟同一種寫法的儲存字串比。**日期只跟存成日期的值比，日期時間只跟存成日期時間的值比。
+  日期與日期時間永遠不會互相符合，就算是同一個時刻也不會。
+- **其他的儲存值一律不符合**，也不會讓查詢報錯：別種字串（`"2026-01-15T08:00:00+00:00"`、
+  `"2026-01-15T08:00:00Z"`、`"not a date"`、`""`）、數字、布林、物件、陣列、`null`、沒有這個鍵。
+  所以 `neq` / `not` / `nor` 會符合它們。這裡只檢查寫法，不檢查日期是否真的存在。
+- 條件的值必須是這兩種寫法之一的字串；其他的（帶時區偏移、沒有毫秒、`Date`、數字）在建構查詢時就會丟
+  `INVALID_SCALAR_VALUE` / `INVALID_ARRAY_VALUE`。`range` 的兩端必須是同一種寫法。`terms` 可以混用。
+- 排序時，兩種寫法都不是的值當成 `NULL`。排序用的是一個 `CASE` 運算式，所以上面的索引幫得到篩選、
+  幫不到 `ORDER BY`；需要照索引順序掃描的話，請把同一個 `CASE` 運算式建成索引。
 - **僅限 legacy 方言** — `dialect: 'jsonpath'` 搭配 `dateMode: 'isoText'`
   會拋出 `JsonbQueryError`（`INVALID_DIALECT`）。
 - 適用 `eq`、`neq`、`gt`、`gte`、`lt`、`lte`、`range`、`terms`
   （`= ANY($n::text[])`），以及純量陣列 / `elemmatch` 中的日期元素。
-- 值必須是字串（`Date` 或數字會拋出 `INVALID_SCALAR_VALUE` /
-  `INVALID_ARRAY_VALUE`）。
+- `contract/date-text-dirty-values.json` 把這些答案固定下來。
 - 明確寫出 `COLLATE "C"`，結果與索引比對才不受資料庫預設 collation 影響。
 - 其他資料型別與預設的 `dateMode: 'cast'` 行為不變。
 
@@ -233,15 +258,7 @@ await client.query(
 
 排序用的是一個 `CASE` 運算式，所以單純建在 `data #>> '{name}'` 上的索引幫不到這個 `ORDER BY`。
 
-`buildJsonbOrderBy` 不分方言，所以日期排序一律照 legacy 方言的規則，不管 `WHERE` 是用哪個方言建的。
-用 `dialect: 'jsonpath'` 時，一筆資料可能符合日期條件，排序時卻被當成 `NULL`，因為 jsonpath 的
-`.datetime()` 讀得懂一些排序不收的存法：
-
-- 用空格而不是 `T`：`2026-01-15 08:00:00+00:00`
-- 沒寫時區：`2026-01-15T08:00:00`
-- 只有一個元素的陣列：`["2026-01-15"]`（jsonpath 會把它拆開）
-
-日期照[日期的值](#日期的值)的兩種寫法存，條件與排序的結果就會一致。
+`buildJsonbOrderBy` 不分方言。日期條件與日期排序把同樣的儲存值當成日期，兩種方言都一樣（見[日期的值](#日期的值)）。
 
 對具名綁定的查詢層（TypeORM QueryBuilder、Knex），用 `buildNamedJsonbOrderBy`
 （`:pN` 輸出）—— 即 `buildNamedJsonbQuery` 的 ORDER BY 對應版：
@@ -330,12 +347,16 @@ false）。兩種方言產生相同 SQL。
 宣告 `dataType: 'array'` 並以 `elementType` 指定元素型別。純量運算子採
 **「任一元素符合」**（∃）語意；`isnull`/`isnotnull` 檢查陣列欄位本身；
 `containsall`（限 string/numeric 元素）要求所有列出的值皆存在。
-元素不支援 `neq`（存在 ∃ 與全稱 ∀ 語意混淆）。
+
+`neq` 的意思是**「這個值不在裡面」**（每個元素都不等於它），也就是 `eq` 的相反，
+等於把 `eq` 包在 `not` 群組裡。欄位不存在、或存的不是陣列，都算「不在裡面」，兩種方言都一樣。
 
 ```typescript
 { field: 'tags', dataType: 'array', elementType: 'string', operator: 'eq', value: 'a' }
-// legacy:   (exists (select 1 from jsonb_array_elements_text(...) as e1(v) where (e1.v = $2)))
-// jsonpath: $."tags"[*] ? (@ == $v)
+// legacy:   (exists (select 1 from jsonb_array_elements(
+//             case when jsonb_typeof("data" #> $1) = 'array' then "data" #> $1 else '[]'::jsonb end) as e1(v)
+//             where (((e1.v #>> '{}') = $2) and jsonb_typeof(e1.v) = 'string')))
+// jsonpath: strict $."tags"[*] ? (@ == $v)
 
 { field: 'tags', dataType: 'array', elementType: 'string', operator: 'containsall', value: ['a', 'b'] }
 // 兩種方言皆為: (("data" #> $1) @> $2::jsonb)
@@ -348,8 +369,11 @@ boolean → `eq terms`。
 ### 物件陣列（`elemmatch`）
 
 所有子條件必須在**同一個元素**上成立。子條件的 `field` 為相對於元素的路徑；
-支援巢狀 `and`/`or` 群組與巢狀 `elemmatch`。`elemmatch` 內尚不支援物件條件與
-純量陣列條件（兩種方言皆會拒絕）。
+支援巢狀 `and`/`or` 群組與巢狀 `elemmatch`。`elemmatch` 裡也可以放物件條件與純量陣列條件。
+在 `jsonpath` 方言裡，一個 `elemmatch` 就是一段 SQL/JSON 路徑述詞；但只要它裡面（不管第幾層）
+有路徑述詞寫不出來的條件——任何 `object` 條件、任何 `date` 條件（單值或陣列元素）、
+陣列的 `containsall` / `isempty` / `isnotempty`——這個 `elemmatch` 就改成對元素做 SQL `EXISTS`
+子查詢，跟 legacy 方言一樣，裡面的每個條件仍由 jsonpath 方言產生。兩種寫法查到的資料相同。
 
 ```typescript
 {
@@ -362,9 +386,12 @@ boolean → `eq terms`。
     ],
   },
 }
-// legacy:   (exists (select 1 from jsonb_array_elements(...) as e1
-//             where ((e1.value #>> $2) = $3) and ((e1.value #>> $4)::numeric > $5)))
-// jsonpath: $."items"[*] ? (@."sku" == $v0 && @."qty" > $v1)
+// legacy:   (exists (select 1 from jsonb_array_elements(
+//             case when jsonb_typeof("data" #> $1) = 'array' then "data" #> $1 else '[]'::jsonb end) as e1
+//             where (((e1.value #>> $2) = $3) and jsonb_typeof(e1.value #> $2) = 'string')
+//               and (case when jsonb_typeof(e1.value #> $4) = 'number'
+//                         then ((e1.value #>> $4)::numeric > $5) else false end)))
+// jsonpath: strict $."items"[*] ? (@."sku" == $v0 && @."qty" > $v1)
 ```
 
 ### 群組邏輯（`and` / `or` / `nor` / `not`）
@@ -387,10 +414,38 @@ boolean → `eq terms`。
     { field: 'tags', dataType: 'array', elementType: 'string', operator: 'eq', value: 'a' },
   ],
 }
-// legacy:   (not coalesce((exists (select 1 from jsonb_array_elements_text(...) where (e1.v = $2))), false))
-// jsonpath: (not coalesce(jsonb_path_exists("data", $1::jsonpath, $2::jsonb), false))
+// legacy:   (not coalesce(((exists (select 1 from jsonb_array_elements(
+//             case when jsonb_typeof("data" #> $1) = 'array' then "data" #> $1 else '[]'::jsonb end) as e1(v)
+//             where (((e1.v #>> '{}') = $2) and jsonb_typeof(e1.v) = 'string')))), false))
+// jsonpath: (not coalesce((jsonb_path_exists("data", $1::jsonpath, $2::jsonb, true)), false))
 // 欄位缺失或非陣列值在兩種方言都視為「不包含」（符合條件）。
 ```
+
+### 欄位路徑
+
+`field` 就是**用點隔開的物件鍵**（`profile.vip`），沒有別的。legacy 方言、jsonpath 方言與
+`@orelvo/data-filter` 的讀法相同：
+
+- 數字段是鍵名，不是陣列索引：`tags.0` 不會讀進 `tags: ["a"]`，`tags.-1` 也不會從尾端數。
+  要比對陣列裡的元素，請用 `dataType: 'array'` 或 `elemmatch`。
+- 方括號與 `$` 只是鍵名裡的普通字元：`a[0]` 是名叫 `a[0]` 的鍵，`$a` 是名叫 `$a` 的鍵。
+- 鍵名本身含點的，無法指到。
+- 路徑不會穿過陣列：`items.sku` 不會去看 `items: [{ "sku": "x" }]` 裡面。
+- 空路徑或空的段（`""`、`a..b`、`.a`、`a.`）會丟 `INVALID_FIELD`；`validateJsonbFilter` 回報為 `invalid`。
+
+legacy 方言把路徑寫成 `data #>> '{a,b}'`。PostgreSQL 在這種寫法裡會把數字段當成陣列索引，
+所以含數字段的路徑改寫成一串文字鍵（`data -> 'a' ->> '0'`），遇到陣列時結果是 `NULL`。
+要替這種路徑建索引，請照這個運算式建。
+
+### 儲存值的形狀
+
+**JSON 型別不對的值，一律不符合。**兩種方言與 `@orelvo/data-filter` 都一樣：
+
+- 單值條件（`string`、`numeric`、`boolean`、`date`）不會符合存成陣列或物件的值。`eq "7"` 不符合 `["7"]`。
+- 陣列條件（`dataType: 'array'`）與 `elemmatch` 只符合存成陣列的值，不會符合單值、物件或 `null`。
+  比對元素時不會往巢狀陣列裡看：`[["7"]]` 不算含有 `"7"`。
+- `elemmatch` 裡每個元素都照原樣比對。不是物件的元素沒有任何鍵，所以 `neq` / `isnull` / `not` 對它成立。
+- `neq`、`ineq`、`not`、`nor` 會符合這些資料（見下一節）。
 
 ### 缺值與儲存型別
 
@@ -440,6 +495,11 @@ boolean → `eq terms`。
 `2026-01-15 08:00:00`，或沒寫時區）——不會符合日期條件，會符合 `neq` / `not`，
 排序時當成 `NULL`，也不會讓查詢失敗。`elementType: 'date'` 的陣列元素也是同樣的規則。
 
+**只有日期的值一律當成 UTC 午夜**，存的值與條件的值都一樣：`2026-01-15` 就是
+`2026-01-15T00:00:00Z`。連線的 `TimeZone` 設定不會改變哪些資料符合、也不會改變排序，
+`@orelvo/data-filter` 的讀法也相同。有時間的值自己帶著時區偏移。要查「當地的某一天」，
+請把那一天的頭尾用帶時區的時間傳進來（`@orelvo/data-transform` 的 `dayRange` 會算）。
+
 下面這些存法，原本單純的 `::timestamptz` 轉型讀得懂，現在這條規則不收（不再符合，排序時當成 `NULL`）：
 
 | 存的文字 | 例子 | 通常怎麼來的 |
@@ -456,29 +516,29 @@ boolean → `eq terms`。
 `to_jsonb(date)` 寫出來的（`2026-01-15`），以及 `Date#toISOString()` 的結果，仍然符合。
 如果你的資料是表裡的任何一種存法，升級前請先改寫，否則那些資料會從日期查詢的結果裡消失。
 
-這裡只檢查寫法。寫法對但不存在的日期（例如 `2026-02-30T00:00:00Z`）仍然會讓
-PostgreSQL 對整個查詢報錯。日期請在寫入時就檢查。
+日期與時間必須真的存在。下面這些也不算日期：不會符合、排序時當成 `NULL`，也不會讓查詢失敗：
+
+| 存的文字 | 例子 |
+| --- | --- |
+| 那個月沒有的日子 | `2026-02-30`、`2026-04-31`、`2026-02-29`（2026 不是閏年） |
+| 月份 `00` 或超過 `12`、日 `00`、年 `0000` | `2026-13-01`、`0000-01-01` |
+| 小時超過 `23`，分或秒超過 `59` | `2026-01-15T24:00:00Z`、`2026-01-15T23:59:60Z` |
+| 時區偏移超過 `±15:59` | `2026-01-15T08:00:00+16:00` |
+| 小數秒超過 9 位 | `2026-01-15T08:00:00.1234567890Z` |
+
+所以不管存了什麼，日期條件與日期排序都不會報錯，兩種方言都一樣。這一點已經在
+PostgreSQL 11、16、17 上對著實際的轉型測過：0001–9999 年的每一天，以及每一個時、分、秒與時區偏移。
 
 條件自己的值也是同樣的規則，兩種方言都一樣：`date` 的值要是有效的 `Date`，或是上面兩種寫法
 之一的字串。其他的值（`"garbage"`、`""`、沒寫時區的時間）在建構查詢時就會丟
-`INVALID_SCALAR_VALUE` / `INVALID_ARRAY_VALUE`。`dateMode: 'isoText'` 是照文字比，
-所以任何字串都收，`Date` 不收。`validateJsonbFilter` 檢查的是同一件事；如果你用 `isoText`
-建構，也要傳 `dateMode: 'isoText'` 給它。跟存的值一樣，這裡只檢查寫法：`2026-02-30`
-這種值在 legacy 方言執行查詢時會報錯，在 jsonpath 方言則是什麼都比不到。
-- 陣列條件遇到**非陣列的儲存值**時，兩種方言仍不同（jsonpath lax 模式會把純量包成陣列——見語意注意事項）。
+`INVALID_SCALAR_VALUE` / `INVALID_ARRAY_VALUE`。`dateMode: 'isoText'` 的值必須是兩種固定寬度寫法之一的字串
+（見[日期當成 ISO 文字](#日期以-iso-文字比較)），`Date` 不收。`validateJsonbFilter` 檢查的是同一件事；如果你用 `isoText`
+建構，也要傳 `dateMode: 'isoText'` 給它。不是真實日期的值（例如 `2026-02-30`）一樣會被拒絕。
 
 ### 語意注意事項
 
 - 進入 `::jsonb` 參數的陣列／物件值會由建構器自動 `JSON.stringify`；照常傳入
   一般 JS 值即可。
-- 當儲存的值**不是**陣列時：legacy 方言視為空陣列（不符合）；jsonpath 方言
-  （lax 模式）會把純量自動包裝成單元素陣列。請保持資料形狀一致以避免差異。
+- 當儲存的值**不是**陣列時，陣列條件不符合，兩種方言都一樣（見[儲存值的形狀](#儲存值的形狀)）。
 - `date` 元素不支援 `containsall`：jsonb 包含比較的是 ISO 文字而非時間值。
-- **jsonpath `date` 格式注意事項：**PG 的 `.datetime()` 不認得 JS
-  `Date#toISOString()` 輸出的 `Z` 後綴。查詢端的值由建構器自動正規化
-  （`Z` → `+00:00`、`Date` 實例序列化為帶偏移量的格式），但**儲存端**的
-  `"…Z"` 字串會解析失敗，且 lax 模式會默默視為不符合。請以偏移量格式
-  （`+00:00`）儲存——或改用 legacy 方言，`Z` 與 `±HH:MM` 它都讀得懂
-  （可接受的寫法見[日期的值](#日期的值)）。
-  PostgreSQL 17+ 的 `.datetime()` 已能解析 `Z` 後綴，因此在 PG 17 上儲存端的
-  `"…Z"` 字串在 jsonpath 下也會符合。
+- 以 `Z` 結尾的儲存時間（`Date#toISOString()` 的寫法）會符合 `date` 條件，兩種方言、所有支援的 PostgreSQL 版本都一樣。

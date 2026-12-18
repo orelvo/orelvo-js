@@ -1,7 +1,7 @@
 import type { JsonbDateMode, JsonbScalarType } from './types';
 import { ParamBuilder } from './param-builder';
 import { quoteJsonbColumn } from './column';
-import { assertField, dateGuard, fieldSegments, SCALAR_CASTS } from './dialect';
+import { assertField, dateCast, dateGuard, fieldAccess, ISO_TEXT_SHAPE, SCALAR_CASTS } from './dialect';
 import { JsonbQueryError } from './errors';
 import { positionalToNamed } from './named-params';
 
@@ -39,17 +39,17 @@ function renderSort(quoted: string, spec: JsonbSortSpec, params: ParamBuilder, i
   if (direction !== 'asc' && direction !== 'desc') {
     throw new JsonbQueryError(`Invalid sort direction: ${JSON.stringify(direction)}`, 'INVALID_SORT');
   }
-  const fParam = params.add(fieldSegments(assertField(spec.field)));
-  const jsonb = `${quoted} #> ${fParam}`;
-  const raw = `(${quoted} #>> ${fParam})`;
+  const { jsonb, text: raw } = fieldAccess(quoted, assertField(spec.field), params);
   const text = `${raw}${SCALAR_CASTS[spec.dataType]}`;
   const jsonType = SORT_JSON_TYPES[spec.dataType];
   // A value the cast would refuse sorts as NULL instead of failing the query.
-  // For a date that is anything but a date-shaped string (see DATE_SHAPE; a
-  // date that does not exist, such as 2026-02-30, still raises).
+  // For a date that is anything but a string holding a real date (see DATE_SHAPE).
   let key = text;
   if (spec.dataType === 'date') {
-    key = isoText ? `${raw} COLLATE "C"` : `(case when ${dateGuard(jsonb, raw)} then ${text} end)`;
+    // isoText: only a string in one of the two fixed forms is a date; anything else sorts as NULL.
+    key = isoText
+      ? `(case when jsonb_typeof(${jsonb}) = 'string' and ${raw} ~ '${ISO_TEXT_SHAPE}' then ${raw} COLLATE "C" end)`
+      : `(case when ${dateGuard(jsonb, raw)} then ${dateCast(raw)} end)`;
   } else if (spec.dataType === 'string') {
     // Code-point order, the same in every database locale and in JS and Go.
     key = `(case when jsonb_typeof(${jsonb}) = 'string' then ${raw} COLLATE "C" end)`;

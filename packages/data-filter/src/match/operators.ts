@@ -63,7 +63,10 @@ export const STRING_ARRAY_OPERATORS = [
 export const NUMERIC_ARRAY_OPERATORS = [
   'eq', 'gt', 'gte', 'lt', 'lte', 'range', 'terms', 'containsall', 'isnull', 'isnotnull', 'exists',
 ] as const;
-export const DATE_ARRAY_OPERATORS = NUMERIC_ARRAY_OPERATORS;
+// No `containsall`: the SQL engines refuse it for dates (jsonb containment would compare text, not moments).
+export const DATE_ARRAY_OPERATORS = [
+  'eq', 'gt', 'gte', 'lt', 'lte', 'range', 'terms', 'isnull', 'isnotnull', 'exists',
+] as const;
 export const BOOLEAN_ARRAY_OPERATORS = ['eq', 'terms', 'isnull', 'isnotnull', 'exists'] as const;
 
 /**

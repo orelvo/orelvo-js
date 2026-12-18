@@ -117,9 +117,11 @@ export interface JsonbQueryResult {
 
 /**
  * How `date` values are compared. `cast` (default) casts the extracted text to
- * `timestamptz`. `isoText` compares the raw text under `COLLATE "C"` — correct
- * only when the caller stores fixed-width UTC ISO strings — so the expression
- * is IMMUTABLE and indexable. Legacy dialect only.
+ * `timestamptz`. `isoText` compares the raw text under `COLLATE "C"`, so the
+ * expression is IMMUTABLE and indexable. It knows two fixed-width forms, a date
+ * `YYYY-MM-DD` and a UTC datetime `YYYY-MM-DDTHH:MM:SS.sssZ`: a value is
+ * compared only with stored strings of its own form, and any other stored
+ * value does not match. Legacy dialect only.
  */
 export type JsonbDateMode = 'cast' | 'isoText';
 

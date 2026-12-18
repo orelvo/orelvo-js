@@ -3,7 +3,7 @@ import { buildJsonbQuery } from './build';
 import { buildNamedJsonbQuery } from './named-params';
 import { buildJsonbOrderBy, buildNamedJsonbOrderBy } from './order-by';
 import { JsonbQueryError } from './errors';
-import { DATE_SHAPE } from './dialect';
+import { dateTextGuard, ISO_TEXT_SHAPE, ISO_TEXT_SHAPES } from './dialect';
 import { validateJsonbFilter } from './validate';
 import type { JsonbCondition, JsonbFilterGroup } from './types';
 
@@ -24,23 +24,39 @@ function expectCode(fn: () => unknown, code: string) {
 }
 
 describe('dateMode: isoText (legacy)', () => {
-  it.each([
-    ['eq', '='],
-    ['gt', '>'],
-    ['gte', '>='],
-    ['lt', '<'],
-    ['lte', '<='],
-  ])('%s compares text under COLLATE "C"', (op, sql) => {
-    expect(buildJsonbQuery('data', date(op, '2024-01-02'), iso)).toEqual({
-      where: `(("data" #>> $1) COLLATE "C" ${sql} $2)`,
+  const STRING = `jsonb_typeof("data" #> $1) = 'string'`;
+  const DATE_FORM = `("data" #>> $1) ~ '${ISO_TEXT_SHAPES[10]}'`;
+
+  it('eq compares text under COLLATE "C", with a stored string only', () => {
+    expect(buildJsonbQuery('data', date('eq', '2024-01-02'), iso)).toEqual({
+      where: `((("data" #>> $1) COLLATE "C" = $2) and ${STRING})`,
       values: [['d'], '2024-01-02'],
       from: [],
     });
   });
 
-  it('neq is the null-safe negation of eq under COLLATE "C"', () => {
+  it.each([
+    ['gt', '>'],
+    ['gte', '>='],
+    ['lt', '<'],
+    ['lte', '<='],
+  ])('%s orders text under COLLATE "C", with a stored string of the same form only', (op, sql) => {
+    expect(buildJsonbQuery('data', date(op, '2024-01-02'), iso)).toEqual({
+      where: `((("data" #>> $1) COLLATE "C" ${sql} $2) and ${STRING} and ${DATE_FORM})`,
+      values: [['d'], '2024-01-02'],
+      from: [],
+    });
+  });
+
+  it('a datetime value is ordered against stored datetimes only', () => {
+    expect(buildJsonbQuery('data', date('gte', '2024-01-02T00:00:00.000Z'), iso).where).toBe(
+      `((("data" #>> $1) COLLATE "C" >= $2) and ${STRING} and ("data" #>> $1) ~ '${ISO_TEXT_SHAPES[24]}')`,
+    );
+  });
+
+  it('neq is the null-safe negation of eq', () => {
     expect(buildJsonbQuery('data', date('neq', '2024-01-02'), iso)).toEqual({
-      where: '(not coalesce((("data" #>> $1) COLLATE "C" = $2), false))',
+      where: `(not coalesce(((("data" #>> $1) COLLATE "C" = $2) and ${STRING}), false))`,
       values: [['d'], '2024-01-02'],
       from: [],
     });
@@ -48,29 +64,53 @@ describe('dateMode: isoText (legacy)', () => {
 
   it('range renders between with string params', () => {
     expect(buildJsonbQuery('data', date('range', ['2024-01-01', '2024-12-31']), iso)).toEqual({
-      where: '(("data" #>> $1) COLLATE "C" between $2 and $3)',
+      where: `((("data" #>> $1) COLLATE "C" between $2 and $3) and ${STRING} and ${DATE_FORM})`,
       values: [['d'], '2024-01-01', '2024-12-31'],
       from: [],
     });
   });
 
-  it('terms renders = ANY($n::text[])', () => {
-    expect(buildJsonbQuery('data', date('terms', ['2024-01-01', '2024-01-02']), iso)).toEqual({
-      where: '(("data" #>> $1) COLLATE "C" = ANY($2::text[]))',
-      values: [['d'], ['2024-01-01', '2024-01-02']],
+  it('terms renders = ANY($n::text[]) and may mix the two forms', () => {
+    expect(buildJsonbQuery('data', date('terms', ['2024-01-01', '2024-01-02T00:00:00.000Z']), iso)).toEqual({
+      where: `((("data" #>> $1) COLLATE "C" = ANY($2::text[])) and ${STRING})`,
+      values: [['d'], ['2024-01-01', '2024-01-02T00:00:00.000Z']],
       from: [],
     });
   });
 
-  it('scalar-array date elements compare e1.v under COLLATE "C"', () => {
+  it('scalar-array date elements follow the same rule, element by element', () => {
     const { where, values } = buildJsonbQuery(
       'data',
       one({ field: 'ds', dataType: 'array', elementType: 'date', operator: 'gte', value: '2024-01-01' }),
       iso,
     );
-    expect(where).toContain('where (e1.v COLLATE "C" >= $2)');
+    expect(where).toContain(
+      `as e1(v) where (((e1.v #>> '{}') COLLATE "C" >= $2) and jsonb_typeof(e1.v) = 'string' and (e1.v #>> '{}') ~ '${ISO_TEXT_SHAPES[10]}')`,
+    );
     expect(where).not.toContain('timestamptz');
     expect(values).toEqual([['ds'], '2024-01-01']);
+  });
+
+  it.each([
+    ['2024-01-01T00:00:00Z'],
+    ['2024-01-01T00:00:00.000+00:00'],
+    ['2024-01-01 00:00:00.000Z'],
+    ['2024/01/01'],
+    ['garbage'],
+    [''],
+  ])('refuses the value %j: it is neither of the two forms', (value) => {
+    expectCode(() => buildJsonbQuery('data', date('gte', value), iso), 'INVALID_SCALAR_VALUE');
+    expectCode(() => buildJsonbQuery('data', date('eq', value), iso), 'INVALID_SCALAR_VALUE');
+    expectCode(() => buildJsonbQuery('data', date('terms', ['2024-01-01', value]), iso), 'INVALID_ARRAY_VALUE');
+  });
+
+  it('refuses a range from a date to a datetime', () => {
+    expectCode(() => buildJsonbQuery('data', date('range', ['2024-01-01', '2024-01-02T00:00:00.000Z']), iso), 'INVALID_ARRAY_VALUE');
+    expect(validateJsonbFilter(date('range', ['2024-01-01', '2024-01-02T00:00:00.000Z']), iso)).toMatchObject({
+      ok: false,
+      issues: [{ kind: 'invalid', path: 'filters[0].value' }],
+    });
+    expect(validateJsonbFilter(date('range', ['2024-01-01', '2024-01-02']), iso)).toEqual({ ok: true });
   });
 
   it('date conditions inside elemmatch use the same rule', () => {
@@ -95,8 +135,8 @@ describe('dateMode: isoText (legacy)', () => {
   });
 
   it('named builder honours dateMode', () => {
-    expect(buildNamedJsonbQuery('data', date('gt', '2024-01-01'), iso).where).toBe(
-      '(("data" #>> :p1) COLLATE "C" > :p2)',
+    expect(buildNamedJsonbQuery('data', date('eq', '2024-01-01'), iso).where).toBe(
+      `((("data" #>> :p1) COLLATE "C" = :p2) and jsonb_typeof("data" #> :p1) = 'string')`,
     );
   });
 
@@ -133,13 +173,18 @@ describe('dateMode: isoText (legacy)', () => {
     const f = date('range', [new Date('2024-01-01'), '2024-12-31']);
     expect(buildJsonbQuery('data', f, { dateMode: 'cast' })).toEqual(buildJsonbQuery('data', f));
     expect(buildJsonbQuery('data', f).where).toBe(
-      `(case when jsonb_typeof("data" #> $1) = 'string' and ("data" #>> $1) ~ '${DATE_SHAPE}' then (("data" #>> $1)::timestamptz between $2 and $3) else false end)`,
+      `(case when jsonb_typeof("data" #> $1) = 'string' and ${dateTextGuard('("data" #>> $1)')} then ((case when char_length(("data" #>> $1)) = 10 then ("data" #>> $1) || 'T00:00:00Z' else ("data" #>> $1) end)::timestamptz between $2 and $3) else false end)`,
+    );
+    // A plain date is sent as midnight UTC, whatever the session TimeZone; a Date is a moment already.
+    expect(buildJsonbQuery('data', f).values).toEqual([['d'], new Date('2024-01-01'), '2024-12-31T00:00:00Z']);
+    expect(buildJsonbQuery('data', date('terms', ['2024-01-01', '2024-01-02T08:00:00+08:00'])).values[1]).toEqual(
+      ['2024-01-01T00:00:00Z', '2024-01-02T08:00:00+08:00'],
     );
   });
 });
 
 describe('dateMode: isoText ORDER BY', () => {
-  it('sorts date fields as text under COLLATE "C" with nulls handling', () => {
+  it('sorts date fields as text under COLLATE "C"; a value in neither form sorts as NULL', () => {
     expect(
       buildJsonbOrderBy(
         'data',
@@ -150,14 +195,14 @@ describe('dateMode: isoText ORDER BY', () => {
         iso,
       ),
     ).toEqual({
-      orderBy: '("data" #>> $1) COLLATE "C" desc nulls last, (case when jsonb_typeof("data" #> $2) = \'number\' then ("data" #>> $2)::numeric end) asc',
+      orderBy: `(case when jsonb_typeof("data" #> $1) = 'string' and ("data" #>> $1) ~ '${ISO_TEXT_SHAPE}' then ("data" #>> $1) COLLATE "C" end) desc nulls last, (case when jsonb_typeof("data" #> $2) = 'number' then ("data" #>> $2)::numeric end) asc`,
       values: [['d'], ['n']],
     });
   });
 
   it('named variant honours dateMode', () => {
     expect(buildNamedJsonbOrderBy('data', [{ field: 'd', dataType: 'date' }], iso).orderBy).toBe(
-      '("data" #>> :p1) COLLATE "C" asc',
+      `(case when jsonb_typeof("data" #> :p1) = 'string' and ("data" #>> :p1) ~ '${ISO_TEXT_SHAPE}' then ("data" #>> :p1) COLLATE "C" end) asc`,
     );
   });
 
@@ -183,11 +228,12 @@ describe('a date condition value must be shaped like a date', () => {
       field: 'items', dataType: 'array', elementType: 'object', operator: 'elemmatch',
       filters: date(operator, value),
     } as JsonbCondition);
-  const BAD = ['garbage', '', '2026-01-15 08:00:00+00', '2026-01-15T08:00:00', '2026-1-5', ' 2026-01-15', '20260115'];
+  const BAD = ['garbage', '', '2026-01-15 08:00:00+00', '2026-01-15T08:00:00', '2026-1-5', ' 2026-01-15', '20260115', '2026-01-15T24:00:00Z', '2026-01-15T08:00:00+16:00'];
   const GOOD = ['2026-01-15', '2026-01-15T08:00:00Z', '2026-01-15T08:00:00.123+08:00', new Date(0)];
 
   describe.each(['legacy', 'jsonpath'] as const)('%s, dateMode cast', (dialect) => {
-    it.each(BAD)('refuses %j', (value) => {
+    // isoText casts nothing, so it checks the form only; with a cast the day must exist.
+    it.each([...BAD, '2026-02-30', '2026-13-01'])('refuses %j', (value) => {
       expect(codeOf(() => buildJsonbQuery('data', date('gte', value), { dialect }))).toBe('INVALID_SCALAR_VALUE');
       expect(codeOf(() => buildJsonbQuery('data', date('range', ['2026-01-01', value]), { dialect }))).toBe('INVALID_ARRAY_VALUE');
       expect(codeOf(() => buildJsonbQuery('data', date('terms', [value]), { dialect }))).toBe('INVALID_ARRAY_VALUE');
@@ -202,18 +248,22 @@ describe('a date condition value must be shaped like a date', () => {
     });
   });
 
-  it('isoText compares text, so it keeps taking any string (and only strings)', () => {
-    for (const value of BAD) {
+  it('isoText takes the two fixed-width forms only', () => {
+    for (const value of [...BAD, '2026-01-15T08:00:00Z', '2026-01-15T08:00:00.123+08:00', new Date(0)]) {
+      expect(codeOf(() => buildJsonbQuery('data', date('gte', value), iso))).toBe('INVALID_SCALAR_VALUE');
+      expect(codeOf(() => buildJsonbQuery('data', inElem('lt', value), iso))).toBe('INVALID_SCALAR_VALUE');
+    }
+    for (const value of ['2026-01-15', '2026-01-15T08:00:00.123Z']) {
       expect(codeOf(() => buildJsonbQuery('data', date('gte', value), iso))).toBeUndefined();
+      expect(codeOf(() => buildJsonbQuery('data', elements('eq', value), iso))).toBeUndefined();
       expect(codeOf(() => buildJsonbQuery('data', inElem('lt', value), iso))).toBeUndefined();
     }
-    expect(codeOf(() => buildJsonbQuery('data', date('gte', new Date(0)), iso))).toBe('INVALID_SCALAR_VALUE');
   });
 
   it('validateJsonbFilter follows the same rule, by its dateMode option (default cast)', () => {
     for (const value of BAD) {
       expect(validateJsonbFilter(date('gte', value))).toMatchObject({ ok: false, issues: [{ kind: 'type_mismatch', path: 'filters[0].value' }] });
-      expect(validateJsonbFilter(date('gte', value), { dateMode: 'isoText' })).toEqual({ ok: true });
+      expect(validateJsonbFilter(date('gte', value), { dateMode: 'isoText' })).toMatchObject({ ok: false, issues: [{ kind: 'type_mismatch', path: 'filters[0].value' }] });
     }
     for (const value of GOOD) expect(validateJsonbFilter(date('gte', value))).toEqual({ ok: true });
     expect(validateJsonbFilter(date('gte', new Date(0)), { dateMode: 'isoText' })).toMatchObject({ ok: false });

@@ -49,7 +49,8 @@ export type StringArrayOperator =
 export type NumericArrayOperator =
   | 'eq' | 'gt' | 'gte' | 'lt' | 'lte' | 'range' | 'terms'
   | 'containsall' | 'isnull' | 'isnotnull' | 'exists';
-export type DateArrayOperator = NumericArrayOperator;
+/** No `containsall`: SQL has no containment test for dates, so the engine refuses it. */
+export type DateArrayOperator = Exclude<NumericArrayOperator, 'containsall'>;
 export type BooleanArrayOperator = 'eq' | 'isnull' | 'isnotnull' | 'exists';
 
 export interface StringArrayCondition {
