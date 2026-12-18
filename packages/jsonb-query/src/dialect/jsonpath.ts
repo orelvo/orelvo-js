@@ -191,7 +191,13 @@ function pathExists(
   if (Object.keys(vars).length === 0) {
     return `${fn}(${column}, ${pParam}::jsonpath)`;
   }
-  return `${fn}(${column}, ${pParam}::jsonpath, ${params.add(vars)}::jsonb)`;
+  // Drivers serialize the object with JSON.stringify, which refuses a bigint.
+  // Write the JSON here instead, digits as they are, so no precision is lost.
+  const hasBigInt = Object.values(vars).some((v) => typeof v === 'bigint');
+  const json = `{${Object.entries(vars)
+    .map(([k, v]) => `${JSON.stringify(k)}:${typeof v === 'bigint' ? v.toString() : JSON.stringify(v)}`)
+    .join(',')}}`;
+  return `${fn}(${column}, ${pParam}::jsonpath, ${params.add(hasBigInt ? json : vars)}::jsonb)`;
 }
 
 /** Sequential naming (v0, v1, …) for predicates that merge many conditions. */

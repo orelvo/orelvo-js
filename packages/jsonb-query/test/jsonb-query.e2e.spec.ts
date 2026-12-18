@@ -562,6 +562,37 @@ describe.skipIf(URLS.length === 0)('jsonb-query e2e', () => {
         });
       });
 
+      describe('integers beyond 2^53', () => {
+        it('compares a bigint digit for digit in every dialect', async () => {
+          await client.query('create temp table if not exists big_t (id int primary key, data jsonb)');
+          await client.query('truncate big_t');
+          await client.query(
+            `insert into big_t values (1, '{"n":12345678901234567890}'), (2, '{"n":12345678901234567891}'), (3, '{"ns":[1, 12345678901234567891]}')`,
+          );
+          const run = async (filter: JsonbFilterGroup, dialect: JsonbDialect): Promise<number[]> => {
+            const { where, values } = buildJsonbQuery('data', filter, { dialect });
+            const res = await client.query(`select id from big_t where ${where} order by id`, values);
+            return res.rows.map((r: { id: number }) => r.id);
+          };
+          for (const dialect of dialects()) {
+            const eq = (value: bigint): JsonbFilterGroup => ({
+              logic: 'and',
+              filters: [{ field: 'n', dataType: 'numeric', operator: 'eq', value }],
+            });
+            expect(await run(eq(12345678901234567890n), dialect), dialect).toEqual([1]);
+            expect(await run(eq(12345678901234567891n), dialect), dialect).toEqual([2]);
+            expect(
+              await run({ logic: 'and', filters: [{ field: 'n', dataType: 'numeric', operator: 'terms', value: [1n, 12345678901234567890n] }] }, dialect),
+              dialect,
+            ).toEqual([1]);
+            expect(
+              await run({ logic: 'and', filters: [{ field: 'ns', dataType: 'array', elementType: 'numeric', operator: 'eq', value: 12345678901234567891n }] }, dialect),
+              dialect,
+            ).toEqual([3]);
+          }
+        });
+      });
+
       describe('safety', () => {
         it('round-trips a hostile value through parameters', async () => {
           await expectIds(
