@@ -14,13 +14,13 @@ export function aliasData<T>(
   return result as T;
 }
 
-/** Replace alias strings in place. Nested arrays are left alone. */
+/** Replace alias strings in place, walking objects and arrays (filter trees keep conditions in `filters[]`). */
 function substitute(node: ObjectData, source: ObjectData, lookup: ObjectData): void {
   for (const [key, value] of Object.entries(node)) {
     if (typeof value === 'string') {
       const resolved = aliasValue(value, source, lookup);
       if (resolved !== undefined) node[key] = resolved;
-    } else if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+    } else if (value !== null && typeof value === 'object') {
       substitute(value as ObjectData, source, lookup);
     }
   }
