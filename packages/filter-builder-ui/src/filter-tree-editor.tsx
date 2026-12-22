@@ -308,6 +308,8 @@ function ConditionRow({
           <span className="truncate text-xs text-muted-foreground">{labels.elemMatch}</span>
         ) : (
           <ValueEditor
+            // Text left in the input belongs to this field and operator only.
+            key={JSON.stringify([condition.field, dataType, elementType, condition.operator])}
             dataType={dataType === "array" ? (elementType ?? "string") : dataType}
             arity={arity}
             value={condition.value}

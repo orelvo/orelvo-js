@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { FilterTreeEditor, type FilterTreeLabels } from "./filter-tree-editor";
 import { emptyGroup } from "@orelvo/filter-builder";
 import type { BuilderGroup, FieldSchema } from "@orelvo/filter-builder";
@@ -162,5 +163,55 @@ describe("FilterTreeEditor — group collapse", () => {
     const onChange = setup();
     fireEvent.click(screen.getAllByRole("button", { name: "toggle group" })[0]!);
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("FilterTreeEditor — text left in a value field", () => {
+  const listSchema: FieldSchema[] = [
+    ...schema,
+    { path: "size", dataType: "numeric", include: true, kind: "jsonb" },
+    { path: "name", dataType: "string", include: true, kind: "jsonb" },
+  ];
+  const withCondition = (patch: object): BuilderGroup => ({
+    kind: "group",
+    id: "root",
+    logic: "and",
+    children: [
+      { kind: "condition", id: "c1", field: "age", dataType: "numeric", operator: "terms", value: [], ...patch },
+    ],
+  });
+
+  it.each([
+    ["field and type", { field: "name", dataType: "string", value: "" }],
+    ["field only", { field: "size", value: "" }],
+    ["operator", { operator: "eq", value: "" }],
+  ])("does not carry over when the %s of the condition changes", (_name, patch) => {
+    let current = withCondition({});
+    let setGroup: (g: BuilderGroup) => void = () => {};
+    function Host() {
+      const [group, set] = useState(current);
+      current = group;
+      setGroup = set;
+      return (
+        <FilterTreeEditor
+          group={group}
+          engineId="data-filter"
+          schema={listSchema}
+          onChange={set}
+          onCreateField={vi.fn()}
+          labels={collapseLabels}
+        />
+      );
+    }
+    render(<Host />);
+    const input = () => screen.getByLabelText("value") as HTMLInputElement;
+    fireEvent.change(input(), { target: { value: "1.2.3" } });
+    fireEvent.blur(input());
+    expect(input().value).toBe("1.2.3");
+
+    act(() => setGroup(withCondition(patch)));
+    expect(input().value).toBe("");
+    fireEvent.blur(input());
+    expect(current).toEqual(withCondition(patch));
   });
 });

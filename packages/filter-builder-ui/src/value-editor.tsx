@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Badge } from "@orelvo/web-ui/components/badge";
 import { Input } from "@orelvo/web-ui/components/input";
@@ -20,7 +20,7 @@ import { dataTypeBadge } from "./colors";
 
 function rawOf(value: unknown): string {
   if (value === undefined || value === null) return "";
-  if (Array.isArray(value)) return value.join(", ");
+  if (Array.isArray(value)) return value.every((v) => v === "") ? "" : value.join(", ");
   return String(value);
 }
 
@@ -30,10 +30,22 @@ function toItems(value: unknown): unknown[] {
   return [value];
 }
 
-/** One typed value; numeric text that is not (yet) a finite number is "" (no value). */
+/** Significant digits of a decimal number: "-0.050" and "5e-2" both give "5". */
+function digitsOf(text: string): string {
+  return (text.toLowerCase().split("e")[0] ?? "").replace(/[^0-9a-z]/g, "").replace(/^0+|0+$/g, "");
+}
+
+/** The number the text stands for, or undefined if a JS number cannot hold it unrounded. */
+function exactNumber(text: string): number | undefined {
+  const n = coerceInput("numeric", "one", text);
+  if (typeof n !== "number" || !Number.isFinite(n)) return undefined;
+  if (Number.isInteger(n) && !Number.isSafeInteger(n)) return undefined;
+  return digitsOf(text) === digitsOf(String(n)) ? n : undefined;
+}
+
+/** One typed value; numeric text that is not (yet) an exact number is "" (no value). */
 function coerceText(dataType: FieldType, text: string): unknown {
-  const value = coerceInput(dataType, "one", text);
-  return dataType === "numeric" && !Number.isFinite(value) ? "" : value;
+  return dataType === "numeric" ? (exactNumber(text) ?? "") : coerceInput(dataType, "one", text);
 }
 
 /** Multi-value tag input for list-arity operators (terms, contains, …): type a
@@ -87,6 +99,7 @@ function TagsInput({
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return; // the key belongs to the input method
           if (e.key === "Enter" || e.key === ",") {
             e.preventDefault();
             commit();
@@ -117,10 +130,16 @@ function TextValueInput({
 }) {
   const [draft, setDraft] = useState<{ text: string; value: unknown } | null>(null);
 
+  // Once `value` has become something else, the text must not return with a later value.
+  useEffect(() => {
+    setDraft((d) => (d && rawOf(d.value) !== rawOf(value) ? null : d));
+  }, [value]);
+
   function onText(text: string) {
     let next: unknown;
     if (arity === "two") {
-      const [min = "", max = ""] = text.split(",").map((s) => s.trim());
+      const parts = text.split(",").map((s) => s.trim());
+      const [min = "", max = ""] = parts.length > 2 ? [] : parts; // "1,000, 5,000" is not [1, 0]
       next = [coerceText(dataType, min), coerceText(dataType, max)];
     } else {
       next = coerceText(dataType, text);

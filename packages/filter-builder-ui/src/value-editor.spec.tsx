@@ -26,6 +26,7 @@ function setup(initial: unknown, arity: OperatorArity = "one", dataType: FieldTy
         />
         <button onClick={() => setValue(42)}>external</button>
         <button onClick={() => setValue([3, 4])}>external range</button>
+        <button onClick={() => setValue("")}>external empty</button>
       </>
     );
   }
@@ -52,6 +53,11 @@ describe("ValueEditor — numeric, single value", () => {
     [".5", 0.5],
     ["100", 100],
     ["1.50", 1.5],
+    ["0", 0],
+    ["007", 7],
+    ["1e5", 100000],
+    ["9007199254740991", 9007199254740991],
+    ["0.1234567890123456", 0.1234567890123456],
   ])("typing %s key by key keeps the text and yields the number", (text, expected) => {
     const { input, type, last, onChange } = setup("");
     type(text);
@@ -61,7 +67,11 @@ describe("ValueEditor — numeric, single value", () => {
     for (const [v] of onChange.mock.calls) expect(v === "" || Number.isFinite(v)).toBe(true);
   });
 
-  it.each(["-", "abc", "1.2.3", "Infinity"])("%s is not a number: the tree has no value, not a stale one", (text) => {
+  it.each([
+    "-", "abc", "1.2.3", "Infinity", "0x10",
+    // Not representable: the tree would hold another number than the one shown.
+    "9007199254740993", "-9007199254740993", "9007199254740991.4", "0.12345678901234567", "1e-400",
+  ])("%s is not a number: the tree has no value, not a stale one", (text) => {
     const { input, last } = setup(7);
     fireEvent.change(input, { target: { value: text } });
     expect(input.value).toBe(text);
@@ -80,6 +90,24 @@ describe("ValueEditor — numeric, single value", () => {
     type("1.");
     fireEvent.click(screen.getByText("external"));
     expect(input.value).toBe("42");
+  });
+
+  it("does not bring old text back when the value returns to what it stood for", () => {
+    const { input, type } = setup("");
+    type("-");
+    fireEvent.click(screen.getByText("external"));
+    fireEvent.click(screen.getByText("external empty"));
+    expect(input.value).toBe("");
+  });
+
+  it("keeps the text when the parent applies the change later", () => {
+    const onChange = vi.fn();
+    const at = (value: unknown) => <ValueEditor dataType="numeric" arity="one" value={value} onChange={onChange} />;
+    const { rerender } = render(at(""));
+    const input = screen.getByLabelText("value") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "1." } });
+    rerender(at(1));
+    expect(input.value).toBe("1.");
   });
 
   it("shows the value of the tree once the field loses focus", () => {
@@ -116,6 +144,24 @@ describe("ValueEditor — range", () => {
     expect(input.value).toBe("3, 4");
   });
 
+  it("a cleared range is empty after blur and can be typed again", () => {
+    const { input, type, clear, last } = setup([1, 5], "two");
+    clear();
+    fireEvent.blur(input);
+    expect(input.value).toBe("");
+    type("5, 10");
+    expect(last()).toEqual([5, 10]);
+  });
+
+  it("more than two parts is no value, not the first two", () => {
+    const { input, last } = setup("", "two");
+    fireEvent.change(input, { target: { value: "1,000, 5,000" } });
+    expect(input.value).toBe("1,000, 5,000");
+    expect(last()).toEqual(["", ""]);
+    fireEvent.blur(input);
+    expect(input.value).toBe("");
+  });
+
   it("dates keep working", () => {
     const { type, last } = setup("", "two", "date");
     type("2026-01-01, 2026-02-01");
@@ -140,6 +186,23 @@ describe("ValueEditor — numeric list", () => {
     else fireEvent.keyDown(input, { key: "Enter" });
     expect(onChange).not.toHaveBeenCalled();
     expect(input.value).toBe("1.2.3");
+  });
+
+  it("does not add a number that would be rounded", () => {
+    const { input, type, onChange } = setup([], "list");
+    type("9007199254740993");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input.value).toBe("9007199254740993");
+  });
+
+  it.each(["Enter", ","])("%s that belongs to an IME composition does not add a chip", (key) => {
+    const { input, type, onChange } = setup([], "list", "string");
+    type("ni");
+    fireEvent.keyDown(input, { key, isComposing: true });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key });
+    expect(onChange).toHaveBeenCalledWith(["ni"]);
   });
 
   it("a string list still takes any text", () => {
