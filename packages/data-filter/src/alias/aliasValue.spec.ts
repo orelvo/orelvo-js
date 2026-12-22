@@ -22,4 +22,15 @@ describe('aliasValue', () => {
     expect(withLookup).toBe('Carol');
     expect(withLookup).toBe(withoutLookup);
   });
+  it('does not find inherited members, but reads a getter of a class', () => {
+    for (const alias of ['${constructor}', '$toString', '${user.constructor}', '${user.name.trim}', '${__proto__}']) {
+      expect(aliasValue(alias, { user: { name: 'Bob' } }), alias).toBeUndefined();
+    }
+    class User {
+      get name() {
+        return 'Eve';
+      }
+    }
+    expect(aliasValue('${user.name}', { user: new User() })).toBe('Eve');
+  });
 });

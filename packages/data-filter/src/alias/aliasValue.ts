@@ -5,10 +5,9 @@ import { flatten } from '@orelvo/object-utils';
 export type ObjectData = { [key: string]: any };
 
 /** Precompute the `{ ...source, ...flatten(source) }` lookup once per call. */
-export const buildAliasLookup = (data: ObjectData): ObjectData => ({
-  ...data,
-  ...flatten(data),
-});
+export const buildAliasLookup = (data: ObjectData): ObjectData =>
+  // No prototype, so `${constructor}` finds nothing.
+  Object.assign(Object.create(null) as ObjectData, data, flatten(data));
 
 export const aliasValue = (
   alias: string,
