@@ -126,7 +126,7 @@ export function ConfigFormBuilder({ initialConfig = EMPTY, onChange, locale = 'e
    * If the section has no rows (or doesn't exist yet), creates them first.
    */
   function addKindItem(kind: ItemKind) {
-    const item: FormItem = makeItem(kind);
+    const item: FormItem = makeItem(builder.config, kind);
     const sections = normalizeToSections(builder.config);
     const section = sections[0];
     const lastRow = section?.rows[section.rows.length - 1];

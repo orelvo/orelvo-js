@@ -10,24 +10,37 @@ import { normalizeToSections } from './normalize';
 
 // Module counter for deterministic IDs — no Math.random (per repo rule).
 let idc = 0;
-const nextId = (prefix: string) => `${prefix}_${(idc += 1)}`;
+
+/** Next `<prefix>_<n>` that appears nowhere in the form: not as an id or key, nor as a reference. */
+function nextId(config: FormConfig, prefix: string): string {
+  const json = JSON.stringify(config);
+  let id: string;
+  do {
+    id = `${prefix}_${(idc += 1)}`;
+  } while (json.includes(`"${id}"`));
+  return id;
+}
 
 /**
- * Create a fresh FormItem of the given kind. `makeItem` owns `id` and `kind`:
+ * Create a fresh FormItem of the given kind for `config`, the form it will be added to
+ * (its id, and the default key of a field, are unused there). `makeItem` owns `id` and `kind`:
  * the `seed` type excludes them, and any `id`/`kind` slipped in via a cast is
  * defensively stripped so a caller can never override the generated identity.
  * For 'field', the remaining seed merges over sensible defaults.
  */
-export function makeItem(kind: ItemKind, seed?: Omit<Partial<FieldItem>, 'id' | 'kind'>): FormItem {
-  const id = nextId(kind);
+export function makeItem(
+  config: FormConfig,
+  kind: ItemKind,
+  seed?: Omit<Partial<FieldItem>, 'id' | 'kind'>,
+): FormItem {
+  const id = nextId(config, kind);
   // Defensively strip id/kind in case a caller cast past the param type.
   const { id: _omitId, kind: _omitKind, ...rest } = (seed ?? {}) as Partial<FieldItem>;
   void _omitId;
   void _omitKind;
   switch (kind) {
     case 'field': {
-      const n = idc; // reuse current counter value for key uniqueness
-      const key = rest.key ?? `field_${n}`;
+      const key = rest.key ?? id; // the id is unused in the form, so it is a free key too
       return {
         kind: 'field',
         id,
@@ -212,7 +225,7 @@ export function splitToNewRow(
   if (!movedItem) return sectionsConfig(config, rawSections);
 
   const item = movedItem;
-  const newRow: FormRow = { id: nextId('row'), items: [item] };
+  const newRow: FormRow = { id: nextId(config, 'row'), items: [item] };
 
   const sections = afterRemove.map((section) => {
     if (section.id !== sectionId) return section;
@@ -227,7 +240,7 @@ export function splitToNewRow(
 
 /** Add a new empty row to a section at optional index. */
 export function addRow(config: FormConfig, sectionId: string, index?: number): FormConfig {
-  const newRow: FormRow = { id: nextId('row'), items: [] };
+  const newRow: FormRow = { id: nextId(config, 'row'), items: [] };
   const sections = normalizeToSections(config).map((section) => {
     if (section.id !== sectionId) return section;
     const rows = [...section.rows];
@@ -240,7 +253,7 @@ export function addRow(config: FormConfig, sectionId: string, index?: number): F
 
 /** Add a new empty section at optional index. */
 export function addSection(config: FormConfig, index?: number): FormConfig {
-  const newSection: FormSection = { id: nextId('section'), rows: [] };
+  const newSection: FormSection = { id: nextId(config, 'section'), rows: [] };
   const sections = [...normalizeToSections(config)];
   const at = index === undefined ? sections.length : Math.max(0, Math.min(index, sections.length));
   sections.splice(at, 0, newSection);

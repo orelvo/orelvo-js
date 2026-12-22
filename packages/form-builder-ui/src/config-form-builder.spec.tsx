@@ -129,6 +129,18 @@ describe('ConfigFormBuilder', () => {
     expect(next.sections![0]!.rows.map((r) => r.items.map((i) => i.kind))).toEqual([['divider']]);
   });
 
+  it('adding to a saved form never reuses an id: removing the new item removes only it', () => {
+    const onChange = vi.fn();
+    // Ids from an earlier session, covering whatever the id counter is at now.
+    const items = Array.from({ length: 50 }, (_, i) => ({ id: `divider_${i + 1}`, kind: 'divider' as const }));
+    const saved: FormConfig = { version: 1, sections: [{ id: 's1', rows: [{ id: 'r1', items }] }] };
+    render(<ConfigFormBuilder initialConfig={saved} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: /\+ divider/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: /remove item/i }).at(-1)!);
+    const next = onChange.mock.calls.at(-1)![0] as FormConfig;
+    expect(next.sections![0]!.rows[0]!.items).toEqual(items);
+  });
+
   it('renders a live preview of the current config', () => {
     render(<ConfigFormBuilder initialConfig={initial} />);
     const preview = screen.getByTestId('config-form-preview');
