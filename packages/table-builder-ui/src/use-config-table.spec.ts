@@ -415,6 +415,162 @@ describe('useConfigTable (remote mode -- cursor strategy)', () => {
     act(() => result.current.nextPage()); // guarded no-op: canNext is already false
     expect(result.current.page).toBe(3);
   });
+
+  // A fetch whose responses are released by hand, in call order.
+  function manualFetch() {
+    const calls: { params: Record<string, string>; resolve: (v: unknown) => Promise<void>; reject: () => Promise<void> }[] = [];
+    const fetch = vi.fn(
+      (built: BuiltRequest) =>
+        new Promise((resolve, reject) => {
+          const settle = (fn: () => void) => act(async () => fn());
+          calls.push({
+            params: built.params,
+            resolve: (v) => settle(() => resolve(v)),
+            reject: () => settle(() => reject(new Error('down'))),
+          });
+        }),
+    );
+    return { fetch, calls };
+  }
+  const pageOf = (n: number, nextCursor?: string) => ({ items: [{ id: `page-${n}` }], nextCursor });
+
+  it('next twice before the response arrives advances one page, and never requests a page without its cursor', async () => {
+    const { fetch, calls } = manualFetch();
+    const src = remoteSource(fetch, cursorRequest, cursorResponse);
+    const { result } = renderHook(() => useConfigTable(baseConfig, src));
+    act(() => result.current.nextPage()); // page 1 itself has not arrived yet
+    expect(result.current.page).toBe(1);
+    await calls[0]!.resolve(pageOf(1, 'c2'));
+
+    act(() => result.current.nextPage());
+    expect(result.current.canNext).toBe(false);
+    act(() => result.current.nextPage());
+    expect(result.current.page).toBe(2);
+    expect(calls.map((c) => c.params.cursor)).toEqual([undefined, 'c2']);
+
+    await calls[1]!.resolve(pageOf(2, 'c3'));
+    expect(result.current.rows).toEqual([{ id: 'page-2' }]);
+    act(() => result.current.nextPage());
+    await calls[2]!.resolve(pageOf(3));
+    expect(calls[2]!.params.cursor).toBe('c3');
+    expect(result.current.page).toBe(3);
+    expect(result.current.rows).toEqual([{ id: 'page-3' }]);
+    expect(result.current.canNext).toBe(false);
+  });
+
+  it('next or prev twice in the same tick moves one page', async () => {
+    const { fetch, calls } = manualFetch();
+    const src = remoteSource(fetch, cursorRequest, cursorResponse);
+    const { result } = renderHook(() => useConfigTable(baseConfig, src));
+    await calls[0]!.resolve(pageOf(1, 'c2'));
+
+    act(() => {
+      result.current.nextPage();
+      result.current.nextPage();
+    });
+    expect(result.current.page).toBe(2);
+    await calls[1]!.resolve(pageOf(2, 'c3'));
+    act(() => {
+      result.current.prevPage();
+      result.current.prevPage();
+    });
+    expect(result.current.page).toBe(1);
+  });
+
+  it('a failed page offers no next page until a retry delivers its cursor', async () => {
+    const { fetch, calls } = manualFetch();
+    const src = remoteSource(fetch, cursorRequest, cursorResponse);
+    const { result } = renderHook(() => useConfigTable(baseConfig, src));
+    await calls[0]!.resolve(pageOf(1, 'c2'));
+    act(() => result.current.nextPage());
+    await calls[1]!.reject();
+    expect(result.current.error).toBe('down');
+    expect(result.current.canNext).toBe(false);
+
+    act(() => result.current.retry());
+    expect(calls[2]!.params.cursor).toBe('c2');
+    await calls[2]!.resolve(pageOf(2, 'c3'));
+    expect(result.current.canNext).toBe(true);
+  });
+
+  it('ignores a response that arrives after the user moved on', async () => {
+    const { fetch, calls } = manualFetch();
+    const src = remoteSource(fetch, cursorRequest, cursorResponse);
+    const { result } = renderHook(() => useConfigTable(baseConfig, src));
+    await calls[0]!.resolve(pageOf(1, 'c2'));
+    act(() => result.current.nextPage());
+    act(() => result.current.prevPage()); // page 2 still pending
+    await calls[1]!.resolve(pageOf(2, 'c3'));
+    expect(result.current.rows).not.toEqual([{ id: 'page-2' }]);
+    await calls[2]!.resolve(pageOf(1, 'c2'));
+    expect(result.current.page).toBe(1);
+    expect(result.current.rows).toEqual([{ id: 'page-1' }]);
+  });
+
+  it('a response that lands between a sort change and its render leaves no cursor of the old sort', async () => {
+    const { fetch, calls } = manualFetch();
+    const src = remoteSource(fetch, cursorRequest, cursorResponse);
+    const { result } = renderHook(() => useConfigTable(baseConfig, src));
+    await act(async () => {
+      void calls[0]!.resolve(pageOf(1, 'old'));
+      result.current.toggleSort('age');
+    });
+    expect(result.current.canNext).toBe(false);
+    await calls[1]!.resolve(pageOf(1, 'new'));
+    act(() => result.current.nextPage());
+    expect(calls[2]!.params.cursor).toBe('new');
+  });
+
+  it('a last page that has grown when revisited leads on to the new page', async () => {
+    const { fetch, calls } = manualFetch();
+    const src = remoteSource(fetch, cursorRequest, cursorResponse);
+    const { result } = renderHook(() => useConfigTable(baseConfig, src));
+    await calls[0]!.resolve(pageOf(1));
+    act(() => result.current.retry());
+    await calls[1]!.resolve(pageOf(1, 'c2'));
+    act(() => result.current.nextPage());
+    expect(calls[2]!.params.cursor).toBe('c2');
+  });
+
+  it.each([
+    ['applying an empty filter', (t: ReturnType<typeof useConfigTable>) => t.applyFilter()],
+    ['setting the same page size', (t: ReturnType<typeof useConfigTable>) => t.setPageSize(10)],
+  ])('%s on page 1 does not lose the way to page 2', async (_name, run) => {
+    const { fetch, calls } = manualFetch();
+    const src: TableSource = {
+      kind: 'remote',
+      request: { ...cursorRequest, filter: { style: 'pg', param: 'filter' } },
+      response: cursorResponse,
+      fields: [{ key: 'price', label: 'Price', dataType: 'numeric', filterable: true, kind: 'column' }],
+      fetch,
+    };
+    const { result } = renderHook(() => useConfigTable(baseConfig, src));
+    await calls[0]!.resolve(pageOf(1, 'c2'));
+    act(() => run(result.current));
+    await calls[1]?.resolve(pageOf(1, 'c2'));
+    act(() => result.current.nextPage());
+    expect(calls.at(-1)!.params.cursor).toBe('c2');
+    expect(result.current.page).toBe(2);
+  });
+
+  it('switching to a cursor source on a later page starts at page 1', async () => {
+    const offsetFetch = vi.fn(async () => ({ items: allRows.slice(0, 10), total: 25 }));
+    const { fetch, calls } = manualFetch();
+    const offsetSrc = remoteSource(offsetFetch);
+    const cursorSrc = remoteSource(fetch, cursorRequest, cursorResponse);
+    const { result, rerender } = renderHook(({ src }) => useConfigTable(baseConfig, src), {
+      initialProps: { src: offsetSrc },
+    });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => result.current.setPage(3));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    rerender({ src: cursorSrc });
+    expect(result.current.page).toBe(1);
+    expect(calls).toHaveLength(1);
+    await calls[0]!.resolve(pageOf(1, 'c2'));
+    expect(result.current.rows).toEqual([{ id: 'page-1' }]);
+  });
 });
 
 // --- static in-memory filtering ---------------------------------------------------------------
