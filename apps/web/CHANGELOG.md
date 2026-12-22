@@ -1,5 +1,22 @@
 # web
 
+## 0.1.8
+
+### Patch Changes
+
+- Updated dependencies [65177fd]
+- Updated dependencies [65177fd]
+- Updated dependencies [65177fd]
+- Updated dependencies [65177fd]
+- Updated dependencies [65177fd]
+- Updated dependencies [65177fd]
+- Updated dependencies [65177fd]
+  - @orelvo/decision-table@0.2.4
+  - @orelvo/filter-builder-ui@0.0.7
+  - @orelvo/form-builder@0.2.0
+  - @orelvo/form-builder-ui@0.2.0
+  - @orelvo/table-builder-ui@0.1.6
+
 ## 0.1.7
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @rfjs/retry
 
+## 0.1.2
+
+### Patch Changes
+
+- 65177fd: fix(retry): a job that returns a promise is retried when the promise rejects, even if it is not an `async` function. Before, only `async` functions were retried. The package no longer imports `util/types`, so it also runs outside Node.
+
 ## 0.1.1
 
 ### Patch Changes
