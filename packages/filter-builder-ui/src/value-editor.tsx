@@ -30,6 +30,12 @@ function toItems(value: unknown): unknown[] {
   return [value];
 }
 
+/** One typed value; numeric text that is not (yet) a finite number is "" (no value). */
+function coerceText(dataType: FieldType, text: string): unknown {
+  const value = coerceInput(dataType, "one", text);
+  return dataType === "numeric" && !Number.isFinite(value) ? "" : value;
+}
+
 /** Multi-value tag input for list-arity operators (terms, contains, …): type a
  * value and press Enter (or comma) to add a chip; each chip is one array item. */
 function TagsInput({
@@ -48,8 +54,9 @@ function TagsInput({
 
   function commit() {
     const t = draft.trim();
-    if (t === "") return;
-    onChange([...items, coerceInput(dataType, "one", t)]);
+    const next = coerceText(dataType, t);
+    if (next === "") return; // nothing typed, or not a number: leave the text to be corrected
+    onChange([...items, next]);
     setDraft("");
   }
   function removeAt(i: number) {
@@ -95,6 +102,46 @@ function TagsInput({
   );
 }
 
+/** Text input for one value or a "min, max" pair. The typed text is kept while it still
+ * stands for `value`, so "1." is not rewritten to "1"; any other `value` replaces it. */
+function TextValueInput({
+  dataType,
+  arity,
+  value,
+  onChange,
+}: {
+  dataType: FieldType;
+  arity: OperatorArity;
+  value: unknown;
+  onChange: (next: unknown) => void;
+}) {
+  const [draft, setDraft] = useState<{ text: string; value: unknown } | null>(null);
+
+  function onText(text: string) {
+    let next: unknown;
+    if (arity === "two") {
+      const [min = "", max = ""] = text.split(",").map((s) => s.trim());
+      next = [coerceText(dataType, min), coerceText(dataType, max)];
+    } else {
+      next = coerceText(dataType, text);
+    }
+    setDraft({ text, value: next });
+    onChange(next);
+  }
+
+  return (
+    <Input
+      aria-label="value"
+      inputMode={arity === "one" && dataType === "numeric" ? "decimal" : undefined}
+      value={draft && rawOf(draft.value) === rawOf(value) ? draft.text : rawOf(value)}
+      placeholder={arity === "two" ? "min, max" : dataType}
+      onChange={(e) => onText(e.target.value)}
+      onBlur={() => setDraft(null)}
+      className="h-8 w-full min-w-0 font-mono"
+    />
+  );
+}
+
 export function ValueEditor({
   dataType,
   arity,
@@ -128,15 +175,5 @@ export function ValueEditor({
     );
   }
 
-  const placeholder = arity === "two" ? "min, max" : dataType;
-  return (
-    <Input
-      aria-label="value"
-      inputMode={arity === "one" && dataType === "numeric" ? "decimal" : undefined}
-      value={rawOf(value)}
-      placeholder={placeholder}
-      onChange={(e) => onChange(coerceInput(dataType, arity, e.target.value))}
-      className="h-8 w-full min-w-0 font-mono"
-    />
-  );
+  return <TextValueInput dataType={dataType} arity={arity} value={value} onChange={onChange} />;
 }
