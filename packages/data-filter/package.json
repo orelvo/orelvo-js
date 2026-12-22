@@ -74,7 +74,7 @@
     "vitest": "^3.2.3"
   },
   "dependencies": {
-    "@orelvo/data-expr": "workspace:*",
-    "@orelvo/object-utils": "workspace:*"
+    "@orelvo/data-expr": "workspace:^",
+    "@orelvo/object-utils": "workspace:^"
   }
 }

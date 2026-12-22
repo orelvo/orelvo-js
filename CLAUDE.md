@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Environment
 
 - **Node**: >=18 (see `.nvmrc` for current version)
-- **Package manager**: pnpm >=10.24.0 (enforced by `preinstall` script and `.npmrc` strict settings)
+- **Package manager**: pnpm >=10.24.0 (enforced by `packageManager` and the strict settings in `.npmrc`)
 - **TypeScript**: 5.7+
 
 ## Common Commands
