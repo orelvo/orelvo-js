@@ -1,5 +1,11 @@
 # @rfjs/data-label
 
+## 0.2.1
+
+### Patch Changes
+
+- 95b1f5d: Dependencies on other `@orelvo` packages are declared as a range (`^0.2.0`) instead of one exact version, so two of these packages installed together can share a copy.
+
 ## 0.2.0
 
 ### Minor Changes

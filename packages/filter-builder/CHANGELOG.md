@@ -1,5 +1,15 @@
 # @rfjs/filter-builder
 
+## 0.2.4
+
+### Patch Changes
+
+- Updated dependencies [bcc08cf]
+- Updated dependencies [1abfd3f]
+- Updated dependencies [95b1f5d]
+  - @orelvo/data-filter@0.7.0
+  - @orelvo/pg-filter@0.2.3
+
 ## 0.2.3
 
 ### Patch Changes

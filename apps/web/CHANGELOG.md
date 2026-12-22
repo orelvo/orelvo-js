@@ -1,5 +1,22 @@
 # web
 
+## 0.1.7
+
+### Patch Changes
+
+- Updated dependencies [bcc08cf]
+- Updated dependencies [1abfd3f]
+- Updated dependencies [95b1f5d]
+  - @orelvo/data-filter@0.7.0
+  - @orelvo/pg-filter@0.2.3
+  - @orelvo/filter-builder@0.2.4
+  - @orelvo/flow-core@0.3.3
+  - @orelvo/form-builder@0.1.5
+  - @orelvo/table-builder-ui@0.1.5
+  - @orelvo/decision-table@0.2.3
+  - @orelvo/filter-builder-ui@0.0.6
+  - @orelvo/form-builder-ui@0.1.5
+
 ## 0.1.6
 
 ### Patch Changes

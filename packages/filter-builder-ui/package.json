@@ -1,6 +1,6 @@
 {
   "name": "@orelvo/filter-builder-ui",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "description": "Shared styled filter-tree editor (React) over @orelvo/filter-builder; labels-as-props, consumed via transpilePackages",
   "type": "module",
   "private": true,
