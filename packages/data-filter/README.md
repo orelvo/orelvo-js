@@ -57,6 +57,10 @@ const results = matchAndMap<T>(
 );
 ```
 
+The filter and mappings are templates: write them in trusted config, not from user input. Every `${path}` or `$path` in them is resolved against the source row and `extraData`, so a user who can supply a filter value can write `${data.dept}` and turn `dept eq <their input>` into `dept eq dept`, which matches every row, or reach any field of `extraData`. There is no escape syntax (`\$x` and `$$x` still resolve): reject `$` in user-supplied values, or build those conditions without alias resolution.
+
+A placeholder replaces the whole string, not just its own span: `'price: $amount'` becomes the value of `amount`.
+
 ### Path Resolution
 
 #### `resolvePath(data, path, options)`

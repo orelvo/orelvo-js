@@ -44,7 +44,7 @@ const results = matchQueryArray(items, [filter]);
 
 #### `matchAndMap(data, mappings, extraData, dataKey)`
 
-過濾資料同時進行欄位映射。支援 `${field.path}`（或 `$field.path`）格式的動態欄位解析，會對照來源資料解析。
+過濾資料同時進行欄位映射。支援 `${field.path}`（或 `$field.path`）格式的動態欄位解析，會對照來源資料解析。在 filter 裡，佔位符換進來的一律只是資料：開頭是 `=` 的 `value` 會當文字比對，`value` 以外的佔位符必須換成純文字，否則會丟錯。要自己解析 filter 時用 `aliasFilter(filter, source)`，不要用沒有這層保證的 `aliasData`。
 
 ```typescript
 import { matchAndMap } from '@orelvo/data-filter';
@@ -56,6 +56,10 @@ const results = matchAndMap<T>(
   'data'
 );
 ```
+
+filter 與 mappings 是範本：要寫在可信的設定裡，不能來自使用者輸入。裡面每個 `${path}` 或 `$path` 都會對照來源資料列與 `extraData` 解析；能自己填 filter 值的使用者，只要填 `${data.dept}`，就能把 `dept eq <輸入>` 變成 `dept eq dept`，比中每一列，也能讀到 `extraData` 的任何欄位。沒有跳脫語法（`\$x` 和 `$$x` 一樣會被解析）：使用者提供的值要擋掉 `$`，或那些條件不要走別名解析。
+
+佔位符會換掉整個字串，不只它自己那一段：`'price: $amount'` 會整串變成 `amount` 的值。
 
 ### 路徑解析
 
