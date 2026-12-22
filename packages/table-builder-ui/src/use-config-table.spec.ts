@@ -571,6 +571,83 @@ describe('useConfigTable (remote mode -- cursor strategy)', () => {
     await calls[0]!.resolve(pageOf(1, 'c2'));
     expect(result.current.rows).toEqual([{ id: 'page-1' }]);
   });
+
+  describe('when the source changes', () => {
+    const otherRequest: RequestMeta = { ...cursorRequest, endpoint: '/other' };
+    async function onPage2OfA(b: (fetch: (built: BuiltRequest) => Promise<unknown>) => TableSource) {
+      const a = manualFetch();
+      const next = manualFetch();
+      const srcA = remoteSource(a.fetch, cursorRequest, cursorResponse);
+      const srcB = b(next.fetch);
+      const hook = renderHook(({ src }) => useConfigTable(baseConfig, src), { initialProps: { src: srcA } });
+      await a.calls[0]!.resolve(pageOf(1, 'a2'));
+      act(() => hook.result.current.nextPage());
+      await a.calls[1]!.resolve(pageOf(2, 'a3'));
+      return { ...hook, srcB, calls: next.calls };
+    }
+
+    it.each<[string, RequestMeta, ResponseMeta]>([
+      ['endpoint', otherRequest, cursorResponse],
+      ['pagination', { ...cursorRequest, pagination: { strategy: 'cursor', cursorParam: 'after', limitParam: 'limit' } }, cursorResponse],
+      ['cursorPath', cursorRequest, { ...cursorResponse, cursorPath: 'next' }],
+    ])('another %s starts at page 1 without the old cursor', async (_name, request, response) => {
+      const { result, rerender, srcB, calls } = await onPage2OfA((f) => remoteSource(f, request, response));
+      rerender({ src: srcB });
+      expect(result.current.page).toBe(1);
+      expect(calls.map((c) => c.params)).toEqual([{ limit: '10' }]);
+      act(() => result.current.nextPage()); // the new source has not answered yet
+      expect(result.current.page).toBe(1);
+      expect(calls).toHaveLength(1);
+    });
+
+    it('a new object with the same request and response keeps the page, but not the later cursors', async () => {
+      const { result, rerender, srcB, calls } = await onPage2OfA((f) =>
+        remoteSource(f, structuredClone(cursorRequest), structuredClone(cursorResponse)),
+      );
+      rerender({ src: srcB });
+      expect(result.current.page).toBe(2);
+      expect(calls.map((c) => c.params.cursor)).toEqual(['a2']);
+      act(() => result.current.nextPage()); // 'a3' came from the replaced fetch
+      expect(result.current.page).toBe(2);
+      await calls[0]!.resolve(pageOf(2, 'b3'));
+      act(() => result.current.nextPage());
+      expect(calls[1]!.params.cursor).toBe('b3');
+    });
+
+    it('another endpoint starts at page 1 with offset pagination too', async () => {
+      const fetch = vi.fn(async () => ({ items: allRows.slice(0, 10), total: 25 }));
+      const srcA = remoteSource(fetch);
+      const srcB = remoteSource(fetch, { ...offsetRequest, endpoint: '/other' });
+      const { result, rerender } = renderHook(({ src }) => useConfigTable(baseConfig, src), { initialProps: { src: srcA } });
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      act(() => result.current.setPage(3));
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      rerender({ src: srcB });
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      expect(result.current.page).toBe(1);
+      expect(fetch).toHaveBeenLastCalledWith(expect.objectContaining({ endpoint: '/other', params: { limit: '10', offset: '0' } }));
+      expect(fetch).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  it.each([
+    ['a new cursor drops the later ones', 'c2-new', 2],
+    ['the same cursor keeps them', 'c2', 3],
+  ])('revisiting a page: %s', async (_name, cursor, pageAfterTwoClicks) => {
+    const { fetch, calls } = manualFetch();
+    const src = remoteSource(fetch, cursorRequest, cursorResponse);
+    const { result } = renderHook(() => useConfigTable(baseConfig, src));
+    await calls[0]!.resolve(pageOf(1, 'c2'));
+    act(() => result.current.nextPage());
+    await calls[1]!.resolve(pageOf(2, 'c3'));
+    act(() => result.current.prevPage());
+    await calls[2]!.resolve(pageOf(1, cursor));
+
+    act(() => result.current.nextPage());
+    act(() => result.current.nextPage()); // page 2 has not answered yet
+    expect(calls[3]!.params.cursor).toBe(cursor);
+    expect(result.current.page).toBe(pageAfterTwoClicks);
+  });
 });
 
 // --- static in-memory filtering ---------------------------------------------------------------
