@@ -90,3 +90,14 @@ describe('matchAndMap', () => {
     expect(result[0].tag).toBe('matched');
   });
 });
+
+describe('matchAndMap alias in filters', () => {
+  it('resolves ${...} in filter values before matching', () => {
+    const out = matchAndMap(
+      [{ dept: 'D1' }, { dept: 'D2' }],
+      [{ filter: { logic: 'and', filters: [{ field: 'data.dept', dataType: 'string', operator: 'eq', value: '${me.dept}' }] } } as any],
+      { me: { dept: 'D1' } },
+    );
+    expect(out).toEqual([{ dept: 'D1' }]);
+  });
+});

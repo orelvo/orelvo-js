@@ -1,7 +1,7 @@
 import { cloneDeep } from '../cloneDeep';
 import { matchQuery } from './matchQuery';
 import { FilterMatchQuery } from '../types';
-import { aliasData } from '../alias/aliasData';
+import { aliasData, aliasFilter } from '../alias/aliasData';
 import { isExpression } from '@orelvo/data-expr';
 
 type AnyObjectData = { [key: string]: any };
@@ -33,7 +33,7 @@ export function matchAndMap<T>(
   for (const { filter, mappings } of filterMetadatas) {
     for (const item of filterData) {
       const source: AnyObjectData = { ...exData, [dataKey]: item };
-      const convertFilter = aliasData<FilterMatchQuery>(filter, source);
+      const convertFilter = aliasFilter<FilterMatchQuery>(filter, source);
       if (!matchQuery(source, convertFilter)) continue;
 
       const clonedItem = cloneDeep(item);
