@@ -4,7 +4,8 @@ import * as React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ChevronDown, ChevronRight, GripVertical, Trash2 } from 'lucide-react';
-import type { FieldComponent, FieldConfig, FieldOption, FieldValidation, FieldWidth, ConditionalRule, DataSource, DataSourceDialect } from '@orelvo/form-builder';
+import { makeItem } from '@orelvo/form-builder';
+import type { FieldComponent, FieldConfig, FieldItem, FieldOption, FieldValidation, FieldWidth, FormConfig, ConditionalRule, DataSource, DataSourceDialect } from '@orelvo/form-builder';
 import { Input } from '@orelvo/web-ui/components/input';
 import { Textarea } from '@orelvo/web-ui/components/textarea';
 import { Checkbox } from '@orelvo/web-ui/components/checkbox';
@@ -45,16 +46,10 @@ export function labelOf(label: FieldConfig['label']): string {
   return typeof label === 'string' ? label : (Object.values(label)[0] ?? '');
 }
 
-let counter = Math.floor(Math.random() * 1_000_000);
-
-export function makeField(component: FieldComponent): FieldConfig {
-  counter += 1;
-  const base: FieldConfig = {
-    key: `field_${counter}`,
-    label: component,
-    component,
-    dataType: DATATYPE_BY_COMPONENT[component],
-  };
+/** A new field for `config`, the form it will be added to: its key is unused there. */
+export function makeField(config: FormConfig, component: FieldComponent): FieldConfig {
+  const { key } = makeItem(config, 'field') as FieldItem;
+  const base: FieldConfig = { key, label: component, component, dataType: DATATYPE_BY_COMPONENT[component] };
   return component === 'Select' || component === 'Radio' ? { ...base, options: [] } : base;
 }
 

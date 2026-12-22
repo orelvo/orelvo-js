@@ -162,6 +162,29 @@ describe("TableBuilderTool", () => {
     expect(screen.queryByRole("button", { name: /call endpoint/i })).toBeNull();
   });
 
+  it("switching the preview to live starts at page 1 and keeps the sort", async () => {
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () => new Response("{}", { status: 500 }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      renderTool();
+      const table = await screen.findByRole("table");
+      const sortable = table.querySelector("thead button") as HTMLButtonElement;
+      fireEvent.click(sortable);
+      await screen.findByText(/Page 1 of/);
+      await waitFor(() => expect(screen.getByRole("button", { name: "Next" })).toHaveProperty("disabled", false));
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      await screen.findByText(/Page 2 of/);
+
+      fireEvent.click(screen.getByRole("button", { name: /call endpoint/i }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+      const urls = fetchMock.mock.calls.map(([url]) => new URL(url, "http://x"));
+      expect(urls.map((u) => u.searchParams.get("offset"))).toEqual(["0"]);
+      expect(urls[0]!.search).toMatch(/asc|desc/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("offline preview shows the offline/live toggle when the protocol is on", async () => {
     renderTool();
     expect(await screen.findByRole("button", { name: "Sample data (offline)" })).toBeTruthy();

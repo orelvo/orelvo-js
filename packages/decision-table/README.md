@@ -31,12 +31,14 @@ const result = await evaluateTable(table, { amount: 200000 });
 - A rule whose `when` is **invalid** is a rule error (`kind: "invalid"`), never "no
   match" and never "match everything": the engine throws on it (e.g. an `array`
   condition without `elementType`, or an `"="` expression as a condition value), the
-  group is empty, or a condition has no `field` / `operator`. Evaluation **stops** at
+  group is empty, or a condition has no `field` / `operator`. Groups inside `elemmatch`
+  are checked the same way at every depth, and their values too; an array of objects
+  takes no other operator than `elemmatch`. Evaluation **stops** at
   that rule under both hit policies — no later rule, no `defaultOutputs`; `matched` is
   `[]` and `outputs` is `null` (`first`) / `[]` (`collect`) — because the broken rule
   might have matched and changed the result. Rules before it in `first` still win as
   usual. `{ strict: true }` throws instead.
 - `decisionTableSchema` / `parseTable` reject empty or incomplete `when` trees at parse
-  time. There is no "always" rule: express the fallback with **`defaultOutputs`**.
+  time, including the inner group of an `elemmatch`. There is no "always" rule: express the fallback with **`defaultOutputs`**.
 - Nested tables are out of scope by design: chain decisions by orchestration
   (e.g. two decision-table nodes in a flow), not inside the table.

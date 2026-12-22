@@ -9,7 +9,7 @@ Provides database-level management functions, useful for CI/CD or environment in
 - `ensureSeedHistoryTable`: Creates and manages a seed execution history table (`__seed_history`).
 - `checkSeedExecuted`: Checks if a specific seed has already been executed.
 - `recordSeedExecution`: Records the execution status of a seed.
-- `checkAndCreateDB`: Checks and automatically creates the database.
+- `checkAndCreateDB`: Checks and automatically creates the database. The admin connection uses every parameter of the connection string and changes only the database, so TLS settings apply, and `statement_timeout`, `query_timeout` and `options` also apply to `CREATE DATABASE`.
 - `checkAndCreateSchema`: Checks and automatically creates Schemas.
 
 ### Pure

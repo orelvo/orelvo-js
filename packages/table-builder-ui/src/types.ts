@@ -7,6 +7,12 @@ export type TableSource =
   | { kind: 'rows'; rows: Record<string, unknown>[] }
   | {
       kind: 'remote';
+      /**
+       * Which data `fetch` returns, when `request` does not tell, e.g. a tenant or search text held
+       * in its closure. It must change whenever `fetch` returns different data: the table then
+       * starts at page 1 instead of sending the old page or cursor to the new data.
+       */
+      id?: string;
       request: RequestMeta;
       response: ResponseMeta;
       /** 遠端篩選的欄位描述(kind/dataType/filterable 的來源);缺省 = 此來源不可篩選。 */

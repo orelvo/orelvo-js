@@ -40,7 +40,7 @@ import {
   setDataSourceField,
   type SiblingField,
 } from './field-row';
-import type { FieldConfig, ConditionalRule, DataSource } from '@orelvo/form-builder';
+import type { FieldConfig, FormConfig, ConditionalRule, DataSource } from '@orelvo/form-builder';
 
 function renderRow(field: FieldConfig, onUpdate = vi.fn(), onRemove = vi.fn()) {
   render(
@@ -150,9 +150,11 @@ describe('OptionsEditor', () => {
   });
 });
 
+const noFields: FormConfig = { version: 1, fields: [] };
+
 describe('Radio options wiring', () => {
   it('makeField seeds/initialises an empty options array for Radio (like Select)', () => {
-    const f = makeField('Radio');
+    const f = makeField(noFields, 'Radio');
     expect(f.component).toBe('Radio');
     expect(f.options).toEqual([]);
   });
@@ -191,12 +193,14 @@ describe('multi-locale label editing', () => {
 });
 
 describe('makeField', () => {
-  it('creates a defaulted field for a component with a unique-ish key', () => {
-    const f = makeField('Select');
-    expect(f.component).toBe('Select');
-    expect(typeof f.key).toBe('string');
-    expect(f.key.length).toBeGreaterThan(0);
-    expect(typeof f.label).toBe('string');
+  it('creates a defaulted field for a component with a key the form does not use', () => {
+    const key = makeField(noFields, 'Select').key;
+    const next = key.replace(/\d+$/, (n) => String(Number(n) + 1)); // the key it would give out next
+    const form: FormConfig = { version: 1, fields: [{ key: next, label: 'N', component: 'Input', dataType: 'string' }] };
+    const f = makeField(form, 'Select');
+    expect(f).toEqual({ key: f.key, label: 'Select', component: 'Select', dataType: 'string', options: [] });
+    expect(f.key).toMatch(/^field_\d+$/);
+    expect([key, next]).not.toContain(f.key);
   });
 });
 

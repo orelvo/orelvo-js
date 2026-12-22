@@ -10,24 +10,51 @@ import { normalizeToSections } from './normalize';
 
 // Module counter for deterministic IDs — no Math.random (per repo rule).
 let idc = 0;
-const nextId = (prefix: string) => `${prefix}_${(idc += 1)}`;
+
+/** Every string and object key in the form, whatever `meta` and default values hold (cycles, BigInt, …). */
+function textIn(config: FormConfig): string {
+  const seen = new Set<unknown>([config]);
+  // A Set visits entries added while it is iterated, each once.
+  for (const value of seen) {
+    if (typeof value !== 'object' || value === null) continue;
+    for (const [key, child] of Object.entries(value)) seen.add(key).add(child);
+  }
+  return [...seen].filter((v) => typeof v === 'string').join('\n');
+}
 
 /**
- * Create a fresh FormItem of the given kind. `makeItem` owns `id` and `kind`:
+ * Next `<prefix>_<n>` that appears nowhere in the form: not as an id or key, nor in a reference
+ * such as `field_3.amount`. (`field_1` also counts as used when only `field_10` is: harmless.)
+ */
+function nextId(config: FormConfig, prefix: string): string {
+  const used = textIn(config);
+  let id: string;
+  do {
+    id = `${prefix}_${(idc += 1)}`;
+  } while (used.includes(id));
+  return id;
+}
+
+/**
+ * Create a fresh FormItem of the given kind for `config`, the form it will be added to
+ * (its id, and the default key of a field, are unused there). `makeItem` owns `id` and `kind`:
  * the `seed` type excludes them, and any `id`/`kind` slipped in via a cast is
  * defensively stripped so a caller can never override the generated identity.
  * For 'field', the remaining seed merges over sensible defaults.
  */
-export function makeItem(kind: ItemKind, seed?: Omit<Partial<FieldItem>, 'id' | 'kind'>): FormItem {
-  const id = nextId(kind);
+export function makeItem(
+  config: FormConfig,
+  kind: ItemKind,
+  seed?: Omit<Partial<FieldItem>, 'id' | 'kind'>,
+): FormItem {
+  const id = nextId(config, kind);
   // Defensively strip id/kind in case a caller cast past the param type.
   const { id: _omitId, kind: _omitKind, ...rest } = (seed ?? {}) as Partial<FieldItem>;
   void _omitId;
   void _omitKind;
   switch (kind) {
     case 'field': {
-      const n = idc; // reuse current counter value for key uniqueness
-      const key = rest.key ?? `field_${n}`;
+      const key = rest.key ?? id; // the id is unused in the form, so it is a free key too
       return {
         kind: 'field',
         id,
@@ -53,9 +80,14 @@ export function makeItem(kind: ItemKind, seed?: Omit<Partial<FieldItem>, 'id' | 
   }
 }
 
-// Return type helper: sections-shaped FormConfig (no fields/columns)
+// Return type helper: sections-shaped FormConfig. v1 fields/columns are dropped because
+// normalizeToSections has moved them into the section; everything else is kept.
 function sectionsConfig(config: FormConfig, sections: FormSection[]): FormConfig {
-  return { version: config.version, sections };
+  if (config.sections) return { ...config, sections };
+  const { fields: _fields, columns: _columns, ...rest } = config;
+  void _fields;
+  void _columns;
+  return { ...rest, sections };
 }
 
 /** Add an item to a specific section's row, at optional index (appends if omitted). */
@@ -207,7 +239,7 @@ export function splitToNewRow(
   if (!movedItem) return sectionsConfig(config, rawSections);
 
   const item = movedItem;
-  const newRow: FormRow = { id: nextId('row'), items: [item] };
+  const newRow: FormRow = { id: nextId(config, 'row'), items: [item] };
 
   const sections = afterRemove.map((section) => {
     if (section.id !== sectionId) return section;
@@ -222,7 +254,7 @@ export function splitToNewRow(
 
 /** Add a new empty row to a section at optional index. */
 export function addRow(config: FormConfig, sectionId: string, index?: number): FormConfig {
-  const newRow: FormRow = { id: nextId('row'), items: [] };
+  const newRow: FormRow = { id: nextId(config, 'row'), items: [] };
   const sections = normalizeToSections(config).map((section) => {
     if (section.id !== sectionId) return section;
     const rows = [...section.rows];
@@ -235,7 +267,7 @@ export function addRow(config: FormConfig, sectionId: string, index?: number): F
 
 /** Add a new empty section at optional index. */
 export function addSection(config: FormConfig, index?: number): FormConfig {
-  const newSection: FormSection = { id: nextId('section'), rows: [] };
+  const newSection: FormSection = { id: nextId(config, 'section'), rows: [] };
   const sections = [...normalizeToSections(config)];
   const at = index === undefined ? sections.length : Math.max(0, Math.min(index, sections.length));
   sections.splice(at, 0, newSection);

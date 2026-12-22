@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   makeItem,
   addItem,
@@ -36,8 +36,8 @@ const base = () =>
 
 describe('makeItem', () => {
   it('makeItem(field) creates a field item with a unique id + key', () => {
-    const a = makeItem('field');
-    const b = makeItem('field');
+    const a = makeItem(base(), 'field');
+    const b = makeItem(base(), 'field');
     expect(a.kind).toBe('field');
     expect(a.id).not.toBe(b.id);
     // field items have key
@@ -46,7 +46,7 @@ describe('makeItem', () => {
   });
 
   it('makeItem(field) has sensible defaults', () => {
-    const item = makeItem('field') as any;
+    const item = makeItem(base(), 'field') as any;
     expect(item.kind).toBe('field');
     expect(item.label).toBe('Field');
     expect(item.component).toBe('Input');
@@ -54,47 +54,47 @@ describe('makeItem', () => {
   });
 
   it('makeItem(field) merges seed', () => {
-    const item = makeItem('field', { label: 'Custom', dataType: 'numeric' }) as any;
+    const item = makeItem(base(), 'field', { label: 'Custom', dataType: 'numeric' }) as any;
     expect(item.label).toBe('Custom');
     expect(item.dataType).toBe('numeric');
     expect(item.component).toBe('Input'); // default preserved
   });
 
   it('makeItem(field) ignores caller-supplied id/kind — makeItem owns them', () => {
-    const item = makeItem('field', { id: 'x', kind: 'divider', label: 'L' } as any) as any;
+    const item = makeItem(base(), 'field', { id: 'x', kind: 'divider', label: 'L' } as any) as any;
     expect(item.id).not.toBe('x'); // generated, not the override
     expect(item.kind).toBe('field'); // not overridden to 'divider'
     expect(item.label).toBe('L'); // other seed props still applied
   });
 
   it('makeItem(divider) has kind divider and no key', () => {
-    const item = makeItem('divider');
+    const item = makeItem(base(), 'divider');
     expect(item).toMatchObject({ kind: 'divider' });
     expect((item as any).key).toBeUndefined();
   });
 
   it('makeItem(content) has kind content', () => {
-    const item = makeItem('content');
+    const item = makeItem(base(), 'content');
     expect(item).toMatchObject({ kind: 'content' });
   });
 
   it('makeItem(spacer) has kind spacer', () => {
-    const item = makeItem('spacer');
+    const item = makeItem(base(), 'spacer');
     expect(item).toMatchObject({ kind: 'spacer' });
   });
 
   it('makeItem(ai-note) has kind ai-note', () => {
-    const item = makeItem('ai-note');
+    const item = makeItem(base(), 'ai-note');
     expect(item).toMatchObject({ kind: 'ai-note' });
   });
 
   it('makeItem(button) has kind button with a custom default action (not submit)', () => {
-    const item = makeItem('button');
+    const item = makeItem(base(), 'button');
     expect(item).toMatchObject({ kind: 'button', label: 'Button', action: { type: 'custom', name: 'action-1' } });
   });
 
-  it("makeItem('result') gives a json-mode result item", () => {
-    const item = makeItem('result');
+  it("makeItem(base(), 'result') gives a json-mode result item", () => {
+    const item = makeItem(base(), 'result');
     expect(item).toMatchObject({ id: item.id, kind: 'result', mode: 'json' });
   });
 });
@@ -103,20 +103,20 @@ describe('makeItem', () => {
 
 describe('addItem', () => {
   it('addItem appends to a row when no index given', () => {
-    const c = addItem(base(), 's1', 'r1', makeItem('divider'));
+    const c = addItem(base(), 's1', 'r1', makeItem(base(), 'divider'));
     expect(c.sections![0].rows[0].items).toHaveLength(3);
     expect(c.sections![0].rows[0].items[2].kind).toBe('divider');
   });
 
   it('addItem inserts at given index', () => {
-    const divider = makeItem('divider');
+    const divider = makeItem(base(), 'divider');
     const c = addItem(base(), 's1', 'r1', divider, 0);
     expect(c.sections![0].rows[0].items[0].id).toBe(divider.id);
     expect(c.sections![0].rows[0].items).toHaveLength(3);
   });
 
   it('addItem result has no fields property (sections-shaped)', () => {
-    const c = addItem(base(), 's1', 'r1', makeItem('divider'));
+    const c = addItem(base(), 's1', 'r1', makeItem(base(), 'divider'));
     expect((c as any).fields).toBeUndefined();
   });
 });
@@ -365,7 +365,7 @@ describe('v1 normalization (all ops)', () => {
   // For a v1 config, normalizeToSections produces: section 'section-default',
   // one row 'row-x' containing item id 'x'. We use those ids in the ops below.
   const ops: Array<[string, (cfg: any) => any]> = [
-    ['addItem', (cfg) => addItem(cfg, 'section-default', 'row-x', makeItem('divider'))],
+    ['addItem', (cfg) => addItem(cfg, 'section-default', 'row-x', makeItem(base(), 'divider'))],
     ['removeItem', (cfg) => removeItem(cfg, 'x')],
     ['updateItem', (cfg) => updateItem(cfg, 'x', { label: 'Y' })],
     ['moveItemWithinRow', (cfg) => moveItemWithinRow(cfg, 'row-x', 0, 0)],
@@ -376,6 +376,19 @@ describe('v1 normalization (all ops)', () => {
     ['setSectionColumns', (cfg) => setSectionColumns(cfg, 'section-default', 2)],
   ];
 
+  it.each(ops)('%s keeps every top-level field of the form', (_name, run) => {
+    const rest = { id: 'leave', meta: { tenant: 't1' }, responsive: { stackBelow: 480 }, futureField: [1] };
+    expect(run({ ...v1(), ...rest })).toMatchObject(rest);
+    const { fields: _fields, ...v2 } = { ...v1(), ...rest, columns: 2, sections: run(v1()).sections };
+    expect(run(v2)).toMatchObject({ ...rest, columns: 2 });
+  });
+
+  it('moves v1 columns into the section instead of keeping them twice', () => {
+    const c = addRow({ ...v1(), columns: 3 }, 'section-default');
+    expect(c.sections![0].columns).toBe(3);
+    expect(c.columns).toBeUndefined();
+  });
+
   for (const [name, run] of ops) {
     it(`${name} normalizes a v1 config → sections-shaped, fields undefined`, () => {
       const c = run(v1());
@@ -383,4 +396,84 @@ describe('v1 normalization (all ops)', () => {
       expect((c as any).fields).toBeUndefined();
     });
   }
+});
+
+// --- generated ids ---
+
+describe('generated ids are unique within the form being edited', () => {
+  // A saved form opened after a reload: the module (and its counter) starts afresh.
+  const freshModule = async () => {
+    vi.resetModules();
+    return import('./tree-ops');
+  };
+  const field = (id: string, key = id) =>
+    ({ id, kind: 'field', key, label: id, component: 'Input', dataType: 'string' }) as const;
+
+  it('does not reuse item ids of a saved form, so removing one item removes one', async () => {
+    const ops = await freshModule();
+    const saved = {
+      version: 1,
+      sections: [{ id: 's1', rows: [{ id: 'r1', items: [{ id: 'divider_1', kind: 'divider' as const }, field('field_2')] }] }],
+    };
+    let c = ops.addItem(saved, 's1', 'r1', ops.makeItem(saved, 'divider'));
+    c = ops.addItem(c, 's1', 'r1', ops.makeItem(c, 'field'));
+    const ids = c.sections![0].rows[0].items.map((i) => i.id);
+    expect(new Set(ids).size).toBe(4);
+    expect(ops.removeItem(c, ids[2]).sections![0].rows[0].items).toHaveLength(3);
+  });
+
+  it('does not reuse a field key, even when the id differs or the form is v1', async () => {
+    let ops = await freshModule();
+    const v2 = { version: 1, sections: [{ id: 's1', rows: [{ id: 'r1', items: [field('x', 'field_1')] }] }] };
+    expect(ops.makeItem(v2, 'field')).toMatchObject({ id: 'field_2', key: 'field_2' });
+    ops = await freshModule();
+    const { id: _id, kind: _kind, ...v1Field } = field('field_1');
+    expect(ops.makeItem({ version: 1, fields: [v1Field] }, 'field')).toMatchObject({ key: 'field_2' });
+  });
+
+  it('does not reuse an id that something in the form still refers to', async () => {
+    const ops = await freshModule();
+    const c = {
+      version: 1,
+      sections: [{ id: 's1', rows: [], layout: { columns: 12, placements: [{ itemId: 'divider_1', colStart: 1, colSpan: 1, row: 1 }] } }],
+    };
+    expect(ops.makeItem(c, 'divider').id).toBe('divider_2');
+  });
+
+  it('does not reuse row and section ids', async () => {
+    const saved = {
+      version: 1,
+      sections: [{ id: 'section_1', rows: [{ id: 'row_1', items: [field('a'), field('b')] }, { id: 'row_2', items: [] }] }],
+    };
+    let ops = await freshModule();
+    expect(ops.addRow(saved, 'section_1').sections![0].rows.map((r) => r.id)).toEqual(['row_1', 'row_2', 'row_3']);
+    ops = await freshModule();
+    const split = ops.splitToNewRow({ ...saved, sections: [{ ...saved.sections[0], rows: [saved.sections[0].rows[0]] }] }, 'b', 'section_1');
+    expect(split.sections![0].rows.map((r) => r.id)).toEqual(['row_1', 'row_2']);
+    ops = await freshModule();
+    expect(ops.addSection(saved).sections!.map((s) => s.id)).toEqual(['section_1', 'section_2']);
+  });
+
+  it.each<[string, object]>([
+    ['a dotted field in a condition', { conditional: { logic: 'and', filters: [{ field: 'field_1.amount', dataType: 'numeric', operator: 'gt', value: 1 }] } }],
+    ['an expression', { dataSource: { request: { url: '/x' }, extract: { dialect: 'jsonata', expr: '$sum(field_1.price)' } } }],
+    ['an object key', { defaultValue: { field_1: 1 } }],
+  ])('counts %s as a reference', async (_name, extra) => {
+    const ops = await freshModule();
+    const c = { version: 1, sections: [{ id: 's1', rows: [{ id: 'r1', items: [{ ...field('x'), ...extra }] }] }] };
+    expect(ops.makeItem(c, 'field')).toMatchObject({ id: 'field_2', key: 'field_2' });
+  });
+
+  it('accepts values that JSON cannot hold', async () => {
+    const ops = await freshModule();
+    const cyclic: Record<string, unknown> = { big: 10n, when: new Date(0), fn: () => 1, sym: Symbol('s'), nothing: null };
+    cyclic.self = cyclic;
+    const c = {
+      version: 1,
+      meta: cyclic,
+      sections: [{ id: 's1', rows: [{ id: 'r1', items: [{ ...field('field_1'), defaultValue: 10n }] }] }],
+    };
+    expect(ops.makeItem(c, 'field').id).toBe('field_2');
+    expect(ops.addRow(c, 's1').sections![0].rows).toHaveLength(2);
+  });
 });

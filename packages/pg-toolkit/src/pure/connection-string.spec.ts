@@ -77,4 +77,12 @@ describe('getConnectionStringInfo', () => {
     expect(result.hasSearchPath).toBe(false);
     expect(result.finalConnectionString).toBe('');
   });
+
+  it('keeps every other connection parameter when it adds the search path', () => {
+    const cs =
+      'postgres://user:p%40ss@localhost:5432/db?sslmode=require&application_name=migrator&statement_timeout=5000';
+    const url = new URL(getConnectionStringInfo(cs, 'target').finalConnectionString);
+    url.searchParams.delete('options');
+    expect(url.toString()).toBe(cs);
+  });
 });

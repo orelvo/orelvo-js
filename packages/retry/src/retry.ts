@@ -1,4 +1,3 @@
-import { isAsyncFunction } from 'util/types';
 import { delay } from './delay';
 
 type RetryCallback<T> = () => Promise<T> | T;
@@ -16,13 +15,9 @@ export class RetryHelper {
       periodMs = 100,
       maxRetryTimes = 5,
     ): Promise<T> => {
-      const isAsync = isAsyncFunction(job);
       const asyncRetry = async (count = 0): Promise<T> => {
         try {
-          if (isAsync) {
-            return await job();
-          }
-          return job();
+          return await job();
         } catch (error) {
           if (maxRetryTimes > count) {
             count++;

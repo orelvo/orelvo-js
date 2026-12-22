@@ -50,7 +50,6 @@ interface RemoteState {
   total?: number;
   loading: boolean;
   error?: string;
-  nextCursor?: string;
 }
 
 // Design spec §5.2: ONE implementation for both source kinds, so the hook call sequence
@@ -73,7 +72,6 @@ export function useConfigTable(
     total: undefined,
     loading: source.kind === 'remote',
     error: undefined,
-    nextCursor: undefined,
   }));
   const [retryToken, setRetryToken] = useState(0);
   const [internalTree, setInternalTree] = useState<BuilderGroup>(() => emptyGroup(() => crypto.randomUUID()));
@@ -86,9 +84,10 @@ export function useConfigTable(
 
   // Cursor-mode navigation stack (client-side, not React state): cursorsRef.current[uiPage - 1]
   // is the `cursor` request param needed to fetch that UI page -- index 0 (the first page) is
-  // always undefined (no cursor param). Kept in a ref so extending it never re-triggers the
-  // fetch effect below; only page/pageSize/sort/retryToken/source changes should do that.
+  // always undefined (no cursor param), and a page whose entry is missing cannot be requested yet.
+  // Kept in a ref so extending it never re-triggers the fetch effect below; only page/pageSize/sort/retryToken/source changes should do that.
   const cursorsRef = useRef<(string | undefined)[]>([undefined]);
+  const pagedSourceRef = useRef(source); // the source that `page` and the cursors belong to
 
   // --- client (static rows) derivation -- always computed, only used when source.kind === 'rows' ---
   const clientRows = source.kind === 'rows' ? source.rows : EMPTY_ROWS;
@@ -114,9 +113,25 @@ export function useConfigTable(
 
   // --- remote fetch effect -- always registered; no-ops for source.kind === 'rows' ---
   useEffect(() => {
+    if (pagedSourceRef.current !== source) {
+      const samePaging = pagingKey(pagedSourceRef.current) === pagingKey(source);
+      pagedSourceRef.current = source;
+      // Same paging, e.g. after a column edit: stay on the page, but let the new fetch say what follows it.
+      cursorsRef.current = samePaging ? cursorsRef.current.slice(0, page) : [undefined];
+      if (!samePaging && page !== 1) {
+        setPageState(1);
+        return;
+      }
+    }
     if (source.kind !== 'remote') return;
     const { request, response, fetch: fetchFn } = source;
     const strategy = request.pagination.strategy;
+    // Captured so that a response landing after a reset writes into the discarded stack.
+    const cursors = cursorsRef.current;
+    if (strategy === 'cursor' && page > 1 && !hasNextCursor(cursors[page - 1])) {
+      setPageState(1); // e.g. next was called in the same tick as a sort change
+      return;
+    }
 
     // Active-flag race guard (same convention as form-builder-ui's use-data-source): a later
     // effect run's cleanup flips this false before the new run starts, so a stale in-flight
@@ -131,7 +146,7 @@ export function useConfigTable(
       const firstPage = request.pagination.firstPage ?? 1;
       pageState.page = page - 1 + firstPage; // UI page is always 1-based -> translate via firstPage
     } else {
-      pageState.cursor = cursorsRef.current[page - 1];
+      pageState.cursor = cursors[page - 1];
     }
 
     const built = buildRequestParams(request, pageState, appliedFilter);
@@ -144,13 +159,11 @@ export function useConfigTable(
         const rows = extractRows(payload, response) as Record<string, unknown>[];
         const total = extractTotal(payload, response);
         const cursor = extractCursor(payload, response);
-        // Only push a new stack entry the first time this page is reached (the "frontier");
-        // revisiting a known page (e.g. via prevPage) reuses the previously recorded cursor
-        // param instead of re-deriving it from this response.
-        if (strategy === 'cursor' && page === cursorsRef.current.length) {
-          cursorsRef.current = [...cursorsRef.current, cursor];
+        if (strategy === 'cursor' && cursors[page] !== cursor) {
+          cursors.length = page; // later cursors were reached through the replaced one
+          cursors.push(cursor);
         }
-        setRemote({ rows, total, loading: false, error: undefined, nextCursor: cursor });
+        setRemote({ rows, total, loading: false, error: undefined });
       })
       .catch((err: unknown) => {
         if (!active) return;
@@ -183,7 +196,7 @@ export function useConfigTable(
     source.kind === 'rows'
       ? page < clientPageCount
       : isCursorRemote
-        ? hasNextCursor(remote.nextCursor)
+        ? hasNextCursor(cursorsRef.current[page]) // of this page, not of the one still on screen
         : pageCountValue !== undefined
           ? page < pageCountValue
           : // no total available: fall back to a "was this a full page" heuristic
@@ -200,7 +213,7 @@ export function useConfigTable(
   const nextPage = useCallback(() => {
     if (!canNext) return;
     if (isCursorRemote) {
-      setPageState((p) => p + 1);
+      setPageState(page + 1); // not an updater: a second call before the render must not skip a page
     } else {
       setPage(page + 1);
     }
@@ -209,7 +222,7 @@ export function useConfigTable(
   const prevPage = useCallback(() => {
     if (!canPrev) return;
     if (isCursorRemote) {
-      setPageState((p) => p - 1);
+      setPageState(page - 1);
     } else {
       setPage(page - 1);
     }
@@ -227,6 +240,7 @@ export function useConfigTable(
     setPageSizeState(size);
     setPageState(1);
     cursorsRef.current = [undefined]; // page-size changes invalidate any previously known cursors
+    setRetryToken((t) => t + 1); // refetch even if nothing changed: the cursors are gone
   }, []);
 
   const retry = useCallback(() => {
@@ -249,6 +263,7 @@ export function useConfigTable(
     setAppliedFilter(hasConditions(group) ? group : undefined);
     setPageState(1);
     cursorsRef.current = [undefined]; // 篩選變了,舊游標無意義(spec §2.2)
+    setRetryToken((t) => t + 1); // refetch even if nothing changed: the cursors are gone
   }, [remoteFilterEnabled, filterTree, filterSchema]);
 
   return {
@@ -277,6 +292,11 @@ export function useConfigTable(
     applyFilter,
     filterApplied: appliedFilter !== undefined,
   };
+}
+
+/** What a page number or cursor depends on; callers may rebuild an equal `source` object at any time. */
+function pagingKey(source: TableSource): string {
+  return source.kind === 'rows' ? 'rows' : JSON.stringify([source.id, source.request, source.response.cursorPath]);
 }
 
 /** 空樹/全不完整條件會編譯成無葉群組 —— 這種 filter 不該上請求(spec §2.2「空樹」)。 */
