@@ -70,9 +70,9 @@ function compileCondition(
       const target = await fieldExpr.evaluate(data);
       const synthetic = { [EXPR_FIELD]: target } as ObjectData;
       const substituted = { ...metadata, field: EXPR_FIELD, value } as MatchQueryMetadata;
-      return createMatchQuery(synthetic, substituted).isMatch;
+      return createMatchQuery(synthetic, substituted, true).isMatch;
     }
     const substituted = { ...metadata, value } as MatchQueryMetadata;
-    return createMatchQuery(data, substituted).isMatch;
+    return createMatchQuery(data, substituted, true).isMatch;
   };
 }

@@ -61,3 +61,20 @@ describe('matchAndMapAsync', () => {
     expect((result[0] as { bonus: number }).bonus).toBe(2); // last mapping wins
   });
 });
+
+describe('placeholders in an async filter', () => {
+  const rows = [{ owner: 'ann' }, { owner: '=data.owner' }];
+  const owner = (value: string): FilterMappingMetadata[] => [
+    { filter: { logic: 'and', filters: [{ field: 'data.owner', dataType: 'string', operator: 'eq', value }] } },
+  ];
+
+  it('never runs a resolved value as an expression: it is compared as text', async () => {
+    // Run as code, `=data.owner` equals the owner of every row.
+    expect(await matchAndMapAsync(rows, owner('${me.name}'), { me: { name: '=data.owner' } })).toEqual([rows[1]]);
+    expect(await matchAndMapAsync(rows, owner('${me.name}'), { me: { name: '="' } })).toEqual([]);
+  });
+
+  it('leaves a written expression alone when the source has a key named like its function', async () => {
+    expect(await matchAndMapAsync(rows, owner('=$lowercase(me.name)'), { me: { name: 'ANN' }, lowercase: 'x' })).toEqual([rows[0]]);
+  });
+});

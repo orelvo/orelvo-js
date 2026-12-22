@@ -2,7 +2,7 @@ import { cloneDeep } from '../cloneDeep';
 import { compile, isExpression, stripExpressionPrefix } from '@orelvo/data-expr';
 import type { CompiledExpr, ExprOptions } from '@orelvo/data-expr';
 import { matchQueryAsync } from './compileMatchQuery';
-import { aliasData } from '../alias/aliasData';
+import { aliasData, aliasFilter } from '../alias/aliasData';
 import type { FilterMatchQuery } from '../types';
 import type { FilterMappingMetadata, MappingValue } from './matchAndMap';
 
@@ -40,7 +40,7 @@ export async function matchAndMapAsync<T>(
     const { filter, mappings } = filterMetadatas[m];
     for (const item of filterData) {
       const source: AnyObjectData = { ...exData, [dataKey]: item };
-      const convertFilter = aliasData<FilterMatchQuery>(filter, source);
+      const convertFilter = aliasFilter<FilterMatchQuery>(filter, source);
       if (!(await matchQueryAsync(source, convertFilter, options))) continue;
 
       const clonedItem = cloneDeep(item);

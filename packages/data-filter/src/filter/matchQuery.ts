@@ -96,14 +96,15 @@ function isFilterMatchQuery(filter: FilterMatchQuery | MatchQueryMetadata) {
 export function createMatchQuery(
   data: ObjectData,
   metadata: MatchQueryMetadata,
+  /** The slots hold computed results: a string starting with "=" is then a value, not an expression. */
+  computed = false,
 ): { isMatch: boolean } {
   // Before anything reads it as a string: a field off the wire may be anything.
   assertSupportedPath(metadata.field);
   if (
-    isExpression(metadata.field) ||
-    ('value' in metadata &&
-      typeof metadata.value === 'string' &&
-      isExpression(metadata.value))
+    !computed &&
+    (isExpression(metadata.field) ||
+      ('value' in metadata && typeof metadata.value === 'string' && isExpression(metadata.value)))
   ) {
     throw new Error(
       `[data-filter] '=' expression slots require the async api — use compileMatchQuery or matchQueryAsync`,
