@@ -15,6 +15,7 @@ import type {
   LogicalOperator,
 } from '../types';
 import { isExpression } from '@orelvo/data-expr';
+import { hasExpressionValue } from '../alias/aliasData';
 import { assertMatchQueryDataType, supportedOperators } from './vocabulary';
 
 const NO_VALUE_OPERATORS: ReadonlySet<string> = new Set(['isnull', 'isnotnull', 'elemmatch']);
@@ -96,15 +97,12 @@ function isFilterMatchQuery(filter: FilterMatchQuery | MatchQueryMetadata) {
 export function createMatchQuery(
   data: ObjectData,
   metadata: MatchQueryMetadata,
-  /** The slots hold computed results: a string starting with "=" is then a value, not an expression. */
-  computed = false,
 ): { isMatch: boolean } {
   // Before anything reads it as a string: a field off the wire may be anything.
   assertSupportedPath(metadata.field);
   if (
-    !computed &&
-    (isExpression(metadata.field) ||
-      ('value' in metadata && typeof metadata.value === 'string' && isExpression(metadata.value)))
+    isExpression(metadata.field) ||
+    hasExpressionValue(metadata as { value?: unknown })
   ) {
     throw new Error(
       `[data-filter] '=' expression slots require the async api — use compileMatchQuery or matchQueryAsync`,

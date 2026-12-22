@@ -41,4 +41,10 @@ describe('aliasData', () => {
     const result = aliasData<any>({ terms: ['${a}', 'literal', '${missing}'] }, { a: 1 });
     expect(result.terms).toEqual([1, 'literal', '${missing}']);
   });
+
+  it('stops at a cyclic array', () => {
+    const list: unknown[] = ['${a}'];
+    list.push(list);
+    expect(aliasData<any>({ list }, { a: 1 }).list[0]).toBe(1);
+  });
 });

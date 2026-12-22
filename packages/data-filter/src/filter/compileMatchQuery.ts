@@ -1,6 +1,7 @@
 import { compile, isExpression, stripExpressionPrefix } from '@orelvo/data-expr';
 import type { CompiledExpr, ExprOptions } from '@orelvo/data-expr';
 import { createMatchQuery, logicMatchQuery } from './matchQuery';
+import { hasExpressionValue, markLiteralValue } from '../alias/aliasData';
 import type { FilterMatchQuery, MatchQueryMetadata, ObjectData } from '../types';
 
 /** Synthetic path under which a computed "="-field value is fed to the matchers. */
@@ -54,8 +55,8 @@ function compileCondition(
     ? compile(stripExpressionPrefix(metadata.field), options)
     : null;
   const valueExpr: CompiledExpr | null =
-    typeof rawValue === 'string' && isExpression(rawValue)
-      ? compile(stripExpressionPrefix(rawValue), options)
+    hasExpressionValue(metadata as { value?: unknown })
+      ? compile(stripExpressionPrefix(rawValue as string), options)
       : null;
 
   if (!fieldExpr && !valueExpr) {
@@ -69,10 +70,10 @@ function compileCondition(
     if (fieldExpr) {
       const target = await fieldExpr.evaluate(data);
       const synthetic = { [EXPR_FIELD]: target } as ObjectData;
-      const substituted = { ...metadata, field: EXPR_FIELD, value } as MatchQueryMetadata;
-      return createMatchQuery(synthetic, substituted, true).isMatch;
+      const substituted = markLiteralValue({ ...metadata, field: EXPR_FIELD, value } as MatchQueryMetadata);
+      return createMatchQuery(synthetic, substituted).isMatch;
     }
-    const substituted = { ...metadata, value } as MatchQueryMetadata;
-    return createMatchQuery(data, substituted, true).isMatch;
+    const substituted = markLiteralValue({ ...metadata, value } as MatchQueryMetadata);
+    return createMatchQuery(data, substituted).isMatch;
   };
 }
