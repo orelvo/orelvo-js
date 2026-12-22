@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { matchAndMapAsync } from './matchAndMapAsync';
 import { matchAndMap } from './matchAndMap';
+import { matchQueryAsync } from './compileMatchQuery';
+import { aliasData, aliasFilter } from '../alias';
 import type { FilterMappingMetadata } from './matchAndMap';
 
 const aliceFilter: FilterMappingMetadata['filter'] = {
@@ -102,6 +104,14 @@ describe('a placeholder in a filter only ever supplies data', () => {
     const obj = { field: 'data.o', dataType: 'object', operator: 'eq', value: '${data.o}' };
     await both(and(obj, obj), { me: { s: 'secret' } }, [row]);
     expect(row).toEqual({ o: { a: '${me.s}' } });
+  });
+
+  it('holds for aliasData + matchQueryAsync by hand, and for an object used as value and condition', async () => {
+    const source = { data: { owner: 'ann' }, me: { name: '=data.owner' } };
+    expect(await matchQueryAsync(source, aliasData<Filter>(and(cond('${me.name}')), source))).toBe(false);
+    const c = cond('${me.name}');
+    const asValue = { field: 'data.o', dataType: 'object', operator: 'neq', value: c };
+    expect(() => aliasFilter(and(asValue, c), source)).toThrow(/both as a condition/);
   });
 
   it('leaves a written expression alone when the source has a key named like its function', async () => {

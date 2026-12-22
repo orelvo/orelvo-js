@@ -4,6 +4,13 @@ import { aliasValue, buildAliasLookup } from './aliasValue';
 
 export type ObjectData = { [key: string]: any };
 
+/** Nodes already resolved, and whether as part of a filter or as plain data. */
+type Seen = WeakMap<object, 'filter' | 'data'>;
+
+/**
+ * Resolve the placeholders of plain data. For a filter use {@link aliasFilter}:
+ * here a resolved `field` or condition may be a "="-expression that then runs.
+ */
 export function aliasData<T>(
   aliasDataParam: ObjectData,
   source: ObjectData,
@@ -11,7 +18,7 @@ export function aliasData<T>(
   // Work on a copy so the caller's input object is never mutated.
   const result = cloneDeep(aliasDataParam);
   // `source` is constant across the walk, so build its lookup table once.
-  substitute(result, source, buildAliasLookup(source), new WeakSet());
+  substitute(result, source, buildAliasLookup(source), new WeakMap());
   return result as T;
 }
 
@@ -20,13 +27,16 @@ export function aliasData<T>(
  * visited once: a second visit would resolve placeholders found in a resolved
  * value, or write into the caller's source.
  */
-function substitute(node: ObjectData, source: ObjectData, lookup: ObjectData, seen: WeakSet<object>): void {
+function substitute(node: ObjectData, source: ObjectData, lookup: ObjectData, seen: Seen): void {
   if (seen.has(node)) return;
-  seen.add(node);
+  seen.set(node, 'data');
   for (const [key, value] of Object.entries(node)) {
     if (typeof value === 'string') {
       const resolved = aliasValue(value, source, lookup);
-      if (resolved !== undefined) node[key] = resolved;
+      if (resolved === undefined) continue;
+      // In case this is a filter after all: its value must not run.
+      if (key === 'value') markLiteralValue(node);
+      node[key] = resolved;
     } else if (value !== null && typeof value === 'object') {
       substitute(value as ObjectData, source, lookup, seen);
     }
@@ -53,13 +63,14 @@ export function hasExpressionValue(condition: { value?: unknown }): boolean {
  */
 export function aliasFilter<T>(filter: ObjectData, source: ObjectData): T {
   const result = cloneDeep(filter);
-  substituteFilter(result, source, buildAliasLookup(source), new WeakSet());
+  substituteFilter(result, source, buildAliasLookup(source), new WeakMap());
   return result as T;
 }
 
-function substituteFilter(node: ObjectData, source: ObjectData, lookup: ObjectData, seen: WeakSet<object>): void {
+function substituteFilter(node: ObjectData, source: ObjectData, lookup: ObjectData, seen: Seen): void {
+  if (seen.get(node) === 'data') throw new Error(`[data-filter] one object is used both as a condition and inside a 'value'`);
   if (seen.has(node)) return;
-  seen.add(node);
+  seen.set(node, 'filter');
   for (const [key, value] of Object.entries(node)) {
     const isValue = key === 'value' && !Array.isArray(node);
     if (typeof value === 'string') {

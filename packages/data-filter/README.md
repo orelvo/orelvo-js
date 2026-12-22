@@ -44,7 +44,7 @@ const results = matchQueryArray(items, [filter]);
 
 #### `matchAndMap(data, mappings, extraData, dataKey)`
 
-Filter and map data using alias substitution. Supports dynamic field resolution via `${field.path}` (or `$field.path`) placeholders, resolved against the source data. In a filter, what a placeholder resolves to is only ever data: a `value` that starts with `=` is compared as text, and a placeholder outside `value` must resolve to plain text or the filter throws.
+Filter and map data using alias substitution. Supports dynamic field resolution via `${field.path}` (or `$field.path`) placeholders, resolved against the source data. In a filter, what a placeholder resolves to is only ever data: a `value` that starts with `=` is compared as text, and a placeholder outside `value` must resolve to plain text or the filter throws. To resolve a filter yourself, use `aliasFilter(filter, source)`, not `aliasData`, which gives no such guarantee.
 
 ```typescript
 import { matchAndMap } from '@orelvo/data-filter';
