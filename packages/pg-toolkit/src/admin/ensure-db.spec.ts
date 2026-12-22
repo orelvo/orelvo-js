@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { checkAndCreateDB } from './ensure-db';
+import { checkAndCreateSchema } from './ensure-schema';
 import { fileURLToPath } from 'node:url';
 import { Client, type ClientConfig } from 'pg';
 
@@ -164,5 +165,45 @@ describe('checkAndCreateDB', () => {
     expect(Client).toHaveBeenCalledWith(
       expect.objectContaining({ connectionTimeoutMillis: '3000' }),
     );
+  });
+
+  // Both spellings, and what pg may be given: with any other string it throws inside a
+  // socket handler as soon as the server accepts TLS.
+  it.each<[string, unknown]>([
+    ['ssl=false', false],
+    ['ssl=0', false],
+    ['ssl=disable', false],
+    ['sslmode=disable', false],
+    ['ssl=true', true],
+    ['ssl=1', true],
+    ['ssl=require', true],
+    ['ssl=verify-ca', true],
+    ['ssl=verify-full', true],
+    ['ssl=something-else', true],
+    ['sslmode=require', {}],
+    ['sslmode=verify-ca', {}],
+    ['sslmode=verify-full', {}],
+    ['sslmode=something-else', {}],
+    ['ssl=disable&sslmode=require', {}],
+    ['ssl=no-verify', { rejectUnauthorized: false }],
+    ['sslmode=no-verify', { rejectUnauthorized: false }],
+  ])('TLS setting of the admin and schema connections: %s', async (params, expected) => {
+    mockQuery.mockResolvedValue({ rowCount: 1 });
+    const url = `postgres://user:pass@localhost:5432/target_db?${params}`;
+    await checkAndCreateDB(url);
+    await checkAndCreateSchema(url, []);
+
+    const pg = await vi.importActual<typeof import('pg')>('pg');
+    const seen = vi.mocked(Client).mock.calls.map(([config]) => {
+      const { ssl, database } = new pg.Client(config) as unknown as {
+        ssl: unknown;
+        database: string;
+      };
+      return { ssl, database };
+    });
+    expect(seen).toEqual([
+      { ssl: expected, database: 'postgres' },
+      { ssl: expected, database: 'target_db' },
+    ]);
   });
 });

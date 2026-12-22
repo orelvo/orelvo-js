@@ -1,11 +1,12 @@
 import { Client } from 'pg';
 import { quoteIdent } from '../pure/identifier';
+import { toPgConfig } from './client-config';
 
 export async function checkAndCreateSchema(
   connectionString: string,
   schemas: string[],
 ): Promise<void> {
-  const client = new Client(connectionString);
+  const client = new Client(toPgConfig(connectionString));
   let isConnected = false;
 
   try {

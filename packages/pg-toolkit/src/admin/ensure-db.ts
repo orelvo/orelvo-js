@@ -1,21 +1,14 @@
-import { Client, type ClientConfig } from 'pg';
-import { parse } from 'pg-connection-string';
+import { Client } from 'pg';
 import { quoteIdent } from '../pure/identifier';
+import { toPgConfig } from './client-config';
 
 export async function checkAndCreateDB(connectionString: string): Promise<void> {
-  // Parse the target connection and connect to the `postgres` admin database
-  // with every other parameter (TLS, options, timeouts, …) unchanged.
+  // Connect to the `postgres` admin database with every other parameter unchanged.
   // Re-serialising a URL string here would corrupt credentials containing
-  // URL-special characters (e.g. `@`, `:`). `toClientConfig` is not used because
-  // it drops string `ssl` values such as `ssl=no-verify`, which means plaintext.
-  const config = parse(connectionString);
+  // URL-special characters (e.g. `@`, `:`).
+  const config = toPgConfig(connectionString);
   const targetDb = config.database ?? 'orm';
-  const client = new Client({
-    ...config,
-    host: config.host ?? undefined,
-    port: config.port ? Number(config.port) : undefined,
-    database: 'postgres',
-  } as ClientConfig);
+  const client = new Client({ ...config, database: 'postgres' });
   let isConnected = false;
 
   try {
