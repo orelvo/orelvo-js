@@ -33,16 +33,26 @@ const STRUCTURAL_CODES = new Set(['notAGroup', 'invalidLogic', 'emptyGroup', 'in
 export function whenErrors(when: unknown): ValidateError[] {
   const res = validateTree(when, [], { minChildren: 1 });
   const errors = res.ok ? [] : res.errors.filter((e) => STRUCTURAL_CODES.has(e.code));
-  return [...errors, ...elemMatchErrors(when)];
+  return errors.length > 0 ? errors : elemMatchErrors(when);
 }
 
-/** `validateTree` does not look inside `elemmatch`, so check each inner group here. */
+/**
+ * Checks on object arrays that `validateTree` does not make, for a structurally sound group:
+ * the inner group of each `elemmatch`, and that no other operator is used on them.
+ */
 function elemMatchErrors(group: unknown): ValidateError[] {
   const children = (group as { children?: unknown } | null | undefined)?.children;
   if (!Array.isArray(children)) return [];
   return (children as (BuilderItem | null | undefined)[]).flatMap((child) => {
     if (child?.kind === 'group') return elemMatchErrors(child);
-    if (child?.kind !== 'condition' || child.operator !== 'elemmatch') return [];
+    if (child?.kind !== 'condition') return [];
+    if (child.operator !== 'elemmatch') {
+      if (child.dataType !== 'array' || child.elementType !== 'object') return [];
+      // The engine reads any operator it knows as an `elemmatch` here, so `isnull` on a missing
+      // array is false. One it does not know is reported as uncoverable and never matches.
+      const { uncoverable } = runLiveMatch([], { kind: 'group', id: child.id, logic: 'and', children: [child] });
+      return uncoverable ? [] : [{ nodeId: child.id, path: child.field, code: 'invalidNode' }];
+    }
     const errors = whenErrors(child.filters).map((e) => ({ ...e, nodeId: e.nodeId ?? child.id }));
     if (errors.length > 0) return errors;
     // The engine reads the inner group only when the array has an object element, so a missing

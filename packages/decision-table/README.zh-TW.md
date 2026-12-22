@@ -20,7 +20,7 @@ const result = await evaluateTable(table, { amount: 200000 });
 - `when` **無效**的規則是規則錯誤(`kind: "invalid"`),絕不當作「不命中」,也絕不當作
   「全部命中」:引擎評估時 throw(例如 `array` 條件缺 `elementType`、條件值是 `"="`
   表達式)、群組為空、或條件缺 `field` / `operator`。`elemmatch` 內層群組不論多深都做
-  同樣檢查,並一併檢查條件值。兩種 hit policy 都會在該列**中止**
+  同樣檢查,並一併檢查條件值;物件陣列只能用 `elemmatch`。兩種 hit policy 都會在該列**中止**
   評估 —— 不往後找、不套用 `defaultOutputs`;`matched` 為 `[]`,`outputs` 為 `null`
   (`first`)/ `[]`(`collect`)—— 因為壞掉的規則本來可能命中而改變結果。`first` 下
   排在它之前的命中照常生效。`{ strict: true }` 時直接 throw。

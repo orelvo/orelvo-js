@@ -226,6 +226,28 @@ describe('evaluateTable — elemmatch with an empty or incomplete inner conditio
     });
   }
 
+  it.each(['isnull', 'isnotnull', 'exists', 'eq', 'neq', 'contains', 'terms'])(
+    'an object array takes elemmatch only: %s is refused at any depth',
+    async (operator) => {
+      const cond = { ...elem(undefined), operator, value: ['a'] };
+      for (const when of [group([cond]), group([group([cond])], 'not'), group([elem(group([cond]))], 'nor')]) {
+        const table = tableWith(when);
+        expect(decisionTableSchema.safeParse(table).success).toBe(false);
+        for (const ctx of contexts) {
+          const r = await evaluateTable(table, ctx);
+          expect(r.matched).toEqual([]);
+          expect(r.ruleErrors).toEqual([expect.objectContaining({ kind: 'invalid' })]);
+        }
+      }
+    },
+  );
+
+  it('an operator data-filter does not know stays uncoverable on an object array', async () => {
+    const table = tableWith(group([{ ...elem(undefined), operator: 'isempty' }]));
+    expect(decisionTableSchema.safeParse(table).success).toBe(true);
+    expect((await evaluateTable(table, {})).ruleErrors).toEqual([expect.objectContaining({ kind: 'uncoverable' })]);
+  });
+
   it('names the elemmatch condition when its filters are missing', async () => {
     const r = await evaluateTable(tableWith(group([elem(undefined)])), {});
     expect(r.ruleErrors[0]?.message).toContain('c-elem');

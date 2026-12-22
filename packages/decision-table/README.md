@@ -32,7 +32,8 @@ const result = await evaluateTable(table, { amount: 200000 });
   match" and never "match everything": the engine throws on it (e.g. an `array`
   condition without `elementType`, or an `"="` expression as a condition value), the
   group is empty, or a condition has no `field` / `operator`. Groups inside `elemmatch`
-  are checked the same way at every depth, and their values too. Evaluation **stops** at
+  are checked the same way at every depth, and their values too; an array of objects
+  takes no other operator than `elemmatch`. Evaluation **stops** at
   that rule under both hit policies — no later rule, no `defaultOutputs`; `matched` is
   `[]` and `outputs` is `null` (`first`) / `[]` (`collect`) — because the broken rule
   might have matched and changed the result. Rules before it in `first` still win as
