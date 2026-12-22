@@ -99,7 +99,8 @@ function TagsInput({
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
-          if (e.nativeEvent.isComposing) return; // the key belongs to the input method
+          // The key belongs to the input method; Safari reports the confirming one only as 229.
+          if (e.nativeEvent.isComposing || e.keyCode === 229) return;
           if (e.key === "Enter" || e.key === ",") {
             e.preventDefault();
             commit();
@@ -139,6 +140,7 @@ function TextValueInput({
     let next: unknown;
     if (arity === "two") {
       const parts = text.split(",").map((s) => s.trim());
+      if (parts.length === 3 && parts[2] === "") parts.pop(); // a trailing comma: "1, 5,"
       const [min = "", max = ""] = parts.length > 2 ? [] : parts; // "1,000, 5,000" is not [1, 0]
       next = [coerceText(dataType, min), coerceText(dataType, max)];
     } else {
@@ -176,7 +178,7 @@ export function ValueEditor({
 }) {
   if (arity === "none") return null;
   if (arity === "list")
-    return <TagsInput dataType={dataType} value={value} onChange={onChange} hint={hint} />;
+    return <TagsInput key={dataType} dataType={dataType} value={value} onChange={onChange} hint={hint} />;
 
   // Type-specific single-value editors (range/list stay text for now; date too).
   if (arity === "one" && dataType === "boolean") {
@@ -194,5 +196,13 @@ export function ValueEditor({
     );
   }
 
-  return <TextValueInput dataType={dataType} arity={arity} value={value} onChange={onChange} />;
+  return (
+    <TextValueInput
+      key={`${dataType}:${arity}`} // typed text belongs to one type and arity
+      dataType={dataType}
+      arity={arity}
+      value={value}
+      onChange={onChange}
+    />
+  );
 }

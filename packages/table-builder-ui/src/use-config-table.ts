@@ -296,7 +296,7 @@ export function useConfigTable(
 
 /** What a page number or cursor depends on; callers may rebuild an equal `source` object at any time. */
 function pagingKey(source: TableSource): string {
-  return source.kind === 'rows' ? 'rows' : JSON.stringify([source.request, source.response.cursorPath]);
+  return source.kind === 'rows' ? 'rows' : JSON.stringify([source.id, source.request, source.response.cursorPath]);
 }
 
 /** 空樹/全不完整條件會編譯成無葉群組 —— 這種 filter 不該上請求(spec §2.2「空樹」)。 */

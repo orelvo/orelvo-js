@@ -614,6 +614,24 @@ describe('useConfigTable (remote mode -- cursor strategy)', () => {
       expect(calls[1]!.params.cursor).toBe('b3');
     });
 
+    it.each([
+      ['another id', { id: 'tenant-b' }, 1, [undefined]],
+      ['the same id', { id: 'tenant-a' }, 2, ['a2']],
+    ])('%s with an equal request decides whether it is the same data', async (_name, over, page, cursors) => {
+      const a = manualFetch();
+      const b = manualFetch();
+      const srcA = { ...remoteSource(a.fetch, cursorRequest, cursorResponse), id: 'tenant-a' };
+      const srcB = { ...remoteSource(b.fetch, cursorRequest, cursorResponse), ...over };
+      const { result, rerender } = renderHook(({ src }) => useConfigTable(baseConfig, src), { initialProps: { src: srcA } });
+      await a.calls[0]!.resolve(pageOf(1, 'a2'));
+      act(() => result.current.nextPage());
+      await a.calls[1]!.resolve(pageOf(2, 'a3'));
+
+      rerender({ src: srcB });
+      expect(result.current.page).toBe(page);
+      expect(b.calls.map((c) => c.params.cursor)).toEqual(cursors);
+    });
+
     it('another endpoint starts at page 1 with offset pagination too', async () => {
       const fetch = vi.fn(async () => ({ items: allRows.slice(0, 10), total: 25 }));
       const srcA = remoteSource(fetch);

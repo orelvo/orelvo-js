@@ -154,6 +154,10 @@ interface TableConfig {
 請安裝 `@orelvo/table-builder-ui`,把本套件產出的 `TableConfig` 交給它 ——
 不要在原始 config 上自行重新實作渲染邏輯。
 
+`<ConfigTable>` 的遠端 source 可帶選填的 `id`。只要 `request` 相同、但 `fetch` 會回傳不同資料
+(例如租戶或搜尋字串放在 closure 裡),就必須更換 `id`:表格會回到第 1 頁,不會把舊的頁碼或
+游標送給新資料。
+
 ## 授權
 
 ISC

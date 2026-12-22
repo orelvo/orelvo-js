@@ -153,6 +153,18 @@ describe("ValueEditor — range", () => {
     expect(last()).toEqual([5, 10]);
   });
 
+  it.each([
+    ["1, 5,", [1, 5]],
+    ["1, 5, ", [1, 5]],
+    ["1, 5, ,", ["", ""]],
+    ["1,", [1, ""]],
+  ])("a trailing comma does not empty the range: %j", (text, expected) => {
+    const { input, last } = setup("", "two");
+    fireEvent.change(input, { target: { value: text } });
+    expect(input.value).toBe(text);
+    expect(last()).toEqual(expected);
+  });
+
   it("more than two parts is no value, not the first two", () => {
     const { input, last } = setup("", "two");
     fireEvent.change(input, { target: { value: "1,000, 5,000" } });
@@ -205,10 +217,41 @@ describe("ValueEditor — numeric list", () => {
     expect(onChange).toHaveBeenCalledWith(["ni"]);
   });
 
+  it.each(["Enter", ","])("%s reported with keyCode 229 (Safari) does not add a chip", (key) => {
+    const { input, type, onChange } = setup([], "list", "string");
+    type("ni");
+    fireEvent.keyDown(input, { key, keyCode: 229 });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input.value).toBe("ni");
+  });
+
   it("a string list still takes any text", () => {
     const { input, type, last } = setup([], "list", "string");
     type("abc");
     fireEvent.keyDown(input, { key: "Enter" });
     expect(last()).toEqual(["abc"]);
+  });
+});
+
+describe("ValueEditor on its own — rejected text", () => {
+  it.each<[string, OperatorArity, FieldType, OperatorArity, FieldType]>([
+    ["list, other type", "list", "numeric", "list", "string"],
+    ["single, other type", "one", "numeric", "one", "string"],
+    ["range, other type", "two", "numeric", "two", "string"],
+    ["single to range", "one", "numeric", "two", "numeric"],
+    ["list to single", "list", "numeric", "one", "numeric"],
+  ])("is dropped when dataType or arity changes: %s", (_name, arity, dataType, nextArity, nextType) => {
+    const onChange = vi.fn();
+    const at = (a: OperatorArity, d: FieldType) => <ValueEditor dataType={d} arity={a} value="" onChange={onChange} />;
+    const { rerender } = render(at(arity, dataType));
+    const input = () => screen.getByLabelText("value") as HTMLInputElement;
+    fireEvent.change(input(), { target: { value: "1.2.3" } });
+    expect(input().value).toBe("1.2.3");
+    onChange.mockClear();
+
+    rerender(at(nextArity, nextType));
+    expect(input().value).toBe("");
+    fireEvent.blur(input());
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

@@ -156,6 +156,10 @@ This package is the **logic layer**: it has no React and no rendering. If you ne
 actual `<table>` on the page, install `@orelvo/table-builder-ui` and hand it the `TableConfig`
 this package produces — don't re-implement rendering on top of the raw config.
 
+A remote source of `<ConfigTable>` takes an optional `id`. Change it whenever its `fetch` returns
+different data although `request` stays equal, e.g. when a tenant or a search text is held in the
+closure. The table then starts at page 1 instead of sending the old page or cursor to the new data.
+
 ## License
 
 ISC

@@ -219,6 +219,7 @@ export function TableBuilderTool() {
     if (!request || !response) return { kind: "rows", rows };
     return {
       kind: "remote",
+      id: preview, // offline and live hold different data: back to page 1, sort and filter stay
       request,
       response,
       fields,
