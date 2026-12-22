@@ -16,12 +16,15 @@ function parsePath(path: string): string[] {
 /** Read a dot/bracket path. A key that literally equals the whole path wins. */
 export function getPath(data: unknown, path: string): unknown {
   if (data === null || data === undefined) return undefined;
-  const keys = path in (Object(data) as object) ? [path] : parsePath(path);
+  const keys = Object.hasOwn(Object(data) as object, path) ? [path] : parsePath(path);
   if (keys.length === 0) return undefined;
   let current: unknown = data;
   for (const key of keys) {
     if (current === null || current === undefined) return undefined;
-    current = (current as Record<string, unknown>)[key];
+    const next = (current as Record<string, unknown>)[key];
+    // `constructor`, `toString` and other methods are not data; a getter on a class is.
+    if (!Object.hasOwn(Object(current) as object, key) && (key in Object.prototype || typeof next === 'function')) return undefined;
+    current = next;
   }
   return current;
 }
