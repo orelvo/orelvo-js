@@ -11,13 +11,27 @@ import { normalizeToSections } from './normalize';
 // Module counter for deterministic IDs — no Math.random (per repo rule).
 let idc = 0;
 
-/** Next `<prefix>_<n>` that appears nowhere in the form: not as an id or key, nor as a reference. */
+/** Every string and object key in the form, whatever `meta` and default values hold (cycles, BigInt, …). */
+function textIn(config: FormConfig): string {
+  const seen = new Set<unknown>([config]);
+  // A Set visits entries added while it is iterated, each once.
+  for (const value of seen) {
+    if (typeof value !== 'object' || value === null) continue;
+    for (const [key, child] of Object.entries(value)) seen.add(key).add(child);
+  }
+  return [...seen].filter((v) => typeof v === 'string').join('\n');
+}
+
+/**
+ * Next `<prefix>_<n>` that appears nowhere in the form: not as an id or key, nor in a reference
+ * such as `field_3.amount`. (`field_1` also counts as used when only `field_10` is: harmless.)
+ */
 function nextId(config: FormConfig, prefix: string): string {
-  const json = JSON.stringify(config);
+  const used = textIn(config);
   let id: string;
   do {
     id = `${prefix}_${(idc += 1)}`;
-  } while (json.includes(`"${id}"`));
+  } while (used.includes(id));
   return id;
 }
 

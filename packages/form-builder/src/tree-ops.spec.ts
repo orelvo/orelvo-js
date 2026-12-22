@@ -453,4 +453,27 @@ describe('generated ids are unique within the form being edited', () => {
     ops = await freshModule();
     expect(ops.addSection(saved).sections!.map((s) => s.id)).toEqual(['section_1', 'section_2']);
   });
+
+  it.each<[string, object]>([
+    ['a dotted field in a condition', { conditional: { logic: 'and', filters: [{ field: 'field_1.amount', dataType: 'numeric', operator: 'gt', value: 1 }] } }],
+    ['an expression', { dataSource: { request: { url: '/x' }, extract: { dialect: 'jsonata', expr: '$sum(field_1.price)' } } }],
+    ['an object key', { defaultValue: { field_1: 1 } }],
+  ])('counts %s as a reference', async (_name, extra) => {
+    const ops = await freshModule();
+    const c = { version: 1, sections: [{ id: 's1', rows: [{ id: 'r1', items: [{ ...field('x'), ...extra }] }] }] };
+    expect(ops.makeItem(c, 'field')).toMatchObject({ id: 'field_2', key: 'field_2' });
+  });
+
+  it('accepts values that JSON cannot hold', async () => {
+    const ops = await freshModule();
+    const cyclic: Record<string, unknown> = { big: 10n, when: new Date(0), fn: () => 1, sym: Symbol('s'), nothing: null };
+    cyclic.self = cyclic;
+    const c = {
+      version: 1,
+      meta: cyclic,
+      sections: [{ id: 's1', rows: [{ id: 'r1', items: [{ ...field('field_1'), defaultValue: 10n }] }] }],
+    };
+    expect(ops.makeItem(c, 'field').id).toBe('field_2');
+    expect(ops.addRow(c, 's1').sections![0].rows).toHaveLength(2);
+  });
 });
