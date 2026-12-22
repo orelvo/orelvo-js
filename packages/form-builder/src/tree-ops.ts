@@ -53,9 +53,14 @@ export function makeItem(kind: ItemKind, seed?: Omit<Partial<FieldItem>, 'id' | 
   }
 }
 
-// Return type helper: sections-shaped FormConfig (no fields/columns)
+// Return type helper: sections-shaped FormConfig. v1 fields/columns are dropped because
+// normalizeToSections has moved them into the section; everything else is kept.
 function sectionsConfig(config: FormConfig, sections: FormSection[]): FormConfig {
-  return { version: config.version, sections };
+  if (config.sections) return { ...config, sections };
+  const { fields: _fields, columns: _columns, ...rest } = config;
+  void _fields;
+  void _columns;
+  return { ...rest, sections };
 }
 
 /** Add an item to a specific section's row, at optional index (appends if omitted). */

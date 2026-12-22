@@ -114,6 +114,21 @@ describe('ConfigFormBuilder', () => {
     expect(secondRowId).not.toBe(firstRowId);
   });
 
+  it.each([
+    ['v1', { fields: [] }],
+    ['v2 without sections', { sections: [] }],
+    ['v2 with an empty section', { sections: [{ id: 's1', rows: [] }] }],
+  ])('adding the first item keeps the form id, meta and responsive (%s)', (_name, body) => {
+    const onChange = vi.fn();
+    const rest = { id: 'leave', meta: { tenant: 't1' }, responsive: { stackBelow: 480 } };
+    render(<ConfigFormBuilder initialConfig={{ version: 1, ...rest, ...body }} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: /\+ divider/i }));
+    const next = onChange.mock.calls.at(-1)![0] as FormConfig;
+    expect(next).toMatchObject(rest);
+    expect(next.sections).toHaveLength(1);
+    expect(next.sections![0]!.rows.map((r) => r.items.map((i) => i.kind))).toEqual([['divider']]);
+  });
+
   it('renders a live preview of the current config', () => {
     render(<ConfigFormBuilder initialConfig={initial} />);
     const preview = screen.getByTestId('config-form-preview');

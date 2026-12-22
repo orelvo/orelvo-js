@@ -4,7 +4,7 @@ import * as React from 'react';
 import { Copy, Check } from 'lucide-react';
 import type { FormConfig, FormItem, ItemKind, DataSourceFetcher, UploadHandler, SignatureTransport } from '@orelvo/form-builder';
 import type { SubmissionMeta } from './config-form';
-import { parseFormConfig, normalizeToSections, makeItem } from '@orelvo/form-builder';
+import { parseFormConfig, normalizeToSections, makeItem, addItem, addRow, addSection } from '@orelvo/form-builder';
 
 import { useConfigBuilder } from './use-config-builder';
 import { ConfigForm } from './config-form';
@@ -44,11 +44,6 @@ const KIND_PALETTE: { kind: ItemKind; label: string }[] = [
 ];
 
 const EMPTY: FormConfig = { version: 1, fields: [] };
-
-// Module-level counter for the cold-start (no-rows) branch of addKindItem, so a
-// fresh row gets a deterministic, collision-free id even if that path fires more
-// than once (e.g. user clears all items then adds again). No Math.random per repo rule.
-let initRowSeq = 0;
 
 export interface ConfigFormBuilderProps {
   initialConfig?: FormConfig;
@@ -128,7 +123,7 @@ export function ConfigFormBuilder({ initialConfig = EMPTY, onChange, locale = 'e
   /**
    * Add a new item of the given kind into the config.
    * Canonicalizes to sections, then appends into the last row of the first section.
-   * If the section has no rows (or doesn't exist yet), builds a new row inline via replace.
+   * If the section has no rows (or doesn't exist yet), creates them first.
    */
   function addKindItem(kind: ItemKind) {
     const item: FormItem = makeItem(kind);
@@ -140,15 +135,12 @@ export function ConfigFormBuilder({ initialConfig = EMPTY, onChange, locale = 'e
       // Happy path: append to the last row of the first section
       builder.addItem(section.id, lastRow.id, item);
     } else {
-      // No section yet (v1 empty) or section has no rows — build a minimal sections config.
-      // useConfigBuilder.replace fires onChange synchronously, which is what we want.
-      // Use a module-level counter for the row id so repeated cold-starts never collide.
-      const newRow = { id: `row_init_${(initRowSeq += 1)}`, items: [item] };
-      const existingSections = sections.length > 0 ? sections : [{ id: `section_init_${initRowSeq}`, rows: [] }];
-      const newSections = existingSections.map((s, i) =>
-        i === 0 ? { ...s, rows: [...s.rows, newRow] } : s,
-      );
-      builder.replace({ version: builder.config.version, sections: newSections });
+      // No section yet or section has no rows — create what is missing, then add the item.
+      const withSection = section ? builder.config : addSection(builder.config);
+      const sectionId = normalizeToSections(withSection)[0]!.id;
+      const withRow = addRow(withSection, sectionId);
+      const rowId = normalizeToSections(withRow)[0]!.rows[0]!.id;
+      builder.replace(addItem(withRow, sectionId, rowId, item));
     }
   }
 

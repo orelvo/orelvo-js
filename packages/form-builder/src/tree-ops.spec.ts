@@ -376,6 +376,19 @@ describe('v1 normalization (all ops)', () => {
     ['setSectionColumns', (cfg) => setSectionColumns(cfg, 'section-default', 2)],
   ];
 
+  it.each(ops)('%s keeps every top-level field of the form', (_name, run) => {
+    const rest = { id: 'leave', meta: { tenant: 't1' }, responsive: { stackBelow: 480 }, futureField: [1] };
+    expect(run({ ...v1(), ...rest })).toMatchObject(rest);
+    const { fields: _fields, ...v2 } = { ...v1(), ...rest, columns: 2, sections: run(v1()).sections };
+    expect(run(v2)).toMatchObject({ ...rest, columns: 2 });
+  });
+
+  it('moves v1 columns into the section instead of keeping them twice', () => {
+    const c = addRow({ ...v1(), columns: 3 }, 'section-default');
+    expect(c.sections![0].columns).toBe(3);
+    expect(c.columns).toBeUndefined();
+  });
+
   for (const [name, run] of ops) {
     it(`${name} normalizes a v1 config → sections-shaped, fields undefined`, () => {
       const c = run(v1());
