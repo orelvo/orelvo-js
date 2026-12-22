@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { validateTree, type BuilderGroup, type ValidateError } from '@orelvo/filter-builder';
+import { runLiveMatch, validateTree, type BuilderGroup, type BuilderItem, type ValidateError } from '@orelvo/filter-builder';
 
 import type { DecisionTable } from './types';
 
@@ -26,12 +26,30 @@ const STRUCTURAL_CODES = new Set(['notAGroup', 'invalidLogic', 'emptyGroup', 'in
 /**
  * Problems that make a rule's `when` unusable as a decision gate: an empty group
  * (which would match every context) or a condition with no field/operator (which
- * the compiler drops, leaving an empty group). Empty array = structurally sound.
+ * the compiler drops, leaving an empty group), at any depth and inside `elemmatch`.
+ * Empty array = structurally sound.
  * "Always" must be expressed with `defaultOutputs`, not an empty `when`.
  */
 export function whenErrors(when: unknown): ValidateError[] {
   const res = validateTree(when, [], { minChildren: 1 });
-  return res.ok ? [] : res.errors.filter((e) => STRUCTURAL_CODES.has(e.code));
+  const errors = res.ok ? [] : res.errors.filter((e) => STRUCTURAL_CODES.has(e.code));
+  return [...errors, ...elemMatchErrors(when)];
+}
+
+/** `validateTree` does not look inside `elemmatch`, so check each inner group here. */
+function elemMatchErrors(group: unknown): ValidateError[] {
+  const children = (group as { children?: unknown } | null | undefined)?.children;
+  if (!Array.isArray(children)) return [];
+  return (children as (BuilderItem | null | undefined)[]).flatMap((child) => {
+    if (child?.kind === 'group') return elemMatchErrors(child);
+    if (child?.kind !== 'condition' || child.operator !== 'elemmatch') return [];
+    const errors = whenErrors(child.filters).map((e) => ({ ...e, nodeId: e.nodeId ?? child.id }));
+    if (errors.length > 0) return errors;
+    // The engine reads the inner group only when the array has an object element, so a missing
+    // or mistyped value would go unnoticed (and match under not/nor). Try it on an empty element.
+    const dryRun = runLiveMatch([{}], child.filters as BuilderGroup);
+    return dryRun.invalid ? [{ nodeId: child.id, path: child.field, code: 'invalidNode' }] : [];
+  });
 }
 
 export function formatWhenErrors(errors: ValidateError[]): string {

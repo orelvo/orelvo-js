@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { evaluateTable, DecisionTableError } from './evaluate';
 import type { DecisionTable } from './types';
-import type { BuilderGroup } from '@orelvo/filter-builder';
+import { decisionTableSchema } from './schema';
+import { getEngine, type BuilderGroup } from '@orelvo/filter-builder';
 
 const cond = (id: string, field: string, operator: string, value: unknown, dataType = 'numeric'): BuilderGroup => ({
   kind: 'group',
@@ -173,6 +174,80 @@ describe('evaluateTable — invalid rules (#315, #316)', () => {
     const r = await evaluateTable(t, ctx);
     expect(r.matched).toEqual(['catch-all']);
     expect(r.ruleErrors).toEqual([]);
+  });
+});
+
+describe('evaluateTable — elemmatch with an empty or incomplete inner condition', () => {
+  type Leaf = Record<string, unknown>;
+  const group = (children: unknown[], logic = 'and') => ({ kind: 'group', id: 'g', logic, children });
+  const leaf = (over: Leaf = {}): Leaf => ({
+    kind: 'condition', id: 'c-in', field: 'price', dataType: 'numeric', operator: 'gt', value: 1, ...over,
+  });
+  const elem = (filters: unknown, field = 'items'): Leaf => ({
+    kind: 'condition', id: 'c-elem', field, dataType: 'array', elementType: 'object', operator: 'elemmatch', filters,
+  });
+  const tableWith = (when: unknown): DecisionTable => ({
+    ...TABLE,
+    rules: [{ id: 'r', when: when as BuilderGroup, outputs: { approver: 'X' } }],
+  });
+
+  const brokenInner: Record<string, unknown> = {
+    'no filters': undefined,
+    'null filters': null,
+    'filters in the compiled shape': { logic: 'and', filters: [] },
+    'empty group': group([]),
+    'nested empty group': group([leaf(), group([])]),
+    'no field': group([leaf({ field: '' })]),
+    'no operator': group([leaf({ operator: '' })]),
+    'one incomplete leaf beside a complete one': group([leaf(), leaf({ field: '' })]),
+    'no value': group([leaf({ value: undefined })]),
+    'blank numeric value': group([leaf({ value: '' })]),
+    'elemmatch in elemmatch, empty': group([elem(group([]), 'subs')]),
+    'elemmatch in elemmatch, no value': group([elem(group([leaf({ value: undefined })]), 'subs')]),
+    'elemmatch in a group in elemmatch': group([leaf(), group([elem(group([leaf({ field: '' })]), 'subs')])]),
+  };
+  const contexts = [{ items: [{ price: 5, subs: [{ price: 5 }] }] }, { items: [] }, {}];
+
+  for (const [name, inner] of Object.entries(brokenInner)) {
+    it.each([
+      ['direct', group([elem(inner)])],
+      ['negated', group([elem(inner)], 'not')],
+      ['in a nested group', group([group([elem(inner)], 'nor')])],
+    ])(`${name} (%s): rejected at parse time, never matches`, async (_where, when) => {
+      const table = tableWith(when);
+      const saved = decisionTableSchema.safeParse(table);
+      expect(saved.success).toBe(false);
+      expect(saved.error?.issues[0]?.path).toEqual(['rules', 0, 'when']);
+      for (const ctx of contexts) {
+        const r = await evaluateTable(table, ctx);
+        expect(r.matched).toEqual([]);
+        expect(r.ruleErrors).toEqual([expect.objectContaining({ ruleId: 'r', kind: 'invalid' })]);
+      }
+    });
+  }
+
+  it('names the elemmatch condition when its filters are missing', async () => {
+    const r = await evaluateTable(tableWith(group([elem(undefined)])), {});
+    expect(r.ruleErrors[0]?.message).toContain('c-elem');
+  });
+
+  it('accepts every operator the editor offers inside elemmatch', () => {
+    const values: Record<string, unknown> = { string: 'a', numeric: 1, boolean: true, date: '2026-01-01', object: { a: 1 } };
+    const engine = getEngine('data-filter');
+    const leaves = [
+      ...Object.keys(values).flatMap((t) => engine.operators(t as never).map((o) => ({ dataType: t, of: t, ...o }))),
+      ...['string', 'numeric', 'boolean', 'date'].flatMap((t) =>
+        engine.operators('array', t as never).map((o) => ({ dataType: 'array', elementType: t, of: t, ...o })),
+      ),
+    ].map(({ op, arity, of, ...type }) => {
+      const v = values[of];
+      return leaf({ ...type, operator: op, value: arity === 'none' ? undefined : arity === 'one' ? v : [v, v] });
+    });
+    expect(leaves.length).toBeGreaterThan(40);
+    for (const l of [...leaves, leaf({ operator: 'exists', value: undefined })]) {
+      const res = decisionTableSchema.safeParse(tableWith(group([elem(group([l]))])));
+      expect(res.success, JSON.stringify(l)).toBe(true);
+    }
   });
 });
 
