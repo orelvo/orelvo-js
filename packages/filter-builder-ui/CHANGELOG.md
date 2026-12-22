@@ -1,5 +1,11 @@
 # @rfjs/filter-builder-ui
 
+## 0.0.6
+
+### Patch Changes
+
+- @orelvo/filter-builder@0.2.4
+
 ## 0.0.5
 
 ### Patch Changes
