@@ -1,3 +1,6 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# Minutes. A release younger than three days is not picked up by an update.
+minimumReleaseAge: 4320
