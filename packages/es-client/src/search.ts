@@ -2,13 +2,15 @@ import type {
   EsCountRequest,
   EsSearchRequest,
   EsSearchResponse,
+  MsearchResult,
   SearchResult,
   SearchTransport,
 } from './types';
 
 function toResult<T>(res: EsSearchResponse<T>): SearchResult<T> {
+  const { total } = res.hits;
   return {
-    total: res.hits.total.value,
+    total: typeof total === 'object' ? total.value : total,
     hits: res.hits.hits,
     sources: res.hits.hits.map((h) => h._source),
   };
@@ -31,12 +33,13 @@ export async function count(
 export async function msearch<T = unknown>(
   transport: SearchTransport,
   reqs: EsSearchRequest[],
-): Promise<SearchResult<T>[]> {
+): Promise<MsearchResult<T>[]> {
+  if (reqs.length === 0) return []; // the server rejects an empty body
   const body: unknown[] = [];
   for (const r of reqs) {
     body.push(r.index ? { index: r.index } : {});
     body.push(r.body);
   }
   const responses = await transport.msearch<T>({ body });
-  return responses.map(toResult);
+  return responses.map((res) => ('error' in res ? res : toResult(res)));
 }

@@ -25,4 +25,13 @@ describe('fromOpenSearchClient', () => {
     await t.closePit('pid-1');
     expect(deletePit).toHaveBeenCalledWith({ body: { pit_id: ['pid-1'] } });
   });
+
+  it('msearch passes the lines as body and unwraps body.responses', async () => {
+    const responses = [{ hits: { hits: [] } }, { error: { type: 'x' }, status: 404 }];
+    const msearch = vi.fn().mockResolvedValue({ body: { responses } });
+    const t = fromOpenSearchClient({ msearch } as never);
+    const lines = [{ index: 'i' }, { query: {} }];
+    expect(await t.msearch({ body: lines })).toEqual(responses);
+    expect(msearch).toHaveBeenCalledWith({ body: lines });
+  });
 });

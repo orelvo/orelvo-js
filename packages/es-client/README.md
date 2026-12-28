@@ -52,26 +52,59 @@ const body = buildSearchBody(
 const { total, hits, sources } = await search<{ id: string }>(transport, { index: 'tickets', body });
 ```
 
-`count(transport, { index, body })` returns a number; `msearch(transport, requests)` returns
-one result per request.
+`count(transport, { index, body })` returns a number.
+
+- `total` is `undefined` when the server did not count (`track_total_hits: false`). By default the
+  servers stop counting at 10,000; send `track_total_hits: true` for an exact number.
+- `search` does not check for partial results. Call `transport.search` to read `timed_out` and
+  `_shards`.
+
+`msearch(transport, requests)` returns one entry per request, in the same order. A request that
+failed does not throw: its entry is the `{ error, status }` of the server, next to the good results.
+
+```ts
+import { msearch } from '@orelvo/es-client';
+
+for (const result of await msearch(transport, requests)) {
+  if ('error' in result) console.error(result.status, result.error.type, result.error.reason);
+  else console.log(result.total, result.sources);
+}
+```
 
 ## Deep pagination (`search_after` + PIT)
 
 `paginateAll` opens a Point-In-Time, walks every matching document in batches using
-`search_after`, and closes the PIT when done (even on error). Your `body` should include a
-`sort` so each hit carries `sort` values for the cursor.
+`search_after`, and closes the PIT when done (even on error).
 
 ```ts
 import { paginateAll } from '@orelvo/es-client';
 
 for await (const batch of paginateAll<{ id: string }>(transport, {
   index: 'tickets',
-  body: { query: { match_all: {} }, sort: [{ createdAt: { order: 'asc' } }, { _id: 'asc' }] },
+  body: { query: { match_all: {} }, sort: [{ createdAt: 'asc' }] },
   pageSize: 1000,
 })) {
   // process up to 1000 hits per batch
 }
 ```
+
+**Sort.** Any `sort` works, or none. The adapters append a tiebreaker, because OpenSearch skips the
+documents that tie with the last one of a page: `_shard_doc` on Elasticsearch, `_index` and `_id` on
+OpenSearch. Without a `sort` the order is that of the tiebreaker, not relevance. On OpenSearch,
+sorting by `_id` loads the ids into heap memory.
+
+**It throws rather than leave documents out.** The batches you already received stay valid, but the
+walk is not complete, so treat an export as failed when:
+
+- a page is partial: a shard failed or the search timed out;
+- a sort value is an integer above 2^53, from a large `long` or a `date_nanos` field. `JSON.parse`
+  rounds it, and the next page would repeat or skip documents. Sort by another field; on
+  Elasticsearch you can also give a `date_nanos` sort
+  `format: 'strict_date_optional_time_nanos'`;
+- the pages held fewer documents than the exact total. The servers count exactly up to 10,000; send
+  `track_total_hits: true` to extend this check to larger results;
+- the server refuses the cursor. This happens for a `date` field that some documents lack: give the
+  sort a `missing` value, e.g. `{ createdAt: { order: 'asc', missing: 0 } }`.
 
 ## Highlight
 
@@ -92,11 +125,20 @@ contract directly:
 interface SearchTransport {
   search<T>(req): Promise<EsSearchResponse<T>>;
   count(req): Promise<number>;
-  msearch<T>(req): Promise<EsSearchResponse<T>[]>;
+  msearch<T>(req): Promise<(EsSearchResponse<T> | EsErrorResponse)[]>;
   openPit(req): Promise<string>;
   closePit(id): Promise<void>;
+  tiebreaker?: string[];
 }
 ```
+
+Set `tiebreaker` to what `paginateAll` should append to the sort: `['_shard_doc']` for Elasticsearch,
+`['_index', '_id']` for OpenSearch. Without it you must send a `sort` that is unique per document.
+
+## Tests against real servers
+
+`pnpm -F @orelvo/es-client test:e2e` needs Docker and Node.js 22. It runs the adapters with the 8.x and
+9.x Elasticsearch clients and the 2.x and 3.x OpenSearch clients.
 
 ## License
 
