@@ -61,6 +61,73 @@ describe('getConnectionStringInfo', () => {
     expect(options).toContain('-c search_path=target');
   });
 
+  const optionsOf = (cs: string) => new URL(cs).searchParams.get('options');
+
+  it.each([
+    ['App', '-c search_path="App"'],
+    ['My Schema', '-c search_path="My\\ Schema"'],
+    ['a"b', '-c search_path="a""b"'],
+    ['a\\b', '-c search_path="a\\\\b"'],
+    ['a,b', '-c search_path="a,b"'],
+    ['1a', '-c search_path="1a"'],
+    ['app_1', '-c search_path=app_1'],
+  ])('quotes the schema in search_path when it needs it: %s', (schema, options) => {
+    const url = new URL('postgres://localhost/db');
+    url.searchParams.set('schema', schema);
+    const fromParam = getConnectionStringInfo(url.toString());
+    expect(fromParam.finalSchema).toBe(schema);
+    expect(optionsOf(fromParam.finalConnectionString)).toBe(options);
+
+    const fromTarget = getConnectionStringInfo('postgres://localhost/db', schema);
+    expect(optionsOf(fromTarget.finalConnectionString)).toBe(options);
+
+    // reading the result back gives the same schema
+    expect(getConnectionStringInfo(fromTarget.finalConnectionString).finalSchema).toBe(
+      schema,
+    );
+  });
+
+  it('cannot be used to add another setting through the schema name', () => {
+    const cs = 'postgres://localhost/db?schema=a%20-c%20role%3Dadmin';
+    expect(optionsOf(getConnectionStringInfo(cs).finalConnectionString)).toBe(
+      '-c search_path="a\\ -c\\ role=admin"',
+    );
+  });
+
+  it('gives the plain name of a quoted schema', () => {
+    const cs = 'postgres://localhost/db?options=-c%20search_path%3D%22MySchema%22';
+    const result = getConnectionStringInfo(cs);
+    expect(result.finalSchema).toBe('MySchema');
+    expect(new URL(result.finalConnectionString).searchParams.get('schema')).toBe(
+      'MySchema',
+    );
+  });
+
+  it('keeps a search_path written as --search_path', () => {
+    const cs = 'postgres://localhost/db?options=--search_path%3Dapp';
+    const result = getConnectionStringInfo(cs, 'target');
+    expect(result.finalSchema).toBe('app');
+    expect(optionsOf(result.finalConnectionString)).toBe('--search_path=app');
+  });
+
+  it('does not take $user for the name of a schema', () => {
+    const cs = 'postgres://localhost/db?options=-c%20search_path%3D%22%24user%22';
+    expect(getConnectionStringInfo(`${cs},app`)).toMatchObject({
+      finalSchema: 'app',
+      optionsSchemas: ['$user', 'app'],
+    });
+
+    const only = getConnectionStringInfo(cs);
+    expect(only.finalSchema).toBe('public');
+    expect(new URL(only.finalConnectionString).searchParams.has('schema')).toBe(false);
+  });
+
+  it('treats an empty schema parameter as absent', () => {
+    expect(getConnectionStringInfo('postgres://localhost/db?schema=').finalSchema).toBe(
+      'public',
+    );
+  });
+
   it('does not throw on a libpq keyword/value DSN (non-URL)', () => {
     const cs = 'host=localhost port=5432 dbname=app';
     const result = getConnectionStringInfo(cs, 'myschema');
