@@ -1,5 +1,15 @@
 # @rfjs/form-builder
 
+## 0.2.0
+
+### Minor Changes
+
+- 65177fd: fix(form-builder)!: generated ids and field keys never collide with anything already in the form, so deleting a new item no longer deletes a saved one. `makeItem` now takes the form first: `makeItem(config, kind, seed?)` instead of `makeItem(kind, seed?)`. References such as a condition on `field_3.amount` count as used, and `meta` or default values that JSON cannot hold are accepted.
+
+### Patch Changes
+
+- 65177fd: fix(form-builder): every edit operation keeps the top-level fields of the form (`id`, `meta`, `responsive` and any other). Before, only `version` and `sections` survived. A v1 form still becomes sections, with `fields` and `columns` moved into the section.
+
 ## 0.1.5
 
 ### Patch Changes

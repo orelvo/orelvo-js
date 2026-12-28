@@ -1,5 +1,20 @@
 # @rfjs/form-builder-ui
 
+## 0.2.0
+
+### Minor Changes
+
+- 65177fd: fix(form-builder-ui)!: items, rows and sections added to a saved form get ids that the form does not use yet. `makeField` now takes the form first, `makeField(config, component)`, and returns a key that is unused in it.
+
+### Patch Changes
+
+- 65177fd: fix(form-builder-ui): adding the first item to an empty form keeps the `id`, `meta` and `responsive` of the form.
+- Updated dependencies [65177fd]
+- Updated dependencies [65177fd]
+- Updated dependencies [65177fd]
+  - @orelvo/form-builder@0.2.0
+  - @orelvo/table-builder-ui@0.1.6
+
 ## 0.1.5
 
 ### Patch Changes
