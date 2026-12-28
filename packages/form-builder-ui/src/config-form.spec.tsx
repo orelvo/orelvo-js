@@ -41,6 +41,15 @@ const config: FormConfig = {
 };
 
 describe('ConfigForm', () => {
+  it('renders a form with a duplicate key (half-typed in the builder) and blocks submit with a message', async () => {
+    const onSubmit = vi.fn();
+    const field = { key: 'a', label: 'A', component: 'Input', dataType: 'string' } as const;
+    render(<ConfigForm config={{ version: 1, fields: [field, field] }} onSubmit={onSubmit} onPayloadChange={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    expect((await screen.findAllByText('Duplicate field key "a"')).length).toBeGreaterThan(0);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it('renders a label and control per field', () => {
     render(<ConfigForm config={config} onSubmit={() => {}} />);
     expect(screen.getByText('Name')).toBeTruthy();
