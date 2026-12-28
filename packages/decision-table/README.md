@@ -40,5 +40,23 @@ const result = await evaluateTable(table, { amount: 200000 });
   usual. `{ strict: true }` throws instead.
 - `decisionTableSchema` / `parseTable` reject empty or incomplete `when` trees at parse
   time, including the inner group of an `elemmatch`. There is no "always" rule: express the fallback with **`defaultOutputs`**.
+- An `"="` output that fails or evaluates to **nothing** (a mistyped path, a filter without a
+  hit) is a rule error (`kind: "expression"`): the output is `undefined` and the problem is in
+  `result.ruleErrors`, or thrown with `{ strict: true }`. `null`, `false`, `0` and `""` are
+  values. When a value may be missing, say so: `"= $exists(user.nick) ? user.nick : null"`.
 - Nested tables are out of scope by design: chain decisions by orchestration
   (e.g. two decision-table nodes in a flow), not inside the table.
+
+## Security
+
+Treat a table as configuration written by someone you trust. An `"="` output cannot run
+JavaScript and sees only the context you pass, but it can keep the process busy: the 1000 ms
+limit on an expression is checked between evaluation steps and **cannot interrupt a single
+regex match or built-in call**. `$match(s, /^(a+)+$/)` on about 30 characters blocks for seconds.
+
+If people you do not trust write tables, do both:
+
+- pass a linear-time engine, which then runs every regex in the outputs:
+  `evaluateTable(table, context, { regexEngine: RE2 })` (conditions never run a regex);
+- evaluate in a worker thread or a separate process that you can terminate, because
+  `regexEngine` does not cover slow built-in calls.
