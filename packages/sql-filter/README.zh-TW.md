@@ -73,11 +73,28 @@ column 層是**純量**介面,但不僅限於單值相等:除了 `eq`/`neq`/比�
 | `ColumnType` | 允許的 `ColumnOperator` |
 |--------------|-------------------------|
 | `text` | `eq` `neq` `isnull` `isnotnull` `contains` `startswith` `endswith` `icontains` `istartswith` `iendswith` `ieq` `ineq` `terms` `gt` `gte` `lt` `lte` |
-| `numeric` / `timestamp` | `eq` `neq` `isnull` `isnotnull` `gt` `gte` `lt` `lte` `terms` `range` |
+| `numeric` / `integer` / `timestamp` | `eq` `neq` `isnull` `isnotnull` `gt` `gte` `lt` `lte` `terms` `range` |
 | `uuid` | `eq` `neq` `isnull` `isnotnull` `terms` |
 | `boolean` | `eq` `neq` `isnull` `isnotnull` |
 
 `contains`/`startswith`/`endswith` 是**區分大小寫**的子字串/前綴/後綴比對(`LIKE`,並會跳脫 `%`/`_`/`\`,讓詞彙逐字比對而非當成萬用字元)。要不分大小寫請用 `iX` 家族:`icontains`/`istartswith`/`iendswith`(`ILIKE`,同樣的跳脫)與 `ieq`/`ineq`(`lower(欄位) = lower($n)` / `lower(欄位) is distinct from lower($n)`)。`neq` 產生 `is distinct from`,`not`/`nor` 群組產生 `not coalesce((…), false)`,所以欄位為 `NULL` 時算「不等於」,不會漏掉那筆 row。`terms` 接受非空陣列,產生 `= ANY($n)`——整個陣列會綁定成**單一**參數,不是每個元素一個參數。`range` 接受 `[lo, hi]` 兩個值,產生 `BETWEEN $n AND $n+1`。
+
+### 整數欄位
+
+PostgreSQL 的 `integer` 欄位請宣告成 `integer`,不要用 `numeric`:
+
+```ts
+const config: ColumnConfig = { qty: { column: "qty", type: "integer" } };
+
+buildColumnQuery(config, { logic: "and", filters: [{ column: "qty", operator: "gt", value: 1.5 }] });
+// 丟 ColumnQueryError(INVALID_VALUE)
+```
+
+每個值(包含 `terms` 的每個元素與 `range` 的兩端)都必須是 -2147483648 到 2147483647 的整數,可以是 `number`、`bigint`,或只含數字、可帶正負號的字串。其他值在產生查詢之前就會丟 `ColumnQueryError`(`INVALID_VALUE`)。產生的 SQL 與 `numeric` 相同。
+
+整數欄位若宣告成 `numeric`,值不會被檢查。PostgreSQL 會把參數當成 `integer` 讀,整個查詢直接失敗,錯誤類似 `invalid input syntax for type integer: "1.5"` 或 `value "2147483648" is out of range for type integer`。
+
+目前沒有 `smallint` 與 `bigint` 的型別。這兩種請繼續用 `numeric` 並自行檢查值:`integer` 會擋掉合法的 `bigint` 值,也會放行超出 `smallint` 範圍的值。
 
 值都是單一值,除了 `terms`(陣列)與 `range`(兩個值);`isnull`/`isnotnull` 不帶值。未知欄位或型別不允許的 operator 會丟 `ColumnQueryError`(`UNKNOWN_COLUMN` / `UNSUPPORTED_OPERATOR`)。
 
@@ -89,7 +106,7 @@ column 層是**純量**介面,但不僅限於單值相等:除了 `eq`/`neq`/比�
 - **`param-builder`** — `ParamBuilder`(`add(value) → "$N"`、`.values`)
 - **`column`** — `buildColumnQuery`、`buildColumnOrderBy`、`ColumnConfig`、`ColumnCondition`、`ColumnOperator`、`ColumnType`、`ColumnSortSpec`
 - **`types`** — `FilterGroup<L>`、`LogicalOperator`
-- **`errors`** — `ColumnQueryError`(`code`:`UNKNOWN_COLUMN` | `UNSUPPORTED_OPERATOR` | `INVALID_PARAM_OFFSET`)
+- **`errors`** — `ColumnQueryError`(`code`:`UNKNOWN_COLUMN` | `UNSUPPORTED_OPERATOR` | `INVALID_VALUE` | `NON_SCALAR_VALUE` | `INVALID_SORT` | `INVALID_PARAM_OFFSET` | `INVALID_GROUP`)
 
 ## 相關套件
 
