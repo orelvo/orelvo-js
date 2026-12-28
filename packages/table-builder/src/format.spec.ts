@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatCell } from './format';
 import type { TableColumnConfig } from './types';
 
@@ -88,5 +88,36 @@ describe('formatCell', () => {
   it('returns String(value) when no format is set', () => {
     const column: TableColumnConfig = { key: 'v', label: 'V', dataType: 'string' };
     expect(formatCell(42, column, LOCALE)).toBe('42');
+  });
+
+  it.each(['integer', 'decimal', 'percent', 'currency'] as const)('shows a value that is not a number as it is (%s)', (format) => {
+    const column: TableColumnConfig = { key: 'n', label: 'N', dataType: 'numeric', format };
+    expect(formatCell('abc', column, LOCALE)).toBe('abc');
+    expect(formatCell('', column, LOCALE)).toBe('');
+  });
+
+  describe.each(['America/Los_Angeles', 'UTC', 'Asia/Taipei'])('in the time zone %s', (timeZone) => {
+    afterEach(() => vi.unstubAllEnvs());
+
+    const show = (value: unknown, format: TableColumnConfig['format']) => {
+      vi.stubEnv('TZ', timeZone);
+      return formatCell(value, { key: 'd', label: 'D', dataType: 'date', format }, 'en-US');
+    };
+
+    it.each([
+      ['2024-03-15', 'Mar 15, 2024'],
+      ['2024-03', 'Mar 1, 2024'],
+      ['2024', 'Jan 1, 2024'],
+    ])('shows %s as that calendar day', (value, expected) => {
+      expect(show(value, 'date')).toBe(expected);
+      expect(show(value, 'datetime')).toMatch(new RegExp(`^${expected}, 12:00\\sAM$`));
+    });
+
+    it('shows a value with a time in the local time zone', () => {
+      const local = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone }).format(new Date('2024-03-15T02:00:00Z'));
+      expect(show('2024-03-15T02:00:00Z', 'date')).toBe(local);
+      expect(show(new Date('2024-03-15T02:00:00Z'), 'date')).toBe(local);
+      expect(show(Date.parse('2024-03-15T02:00:00Z'), 'date')).toBe(local);
+    });
   });
 });

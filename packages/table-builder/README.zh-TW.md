@@ -53,7 +53,7 @@ const rows = [
   { name: 'Gadget', price: 19.5, status: 'inactive' },
 ];
 
-// 2. 前端排序(穩定排序;不論方向為何,null 值一律沉到最底)
+// 2. 前端排序(穩定排序;不論方向為何,缺值與無法辨識的值一律沉到最底)
 const sorted = sortRows(rows, { key: 'price', direction: 'desc' }, config.columns);
 
 // 3. 將每個儲存格格式化為顯示用字串(options 對照優先於 format;locale 感知的 Intl 格式化)
@@ -86,13 +86,18 @@ const config = parseTableConfig(rawJson); // 形狀或 format 不符時拋出 Zo
 
 | 匯出 | 簽章 | 說明 |
 | --- | --- | --- |
-| `deriveTableConfig(meta)` | `(DataResourceMeta) => TableConfig` | 單向編譯:把 `fields` 映射為 `columns`(捨棄 `filterable`),`pagination.pageSize` 預設為 `10`;深拷貝 `label`/`options`,結果絕不與 `meta` 共用參照 |
-| `sortRows(rows, sort, columns)` | `(Record<string, unknown>[], SortState, TableColumnConfig[]) => Record<string, unknown>[]` | 前端穩定排序;比較器依對應欄位的 `dataType` 選擇;null/undefined 值一律沉到最底;不會修改輸入陣列 |
-| `formatCell(value, column, locale?)` | `(unknown, TableColumnConfig, string) => string` | `null`/`undefined` → `''`;`column.options` 的 value→label 對照優先於 `format`;其次依 `column.format` 做 `Intl` 數字/日期格式化;都沒有則回傳 `String(value)`;`locale` 預設為 `'en'` |
+| `deriveTableConfig(meta)` | `(DataResourceMeta) => TableConfig` | 單向編譯:把 `fields` 映射為 `columns`,`pagination.pageSize` 預設為 `10`;深拷貝 `label`/`options`,結果絕不與 `meta` 共用參照 |
+| `sortRows(rows, sort, columns)` | `(Record<string, unknown>[], SortState, TableColumnConfig[]) => Record<string, unknown>[]` | 前端穩定排序;比較器依對應欄位的 `dataType` 選擇;以下的值一律沉到最底:`null`、`undefined`,以及 `numeric` 欄位裡不是數字的值(含 `''`)與 `date` 欄位裡不是日期的值;`string` 欄位的 `''` 算有值;不會修改輸入陣列 |
+| `formatCell(value, column, locale?)` | `(unknown, TableColumnConfig, string) => string` | `null`/`undefined` → `''`;`column.options` 的 value→label 對照優先於 `format`;其次依 `column.format` 做 `Intl` 數字/日期格式化;不是數字或日期的值照原樣顯示;都沒有則回傳 `String(value)`;`locale` 預設為 `'en'` |
 | `pageCount(total, pageSize)` | `(number, number) => number` | 總頁數,至少為 `1` |
 | `pageToOffset(page, pageSize, firstPage?)` | `(number, number, 0 \| 1) => number` | 頁碼 → 0 起始的資料列 offset;`firstPage` 預設為 `1` |
 | `offsetToPage(offset, pageSize, firstPage?)` | `(number, number, 0 \| 1) => number` | `pageToOffset` 的反函式 |
 | `hasNextCursor(cursor)` | `(string \| undefined) => boolean` | 當 `cursor` 有定義且非空字串時回傳 `true` |
+
+### 日期與時區
+
+沒有時間的日期(`'2024-03-15'`、`'2024-03'`、`'2024'`)代表日曆上的某一天,`formatCell` 在任何時區都顯示同一天。
+帶時間的值、數字(毫秒)與 `Date` 代表某個時刻,以本地時區顯示。
 
 ### 驗證(zod)
 
