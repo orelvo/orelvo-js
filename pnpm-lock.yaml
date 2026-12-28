@@ -1129,6 +1129,9 @@ importers:
 
   packages/jwt:
     dependencies:
+      '@types/jsonwebtoken':
+        specifier: ^9.0.6
+        version: 9.0.10
       jsonwebtoken:
         specifier: ^9.0.2
         version: 9.0.3
@@ -1136,9 +1139,6 @@ importers:
       '@eslint/js':
         specifier: ^9.20.0
         version: 9.39.1
-      '@types/jsonwebtoken':
-        specifier: ^9.0.6
-        version: 9.0.10
       '@vitest/coverage-istanbul':
         specifier: ^3.2.3
         version: 3.2.4(vitest@3.2.4)
