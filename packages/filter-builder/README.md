@@ -116,7 +116,8 @@ import {
   inferSchema, runLiveMatch,
 } from "@orelvo/filter-builder";
 
-const id = () => crypto.randomUUID(); // Node.js 18 has no global crypto: import it from "node:crypto"
+let nextId = 0;
+const id = () => `n${++nextId}`; // any function that returns a new string each time
 
 // 1. build / edit the canonical tree (immutable ops return a new tree)
 let tree = emptyGroup(id);

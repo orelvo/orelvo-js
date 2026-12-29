@@ -47,12 +47,16 @@ import { Client } from 'pg';
 const client = new Client(process.env.DATABASE_URL);
 await client.connect();
 
-// Ensure history table exists
-await ensureSeedHistoryTable(client);
+try {
+  // Ensure history table exists
+  await ensureSeedHistoryTable(client);
 
-// Check and execute
-if (!await checkSeedExecuted(client, 'init_data')) {
-  // await runMySeed();
-  await recordSeedExecution(client, 'init_data');
+  // Check and execute
+  if (!await checkSeedExecuted(client, 'init_data')) {
+    // await runMySeed();
+    await recordSeedExecution(client, 'init_data');
+  }
+} finally {
+  await client.end(); // close the connection, or the script never exits
 }
 ```

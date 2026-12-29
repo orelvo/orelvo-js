@@ -47,12 +47,16 @@ import { Client } from 'pg';
 const client = new Client(process.env.DATABASE_URL);
 await client.connect();
 
-// 確保紀錄表存在
-await ensureSeedHistoryTable(client);
+try {
+  // 確保紀錄表存在
+  await ensureSeedHistoryTable(client);
 
-// 檢查並執行
-if (!await checkSeedExecuted(client, 'init_data')) {
-  // await runMySeed();
-  await recordSeedExecution(client, 'init_data');
+  // 檢查並執行
+  if (!await checkSeedExecuted(client, 'init_data')) {
+    // await runMySeed();
+    await recordSeedExecution(client, 'init_data');
+  }
+} finally {
+  await client.end(); // 要關閉連線，否則程式不會結束
 }
 ```

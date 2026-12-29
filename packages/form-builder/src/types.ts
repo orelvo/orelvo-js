@@ -178,7 +178,9 @@ export interface FormConfig {
 // --- File / Signature transport types ---
 
 export interface FileRef { name: string; size: number; type: string; url?: string; id?: string; }
-export type UploadHandler = (file: File, ctx?: { fieldKey: string }) => Promise<FileRef>;
+// Without the DOM lib or @types/node >= 20 there is no global `File`; fall back to `Blob`.
+type UploadFile = typeof globalThis extends { File: { prototype: infer F } } ? F : Blob;
+export type UploadHandler = (file: UploadFile, ctx?: { fieldKey: string }) => Promise<FileRef>;
 export interface SignatureCaptureHandle {
   result: Promise<string>;
   cancel(): void;
