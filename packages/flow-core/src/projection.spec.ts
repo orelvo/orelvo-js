@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { FlowDoc } from "./schema";
 import { projectFlow } from "./projection";
+import { advance, startFlow } from "./runtime";
 
 /** start → form → cond ─yes→ act1 → end / ─no→ act2 → end(內建範例的拓撲)。 */
 const doc: FlowDoc = {
@@ -68,7 +69,7 @@ describe("projectFlow", () => {
     expect(out.edges[0]).toMatchObject({ id: "proj-s-e-go", source: "s", target: "e", label: "go" });
   });
 
-  it("dedupes identical (source, target, label) and drops self-loops; survives cycles among removed nodes", () => {
+  it("dedupes identical (source, target, sourceHandle, label) and drops self-loops; survives cycles among removed nodes", () => {
     const loop: FlowDoc = {
       version: 1,
       nodes: [
@@ -91,7 +92,7 @@ describe("projectFlow", () => {
     expect(out.edges[0]).toMatchObject({ source: "s", target: "e" });
   });
 
-  it("preserves an original kept→kept edge over a contracted duplicate with the same (source, target, label)", () => {
+  it("preserves an original kept→kept edge over a contracted duplicate with the same (source, target, sourceHandle, label)", () => {
     const withDirect: FlowDoc = {
       version: 1,
       nodes: [
@@ -105,7 +106,7 @@ describe("projectFlow", () => {
         { id: "e3", source: "cond", target: "act1", sourceHandle: "yes", label: "yes" },
         { id: "e5", source: "act1", target: "end" },
         // 直接原始邊放在最後,確保收縮邊會先佔用同一 key
-        { id: "direct", source: "cond", target: "end", label: "yes", trigger: "onX" },
+        { id: "direct", source: "cond", target: "end", sourceHandle: "yes", label: "yes", trigger: "onX" },
       ],
     };
     const out = projectFlow(withDirect, { keep: ["condition"] });
@@ -163,6 +164,46 @@ describe("projectFlow", () => {
         expect(out.edges.map((e) => `${e.source}>${e.target}`)).toEqual(["c>e", "esc>e", "s>esc", "s>c"]);
       });
     }
+  });
+
+  describe("branches told apart by sourceHandle only", () => {
+    const at = { x: 0, y: 0 };
+    const branches = (yes: Partial<FlowDoc["edges"][number]>, no: Partial<FlowDoc["edges"][number]>): FlowDoc => ({
+      version: 1,
+      nodes: [
+        { id: "s", type: "start", position: at },
+        { id: "c", type: "condition", position: at },
+        { id: "a1", type: "action", position: at },
+        { id: "a2", type: "action", position: at },
+        { id: "e", type: "end", position: at },
+      ],
+      edges: [
+        { id: "1", source: "s", target: "c" },
+        { id: "2", source: "c", target: "a1", ...yes },
+        { id: "3", source: "c", target: "a2", ...no },
+        { id: "4", source: "a1", target: "e" },
+        { id: "5", source: "a2", target: "e" },
+      ],
+    });
+
+    it("keeps every branch, and the projected flow still runs down each", () => {
+      const out = projectFlow(branches({ sourceHandle: "yes" }, { sourceHandle: "no" }), { keep: ["condition"] });
+      expect(out.edges.map((e) => e.id)).toEqual(["1", "proj-c-e-yes", "proj-c-e-no"]);
+      const state = startFlow(out);
+      expect(state.options).toEqual(["yes", "no"]);
+      expect(advance(out, state, { type: "decide", handle: "no" })).toMatchObject({ at: "e", status: "done" });
+    });
+
+    it("keeps a branch whose target is also reached by an unprojected one", () => {
+      const doc = branches({ sourceHandle: "yes" }, { sourceHandle: "no", target: "e" });
+      expect(startFlow(projectFlow(doc, { keep: ["condition"] })).options?.sort()).toEqual(["no", "yes"]);
+    });
+
+    it("gives every edge its own id, also when two branches share a label", () => {
+      const out = projectFlow(branches({ sourceHandle: "yes", label: "next" }, { sourceHandle: "no", label: "next" }), { keep: ["condition"] });
+      expect(out.edges.map((e) => e.sourceHandle)).toEqual([undefined, "yes", "no"]);
+      expect(new Set(out.edges.map((e) => e.id)).size).toBe(3);
+    });
   });
 
   it("does not mutate the input doc", () => {

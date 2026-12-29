@@ -1,3 +1,4 @@
+import { nodeById } from "./graph";
 import { pathEdges } from "./path-edges";
 import { normalizeFlow, type FlowDoc, type FlowEdge, type FlowNode, type FlowNodeType } from "./schema";
 
@@ -6,18 +7,27 @@ export interface ProjectOptions {
   keep: FlowNodeType[];
 }
 
-/** 縮線新邊 id:label 併入以保住 yes/no 平行邊的唯一性。 */
-function contractedId(source: string, target: string, label?: string): string {
-  return label ? `proj-${source}-${target}-${label}` : `proj-${source}-${target}`;
+/** 去重鍵。含 sourceHandle:condition 的分支靠它區分,label 只是顯示文字。 */
+const edgeKey = (source: string, target: string, e: FlowEdge): string =>
+  JSON.stringify([source, target, e.sourceHandle ?? null, e.label ?? ""]);
+
+/** 縮線新邊 id:併入 label(沒有就用 sourceHandle);仍撞名時加編號。 */
+function contractedId(source: string, target: string, e: FlowEdge, used: Set<string>): string {
+  const branch = e.label || e.sourceHandle;
+  const base = branch ? `proj-${source}-${target}-${branch}` : `proj-${source}-${target}`;
+  let id = base;
+  for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
+  used.add(id);
+  return id;
 }
 
 /** 節點型別過濾投影:移除不在 keep 集合的中間節點,其入邊×出邊自動「縮線」接起。 */
 export function projectFlow(input: FlowDoc, options: ProjectOptions): FlowDoc {
   const doc = normalizeFlow(input);
   const keep = new Set<FlowNodeType>(["start", "end", ...options.keep]);
-  const nodeById = new Map(doc.nodes.map((n) => [n.id, n]));
+  const index = nodeById(doc);
   const isKept = (id: string): boolean => {
-    const n = nodeById.get(id);
+    const n = index.get(id);
     return n !== undefined && keep.has(n.type);
   };
 
@@ -30,15 +40,15 @@ export function projectFlow(input: FlowDoc, options: ProjectOptions): FlowDoc {
   }
 
   const edges: FlowEdge[] = [];
-  const seen = new Set<string>(); // (source, target, label) 去重
+  const seen = new Set<string>(); // edgeKey 去重
 
   // 第一輪:保留節點→保留節點的原始邊一律原樣保留,並登記 key,優先於任何縮線邊。
   for (const e of doc.edges) {
     if (!isKept(e.source) || !isKept(e.target)) continue;
-    const key = `${e.source}|${e.target}|${e.label ?? ""}`;
-    seen.add(key);
+    seen.add(edgeKey(e.source, e.target, e));
     edges.push({ ...e }); // 原樣保留(含 trigger/condition)
   }
+  const usedIds = new Set(edges.map((e) => e.id));
 
   // 第二輪:只從「以被移除節點為目標的保留節點出邊」出發,沿被移除節點 DFS,收所有可達的保留節點,
   // 產生縮線邊;對已存在的 key(不論來自原始邊或先前縮線邊)去重。
@@ -50,11 +60,11 @@ export function projectFlow(input: FlowDoc, options: ProjectOptions): FlowDoc {
       const edge = stack.pop()!;
       if (isKept(edge.target)) {
         if (first.source === edge.target) continue; // 自環丟棄
-        const key = `${first.source}|${edge.target}|${first.label ?? ""}`;
+        const key = edgeKey(first.source, edge.target, first);
         if (seen.has(key)) continue;
         seen.add(key);
         edges.push({
-          id: contractedId(first.source, edge.target, first.label),
+          id: contractedId(first.source, edge.target, first, usedIds),
           source: first.source,
           target: edge.target,
           ...(first.sourceHandle !== undefined ? { sourceHandle: first.sourceHandle } : {}),

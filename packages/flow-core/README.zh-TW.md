@@ -7,6 +7,7 @@ Framework-agnostic 的 **FlowDoc 契約** + 純投影 + 純**狀態機 runtime**
 ```
 schema.ts       FlowDoc / FlowNode / FlowEdge —— zod 契約 + (反)序列化
 projection.ts   projectFlow —— 節點型別過濾投影,自動「縮線」接起邊
+validate.ts     validateFlow —— 這張圖跑不跑得完
 runtime.ts      FlowState / FlowEvent / startFlow / advance / FlowError —— 引擎本體
 condition.ts    resolveCondition / resolveHandle / validateFlowConditions —— 接
                 @orelvo/data-filter:求值,以及用「同一份 copy」的詞彙表驗證
@@ -115,6 +116,31 @@ if (handle) state = advance(doc, state, { type: "decide", handle });
 default／fallback 分支用)。若都不成立、或該節點沒有出邊,`resolveHandle` 回傳
 `null`。
 
+### validateFlow——發佈前檢查流程跑不跑得完
+
+`parseFlow` 與 `flowDocSchema` 收未完成的流程,草稿才能存檔再打開。圖的問題裡它們只拒絕
+一種:兩個節點用同一個 `id`,因為看不出邊指的是哪一個。其餘問題要等使用者走到那裡才會
+丟例外,所以發佈前先跑 `validateFlow`:
+
+```ts
+import { validateFlow } from "@orelvo/flow-core";
+
+const result = validateFlow(doc);
+if (!result.ok) return badRequest(result.issues);
+// [{ code: 'unknownNode', edgeId: 'e4', message: 'edge e4 refers to a missing node: ghost' }]
+```
+
+| `code` | 意義 |
+| --- | --- |
+| `startCount` | `start` 節點不是恰好一個 |
+| `duplicateNodeId`／`duplicateEdgeId` | `id` 重複 |
+| `unknownNode` | 邊或節點的 `timeout` 指向不存在的節點 |
+| `outEdgeCount` | `start`、`form`、`action` 的出邊不是恰好一條,或 `condition` 沒有出邊 |
+| `missingHandle`／`duplicateHandle` | 永遠走不到的分支:沒有 `sourceHandle`,或與前面的分支相同 |
+
+每個問題都帶 `nodeId` 或 `edgeId`。`edge.condition` 的內容由下面的
+`validateFlowConditions` 檢查。
+
 ### validateFlowConditions——存檔當下就擋掉壞條件
 
 schema 裡 `edge.condition` 是 `unknown`,所以一片寫了引擎不認得的 `dataType` 或
@@ -139,9 +165,7 @@ flow-core 也轉出底層的 condition 詞彙:`validateCondition`、`validateMat
 `@orelvo/data-filter`,可能解析到另一份(pnpm 完全可以同時裝兩份),於是驗證用的詞彙表
 和求值用的引擎分家。從 flow-core 拿,物理上就不會發生。
 
-範圍:只驗詞彙。樹的**形狀**是
-[`@orelvo/filter-builder`](../filter-builder) 的 `parseFilterGroup`;運算子與值的搭配
-(`range` 需要兩個值)仍是執行期例外。
+範圍:引擎會丟例外的運算子、型別與值。`=` 運算式還不是值,所以不檢查。
 
 ## 契約
 
@@ -174,7 +198,7 @@ flow-core 也轉出底層的 condition 詞彙:`validateCondition`、`validateMat
 | `wrong-event` | 事件型別對不上目前節點的 `awaiting`(含對已 `done`／`failed` 的流程餵事件) |
 | `no-edge` | 節點沒有配得上事件的出邊(如沒有 `timeout` 設定,或 `form`／`action` 的出邊不是恰好一條) |
 | `unknown-handle` | `decide` 的 handle 對不上任何出邊的 `sourceHandle` |
-| `no-path` | 沒有 `start` 節點,或 `start` 沒有出邊 |
+| `no-path` | 沒有 `start` 節點、`start` 沒有出邊,或邊、`timeout` 指向不存在的節點 |
 
 ### 其他匯出
 
@@ -182,7 +206,8 @@ flow-core 也轉出底層的 condition 詞彙:`validateCondition`、`validateMat
 - **`normalizeFlow(doc)`** — 把已棄用的 `trigger: "timeout"` 邊搬到 `node.timeout`(沒東西可搬時回傳同一物件)。
 - **`projectFlow(doc, { keep })`** — 節點型別過濾投影:移除不在 `keep` 集合的中間
   節點,並自動「縮線」把它們的入邊×出邊接起來,保持圖連通(例如只投影出
-  `action`／`end` 節點做摘要視圖)。
+  `action`／`end` 節點做摘要視圖)。保留下來的 `condition`,每個分支各是一條帶
+  `sourceHandle` 的邊。繞回出發節點的路徑會被拿掉。
 - **`parseFlow(json)`** / **`flowToJson(doc)`** / **`emptyFlow()`** —
   zod 驗證的(反)序列化,以及一顆全新、只有單一 `start` 的文件。
 

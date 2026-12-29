@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { treeToFilterGroup } from "./compile";
+import { getEngine } from "./engines";
 import type { BuilderGroup } from "./types";
 
 const g = (over: Partial<BuilderGroup> = {}): BuilderGroup => ({
@@ -75,5 +76,14 @@ describe("treeToFilterGroup", () => {
     expect(treeToFilterGroup(tree).filters).toEqual([
       { field: "name", dataType: "string", operator: "isnull" },
     ]);
+  });
+
+  it("drops a value left on an operator that takes none: sql-filter refuses one", () => {
+    const tree = g({
+      children: [{ kind: "condition", id: "c1", field: "name", dataType: "string", operator: "isnull", value: "" }],
+    });
+    const group = treeToFilterGroup(tree);
+    expect(group.filters).toEqual([{ field: "name", dataType: "string", operator: "isnull" }]);
+    expect(getEngine("sql-filter").compile(group, { fields: [{ path: "name", kind: "column", dataType: "string" }] }).ok).toBe(true);
   });
 });

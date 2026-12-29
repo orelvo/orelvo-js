@@ -1,3 +1,4 @@
+import { arityOf } from "./engines/arity";
 import type { BuilderCondition, BuilderGroup } from "./types";
 
 // Structural filter shape shared with @orelvo/jsonb-query / @orelvo/data-filter (no id).
@@ -23,8 +24,8 @@ function conditionToFilter(c: BuilderCondition): FilterConditionLike {
   if (c.elementType) out.elementType = c.elementType;
   if (c.operator === "elemmatch" && c.filters) {
     out.filters = treeToFilterGroup(c.filters);
-  } else if (c.value !== undefined) {
-    out.value = c.value;
+  } else if (c.value !== undefined && arityOf(c.operator) !== "none") {
+    out.value = c.value; // an editor may leave "" behind on isnull, and sql-filter refuses a value there
   }
   return out;
 }

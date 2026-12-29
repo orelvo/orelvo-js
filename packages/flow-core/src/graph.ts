@@ -17,10 +17,10 @@ export interface TraversalOptions {
   follow?: (edge: FlowEdge) => boolean;
 }
 
-/** doc.nodes 建成 id → node 索引(取代 O(n) 的 doc.nodes.find)。後出現的同 id 會覆蓋前者。 */
+/** doc.nodes 建成 id → node 索引(取代 O(n) 的 doc.nodes.find)。同 id 取第一個,與 runtime 一致。 */
 export function nodeById(doc: FlowDoc): Map<string, FlowNode> {
   const map = new Map<string, FlowNode>();
-  for (const n of doc.nodes) map.set(n.id, n);
+  for (const n of doc.nodes) if (!map.has(n.id)) map.set(n.id, n);
   return map;
 }
 

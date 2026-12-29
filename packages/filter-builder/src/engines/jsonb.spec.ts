@@ -36,6 +36,19 @@ describe("jsonbEngine.operators", () => {
   });
 });
 
+describe("jsonbEngine array operators", () => {
+  it("offers no operator that jsonb-query refuses for the element type", () => {
+    const sample = { string: "x", numeric: 5, date: "2024-01-02", boolean: true };
+    for (const [elementType, one] of Object.entries(sample)) {
+      for (const { op, arity } of jsonbEngine.operators("array", elementType)) {
+        const value = { none: undefined, one, two: [one, one], list: [one] }[arity];
+        const out = jsonbEngine.compile({ logic: "and", filters: [{ field: "f", dataType: "array", elementType, operator: op, value }] }, { fields: [] });
+        expect(out, `${elementType} ${op}`).toMatchObject({ ok: true });
+      }
+    }
+  });
+});
+
 describe("jsonbEngine.compile", () => {
   const tree: BuilderGroup = {
     kind: "group", id: "g", logic: "and",

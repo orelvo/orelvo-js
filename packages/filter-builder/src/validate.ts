@@ -1,5 +1,8 @@
+import { matchQuery, type FilterMatchQuery } from "@orelvo/data-filter";
+
+import { ENGINE_IDS, getEngine } from "./engines";
 import { arityOf } from "./engines/arity";
-import type { BuilderGroup, FieldSchema, FieldType, LogicOp } from "./types";
+import type { BuilderGroup, ElementType, FieldSchema, FieldType, LogicOp } from "./types";
 
 /**
  * Error codes emitted by {@link validateTree}. Stable strings so a UI can map
@@ -14,8 +17,11 @@ export type ValidateErrorCode =
   | "unknownField"
   | "dataTypeMismatch"
   | "missingElementType"
+  | "elementTypeMismatch"
+  | "unknownOperator"
   | "operatorNotAllowed"
-  | "missingValue";
+  | "missingValue"
+  | "invalidValue";
 
 export interface ValidateError {
   /** `id` of the offending group / condition, when the node carries one. */
@@ -44,14 +50,64 @@ export type ValidateResult =
   | { ok: false; errors: ValidateError[] };
 
 const LOGIC_OPS: readonly LogicOp[] = ["and", "or", "nor", "not"];
+const ELEMENT_TYPES: readonly unknown[] = ["string", "numeric", "date", "boolean", "object"] satisfies ElementType[];
+const FIELD_TYPES: readonly unknown[] = [...ELEMENT_TYPES, "array"];
+// With "" these match every row that has the field, so "" counts as not filled in.
+const SUBSTRING_OPS = ["contains", "icontains", "startswith", "istartswith", "endswith", "iendswith"];
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null;
 }
 
+function hasOperator(operator: string, dataType: string, elementType?: string): boolean {
+  return ENGINE_IDS.some((id) => getEngine(id).operators(dataType, elementType).some((o) => o.op === operator));
+}
+
+/** data-filter and jsonb-query read numbers and dates most strictly; what they take, every engine takes. */
+function isReadable(dataType: "numeric" | "date", value: unknown): boolean {
+  try {
+    matchQuery({}, { logic: "and", filters: [{ field: "v", dataType, operator: "eq", value }] } as FilterMatchQuery);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** One value of a field (or array element) of type `type`. */
+function isOne(type: string, operator: string, value: unknown): boolean {
+  switch (type) {
+    case "numeric":
+      return typeof value === "number" && isReadable(type, value);
+    case "date":
+      return (typeof value === "string" || value instanceof Date) && isReadable(type, value);
+    case "boolean":
+      return typeof value === "boolean";
+    case "object":
+      // haskey, hasanykey and hasallkeys take key names; the others compare with an object.
+      return operator.startsWith("has")
+        ? typeof value === "string"
+        : isRecord(value) && !Array.isArray(value) && !(value instanceof Date);
+    default:
+      return typeof value === "string";
+  }
+}
+
+function valueError(type: string, operator: string, value: unknown): "missingValue" | "invalidValue" | undefined {
+  const arity = arityOf(operator);
+  if (arity === "none") return undefined;
+  const isBlank = (v: unknown) => v === "" && (type !== "string" || SUBSTRING_OPS.includes(operator));
+  if (value === undefined || value === null || isBlank(value)) return "missingValue";
+  if (arity === "one") return isOne(type, operator, value) ? undefined : "invalidValue";
+  if (!Array.isArray(value)) return "invalidValue";
+  if (value.every(isBlank)) return "missingValue"; // also an empty list
+  if (arity === "two" && value.length !== 2) return "invalidValue";
+  return value.every((v) => isOne(type, operator, v)) ? undefined : "invalidValue";
+}
+
+/** `schema` is absent inside an elemmatch: there the types the conditions declare are used. */
 function walkGroup(
   node: unknown,
-  schema: Map<string, FieldSchema>,
+  schema: Map<string, FieldSchema> | undefined,
   options: Required<Pick<ValidateOptions, "allowNestedGroups" | "minChildren">> &
     Pick<ValidateOptions, "operators">,
   errors: ValidateError[],
@@ -83,8 +139,8 @@ function walkGroup(
 
 function walkCondition(
   node: unknown,
-  schema: Map<string, FieldSchema>,
-  options: Pick<ValidateOptions, "operators">,
+  schema: Map<string, FieldSchema> | undefined,
+  options: Parameters<typeof walkGroup>[2],
   errors: ValidateError[],
 ): void {
   if (!isRecord(node) || node.kind !== "condition") {
@@ -101,47 +157,65 @@ function walkCondition(
     return;
   }
 
-  const fieldSchema = schema.get(field);
-  if (!fieldSchema) {
+  const fieldSchema = schema?.get(field);
+  if (schema && !fieldSchema?.include) {
     errors.push({ nodeId, path, code: "unknownField" });
     return; // no schema → the remaining checks can't be trusted
   }
 
-  if (node.dataType !== fieldSchema.dataType) {
-    errors.push({ nodeId, path, code: "dataTypeMismatch" });
+  const dataType = fieldSchema?.dataType ?? node.dataType;
+  const elementType = fieldSchema?.elementType ?? node.elementType;
+  if (!FIELD_TYPES.includes(dataType) || (dataType === "array" && elementType && !ELEMENT_TYPES.includes(elementType))) {
+    errors.push({ nodeId, path, code: "invalidNode" });
+    return;
   }
 
-  // Array conditions must carry elementType, or the engine throws at match time
-  // and the failure is swallowed into `uncoverable` (see issue #266).
-  if (fieldSchema.dataType === "array" && !node.elementType) {
-    errors.push({ nodeId, path, code: "missingElementType" });
-  }
-
-  const allowlist = options.operators?.[fieldSchema.dataType];
+  const allowlist = options.operators?.[dataType as FieldType];
   if (allowlist && !allowlist.includes(operator)) {
     errors.push({ nodeId, path, code: "operatorNotAllowed" });
   }
 
-  // Value presence: everything except the "none"-arity ops (isnull, isnotnull,
-  // elemmatch, …) needs a value. elemmatch carries `filters`, not `value`.
-  if (arityOf(operator) !== "none" && operator !== "elemmatch") {
-    if (node.value === undefined || node.value === null) {
-      errors.push({ nodeId, path, code: "missingValue" });
-    }
+  if (node.dataType !== dataType) {
+    errors.push({ nodeId, path, code: "dataTypeMismatch" });
+    return; // the operator and value were chosen for another type
   }
 
-  // DECISION: an `elemmatch` condition is validated as a leaf — we do NOT descend
-  // into its inner `filters` group. The inner conditions reference element-relative
-  // paths (e.g. `sku`, `qty` inside each array element) that are absent from the
-  // flat, top-level `FieldSchema[]` this validator is given, so recursing would
-  // spuriously report every inner field as `unknownField`. Validating the element
-  // sub-schema is out of scope here; callers with an element schema should validate
-  // the inner group separately. (Pinned by test.)
+  // Array conditions must carry elementType, or the engine throws at match time
+  // and the failure is swallowed into `uncoverable` (see issue #266).
+  if (dataType === "array" && (!node.elementType || node.elementType !== elementType)) {
+    errors.push({ nodeId, path, code: node.elementType ? "elementTypeMismatch" : "missingElementType" });
+    return;
+  }
+
+  if (!hasOperator(operator, dataType as string, elementType as string | undefined)) {
+    errors.push({ nodeId, path, code: "unknownOperator" });
+    return;
+  }
+
+  if (operator === "elemmatch") {
+    // DECISION: the inner conditions use element-relative paths (`sku`, `qty`) that a
+    // flat `FieldSchema[]` does not list, so their fields are not looked up. Everything
+    // else is checked. The engines refuse an empty inner group whatever `minChildren` is.
+    if (!isRecord(node.filters)) errors.push({ nodeId, path, code: "emptyGroup" });
+    else walkGroup(node.filters, undefined, { ...options, minChildren: Math.max(1, options.minChildren) }, errors);
+    return;
+  }
+
+  // Only mongo and es-query take a plain value for an array of objects; they check it themselves.
+  if (dataType === "array" && elementType === "object") {
+    if (arityOf(operator) !== "none" && (node.value === undefined || node.value === null)) {
+      errors.push({ nodeId, path, code: "missingValue" });
+    }
+    return;
+  }
+  const code = valueError((dataType === "array" ? elementType : dataType) as string, operator, node.value);
+  if (code) errors.push({ nodeId, path, code });
 }
 
 /**
  * Validate a candidate `BuilderGroup` against a field-schema allowlist before
- * persisting or evaluating it. Reports **per-node** errors (`nodeId`/`path`) so
+ * persisting or evaluating it. A field with `include: false` counts as unknown.
+ * It does not know which engine will run the tree: pass `options.operators` for that. Reports **per-node** errors (`nodeId`/`path`) so
  * a UI can highlight the offending row. This is the write-time flip side of the
  * evaluation-time silent failure in issue #266. See issue #278.
  */
