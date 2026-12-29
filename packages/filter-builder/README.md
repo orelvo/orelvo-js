@@ -180,7 +180,7 @@ above; a leaf with `target: 'jsonb'` uses the **jsonb-query** set.
 than a scalar value.
 
 ⁴ **sql-filter**'s column layer gates `range`/`terms`/the `iX` family per column
-`type` — e.g. `range` is numeric/timestamp only (not `text`), `terms` is
+`type` — e.g. `range` is numeric/integer/timestamp only (not `text`), `terms` is
 unavailable on `boolean`; see the per-type table in
 [@orelvo/sql-filter](../sql-filter#column-operators--types).
 

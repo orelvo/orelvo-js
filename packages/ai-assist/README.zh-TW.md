@@ -52,7 +52,8 @@ const full = await client.stream(
 `auth: AuthStrategy` + 可選 `retry: RetryPolicy`），供非 BYOK 呼叫端使用，例如
 走 proxy 的 client —— 見下方認證段落。重試為 opt-in（`maxRetries` 預設
 `0`，即行為不變），只重試 `429`/`5xx`/timeout，並在有 `Retry-After` header 時
-遵循它（僅解析數字秒數形式；HTTP-date 形式會退回指數退避）。
+遵循它（僅解析數字秒數形式；HTTP-date 形式會退回指數退避）。`stream` 只在送出第一個
+delta 之前重試；之後逾時就直接拋出，因為重來會從頭產生答案，`onDelta` 會收到重複的文字。
 
 錯誤會以 `AiError` 拋出，`kind` 為 `'config' | 'http' | 'timeout' | 'abort' |
 'parse'`，HTTP 錯誤另附選填的 `status`/`retryAfterMs`。
@@ -122,9 +123,12 @@ log.append({
 ### 在 Next.js route handler 掛上 `createAiProxyHandler`
 
 `createAiProxyHandler` 建立一個 framework-agnostic 的 `(req: Request) =>
-Promise<Response>` handler：讀取伺服端設定（env/secret）、以伺服端的 key
-將客戶端請求體轉發至上游 gateway、覆寫 `model` 為伺服端設定的模型，並將回應
+Promise<Response>` handler：讀取伺服端設定（env/secret）、檢查客戶端請求、以
+伺服端的 key 轉發至上游 gateway、覆寫 `model` 為伺服端設定的模型，並將回應
 原樣透傳——包含 SSE 串流 body。
+
+> **它不知道是誰在呼叫。** 連得到這個路由的人都能花掉你的額度。請照下面的寫法，在
+> handler 之前先檢查登入狀態並限流，也在供應商那邊設定花費上限。
 
 ```typescript
 // app/api/ai/chat/completions/route.ts
@@ -140,8 +144,36 @@ const handler = createAiProxyHandler({
   },
 });
 
-export const POST = handler;
+export const POST = async (req: Request) => {
+  // 你自己的登入檢查與限流
+  if (!(await isAllowed(req))) return new Response(null, { status: 401 });
+  return handler(req);
+};
 ```
+
+下列狀況由 handler 自己以 JSON `{ error }` 回覆，不會呼叫上游（`502` 除外）：
+
+| 狀態碼 | 時機                                                                     |
+| ------ | ------------------------------------------------------------------------ |
+| `405`  | 方法不是 `POST`                                                          |
+| `501`  | `getServerSettings` 回傳 `null`                                          |
+| `413`  | body 超過 `maxBodyBytes`（預設 262144，即 256 KiB）                      |
+| `400`  | body 不是 JSON、沒有 `messages` 陣列，或含有不在 `allowedFields` 的欄位  |
+| `502`  | 連不上上游；原因寫到伺服器的 `console.error`                             |
+
+`allowedFields` 預設就是 `createAiClient` 會送的欄位：`messages`、`stream`、
+`response_format`。自己傳的清單會整個取代預設值，仍要用的欄位請一併列入：
+
+```typescript
+createAiProxyHandler({
+  getServerSettings,
+  allowedFields: ['messages', 'stream', 'response_format', 'temperature'],
+  maxBodyBytes: 1024 * 1024,
+});
+```
+
+`max_tokens`、`n`、`tools` 這類欄位會拉高單次請求的費用；除非信任呼叫端，否則不要開放。
+`messages` 的內容不檢查。客戶端斷線時會取消上游請求，前提是框架會中止 `req.signal`。
 
 瀏覽器端的 client 接著以 `baseUrl: '/api/ai'` 搭配 `noAuth()`（見上）—— client
 會自動補上 `/chat/completions`，對應到上方的路由 —— API key 完全不會出現在
@@ -156,7 +188,8 @@ export const POST = handler;
   （`getServerSettings`）並轉發至上游 gateway，同時覆寫 `model`，讓「用哪個
   模型」由伺服端而非客戶端決定。
 
-給使用者自帶 key 的本機/開發工具選 BYOK；面向終端使用者上線的產品選 proxy。
+給使用者自帶 key 的本機/開發工具選 BYOK。面向終端使用者上線的產品選 proxy，**並在它前面
+加上你自己的登入檢查與限流**：它只藏住 key，不限制誰能用。
 
 ## API 一覽
 
@@ -182,8 +215,8 @@ export const POST = handler;
 | `isConfigured(s)`                                                                        | function | 三個設定欄位皆非空才回 true                                           |
 | `subscribeAiSettings(cb, storage?)`                                                      | function | 同分頁 + 跨分頁的設定變更訂閱                                         |
 | `AI_SETTINGS_KEY`                                                                        | const    | 設定的預設儲存 key                                                    |
-| `createAiProxyHandler(opts)`                                                             | function | `(req: Request) => Promise<Response>` 透明伺服端 proxy                |
-| `AiProxyOptions`                                                                         | type     | `{ getServerSettings(req) }`                                          |
+| `createAiProxyHandler(opts)`                                                             | function | `(req: Request) => Promise<Response>` 伺服端 proxy |
+| `AiProxyOptions`                                                                         | type     | `{ getServerSettings(req), allowedFields?, maxBodyBytes? }` |
 | `AiAssistEntry` / `AiLogStore`                                                           | type     | 互動紀錄項目 / store 形狀                                             |
 | `createAiLog(storageKey, storage?)`                                                      | function | 列出/新增/清空一份有上限的互動紀錄                                    |
 | `AI_LOG_LIMIT`                                                                           | const    | 每份紀錄保留的最大筆數（`50`）                                        |

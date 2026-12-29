@@ -30,13 +30,16 @@
     "dev:tsdown": "pnpm run clean && tsdown --config-loader unrun --watch",
     "build": "pnpm run build:tsdown",
     "build:tsdown": "pnpm run clean && tsdown --config-loader unrun",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit -p tsconfig.spec.json",
     "typecheck:watch": "tsc --noEmit --watch",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\"",
     "lint:fix": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "test": "pnpm run vitest:run",
     "vitest:run": "vitest --passWithNoTests --run",
-    "vitest:ui": "vitest --passWithNoTests --ui"
+    "vitest:ui": "vitest --passWithNoTests --ui",
+    "vitest:e2e:run": "vitest --config vitest.config.e2e.mts --run",
+    "test:e2e": "bash scripts/e2e.sh",
+    "test:e2e:down": "bash scripts/e2e.sh --down"
   },
   "keywords": [
     "elasticsearch",

@@ -101,6 +101,8 @@ type PgSort = { target: "column"; column: string; direction?: "asc"|"desc"; null
 - `target: 'column'` → [@orelvo/sql-filter](../sql-filter#column-operator-與型別) 的**純量欄位** operator(`eq`/`neq`/`contains`/`startswith`/`endswith`/不分大小寫的 `iX` 家族/`gt`/`gte`/`lt`/`lte`/`isnull`/`isnotnull`,對支援的型別還有 `terms`(`= ANY`)與 `range`(`BETWEEN`)—— 詳見 sql-filter 的每型別對照表)。
 - `target: 'jsonb'` → [@orelvo/jsonb-query](../jsonb-query) 的完整集合(`terms`、`range`、`containsall`、不分大小寫版本、`haskey…`、`elemmatch` 等)。
 
+PostgreSQL 的 `integer` 欄位請宣告成 `type: "integer"`,帶小數或超出範圍的值會在產生查詢之前就被擋下;見 [整數欄位](../sql-filter#整數欄位)。
+
 跨引擎矩陣見 [@orelvo/filter-builder](../filter-builder#operator-矩陣)。
 
 ## 公開 API

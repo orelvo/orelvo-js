@@ -1,5 +1,5 @@
 import { runLiveMatch } from '@orelvo/filter-builder';
-import { evaluate as evaluateExpr, isExpression, stripExpressionPrefix } from '@orelvo/data-expr';
+import { evaluate as evaluateExpr, isExpression, stripExpressionPrefix, type ExprOptions } from '@orelvo/data-expr';
 
 import { decisionTableEnvelopeSchema, formatWhenErrors, whenErrors } from './schema';
 import type { DecisionRule, DecisionTable, HitPolicy } from './types';
@@ -20,6 +20,12 @@ export class DecisionTableError extends Error {
 export interface EvaluateOptions {
   /** true 時任一 uncoverable / expression / invalid 錯誤立即 throw DecisionTableError。 */
   strict?: boolean;
+  /**
+   * RegExp replacement for every regex in an "=" output, e.g. a linear-time engine such as RE2.
+   * Pass one when people you do not trust write the table: the 1000 ms limit on an expression
+   * cannot interrupt a regex match.
+   */
+  regexEngine?: ExprOptions['regexEngine'];
 }
 
 export interface EvaluateResult {
@@ -88,7 +94,11 @@ export async function evaluateTable(
     for (const [key, value] of Object.entries(outputs)) {
       if (typeof value === 'string' && isExpression(value)) {
         try {
-          resolved[key] = await evaluateExpr(stripExpressionPrefix(value), context);
+          // strict: an undefined result (a mistyped path, no hit) is reported, not returned as a missing output.
+          resolved[key] = await evaluateExpr(stripExpressionPrefix(value), context, {
+            strict: true,
+            regexEngine: opts?.regexEngine,
+          });
         } catch (e) {
           resolved[key] = undefined;
           fail({

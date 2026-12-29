@@ -103,6 +103,29 @@ buildSearchBody(tree, {
 
 `multiMatch` / `combinedFields` 讀取條件上的 `fields` 陣列。
 
+## 不合法的輸入與限制
+
+`buildEsQuery`、`buildSearchBody` 與 `toClause` 遇到下列輸入會丟出 `EsQueryError`，不會產生意思不同的查詢：
+
+- `logic` 不是小寫的 `and`、`or`、`not`、`nor`；節點既不是群組也不是條件，或兩者都是
+- 不認得的 `condition`、`dataType` 或 `dialect`，或值無法轉成 `dataType`
+- 值不是字串、有限的數字、布林或有效的 `Date`；物件與 `null` 都不行（要比對 null 請用 `isNull`）
+- 值的個數不對：`between` 要兩個，`in`／`notIn` 不限個數，其餘都是一個
+- `fields` 不是由欄位名稱組成的非空陣列
+- `contains`、`startsWith`、`endsWith`、`fuzzy`、`regex` 的字串超過 1000 個字元
+
+空群組會編成它的布林單位元：`and`／`nor` 符合所有文件，`or`／`not` 一筆都不符合。
+如果空的條件不該回傳全部資料，請在編譯前先檢查。
+
+`contains` 與 `endsWith` 以萬用字元開頭，`regex` 的成本則由寫的人決定，兩者都會掃過大量 term。
+條件來自外部時，請傳入你要支援的條件：
+
+```ts
+buildEsQuery(tree, { allowedConditions: ['eq', 'in', 'between', 'match'], maxPatternLength: 100 });
+```
+
+套件不知道你的 mapping：呼叫端能不能查某個 `field`（與 `fields`），請自行檢查。
+
 ## Dialect
 
 ```ts

@@ -8,6 +8,7 @@ const config: PgFilterConfig = {
   columns: {
     name: { column: 'name', type: 'text' },
     createdAt: { column: 'created_at', type: 'timestamp' },
+    qty: { column: 'qty', type: 'integer' },
   },
   jsonb: { column: 'data', dialect: 'jsonpath' },
 };
@@ -21,6 +22,15 @@ describe('buildPgWhere', () => {
     const { where, values } = buildPgWhere(config, group);
     expect(where).toContain('$1');
     expect(values).toEqual(['cust']);
+  });
+
+  it('checks the value of an integer column before building the query', () => {
+    const build = (value: unknown) =>
+      buildPgWhere(config, { logic: 'and', filters: [{ target: 'column', column: 'qty', operator: 'gt', value }] });
+    expect(build(1)).toEqual({ where: '"qty" > $1', values: [1] });
+    for (const value of [1.5, 2147483648]) {
+      expect(() => build(value)).toThrow(expect.objectContaining({ name: 'ColumnQueryError', code: 'INVALID_VALUE' }));
+    }
   });
 
   it('renders a pure jsonb tree, delegating param shape to jsonb-query', () => {

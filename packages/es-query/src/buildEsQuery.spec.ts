@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildEsQuery } from './buildEsQuery';
+import { EsQueryError } from './errors';
 import type { EsFilterMetadata } from './types';
 
 describe('buildEsQuery', () => {
@@ -110,5 +111,47 @@ describe('buildEsQuery', () => {
         must_not: [{ term: { status: 'open' } }, { range: { age: { gt: 18 } } }],
       },
     });
+  });
+
+  const leaf = { field: 'a', condition: 'eq', value: 1 } as const;
+
+  // Elasticsearch runs a bool query without clauses as match_all, so an empty `or` needs its own form.
+  it.each([
+    ['and', { bool: { must: [] } }],
+    ['nor', { bool: { must_not: [] } }],
+    ['or', { bool: { must_not: [{ match_all: {} }] } }],
+    ['not', { bool: { must_not: [{ bool: { must: [] } }] } }],
+  ] as const)('an empty %s group compiles to its boolean identity', (logic, expected) => {
+    expect(buildEsQuery({ logic, filters: [] })).toEqual(expected);
+  });
+
+  it.each(['OR', 'NOT', 'xor', '__proto__', undefined, null])('rejects the logic %s', (logic) => {
+    const group = { logic, filters: [leaf] } as never;
+    expect(() => buildEsQuery(group)).toThrow(EsQueryError);
+    expect(() => buildEsQuery({ logic: 'and', filters: [group] })).toThrow(EsQueryError);
+  });
+
+  it.each([
+    ['null', null],
+    ['a string', 'x'],
+    ['an empty object', {}],
+    ['a group without filters', { logic: 'and' }],
+    ['a group whose filters is not an array', { logic: 'and', filters: {} }],
+    ['a node that is both a group and a condition', { ...leaf, logic: 'and', filters: [] }],
+  ])('rejects %s as a node', (_name, node) => {
+    expect(() => buildEsQuery({ logic: 'and', filters: [node as never] })).toThrow(EsQueryError);
+  });
+
+  it.each([null, undefined, 'x', { logic: 'and' }])('rejects %s as the root', (root) => {
+    expect(() => buildEsQuery(root as never)).toThrow(EsQueryError);
+  });
+
+  it('applies the options to nested conditions', () => {
+    const tree: EsFilterMetadata = {
+      logic: 'and',
+      filters: [{ logic: 'or', filters: [{ field: 'a', condition: 'regex', value: 'abc' }] }],
+    };
+    expect(() => buildEsQuery(tree, { allowedConditions: ['eq'] })).toThrow(EsQueryError);
+    expect(() => buildEsQuery(tree, { maxPatternLength: 2 })).toThrow(EsQueryError);
   });
 });
