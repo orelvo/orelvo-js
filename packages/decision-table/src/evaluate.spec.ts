@@ -98,6 +98,79 @@ describe('evaluateTable — "=" expressions', () => {
   });
 });
 
+describe('evaluateTable — "=" expressions that yield nothing', () => {
+  const withOutput = (note: string, over: Partial<DecisionTable> = {}): DecisionTable => ({
+    ...TABLE,
+    rules: [{ id: 'r1', when: cond('r1', 'amount', 'gt', 0), outputs: { approver: 'CFO', note } }],
+    ...over,
+  });
+  const ctx = { amount: 5, user: { name: 'Amy' }, items: [{ status: 'open' }] };
+
+  it.each(['= user.nmae', "= items[status='paid']"])('%s → key undefined + ruleErrors, throws in strict', async (note) => {
+    const r = await evaluateTable(withOutput(note), ctx);
+    expect(r.matched).toEqual(['r1']);
+    expect(r.outputs).toEqual({ approver: 'CFO', note: undefined });
+    expect(r.ruleErrors).toEqual([expect.objectContaining({ ruleId: 'r1', kind: 'expression' })]);
+    expect(r.ruleErrors[0]!.message).toContain('"note"');
+    await expect(evaluateTable(withOutput(note), ctx, { strict: true })).rejects.toBeInstanceOf(DecisionTableError);
+  });
+
+  it('reports it for every rule of a collect table and for defaultOutputs', async () => {
+    const collect = withOutput('= nope', { hitPolicy: 'collect' });
+    collect.rules.push({ ...collect.rules[0]!, id: 'r2' });
+    expect((await evaluateTable(collect, ctx)).ruleErrors.map((e) => e.ruleId)).toEqual(['r1', 'r2']);
+    const fallback: DecisionTable = { ...TABLE, rules: [], defaultOutputs: { note: '= nope' } };
+    expect((await evaluateTable(fallback, ctx)).ruleErrors.map((e) => e.ruleId)).toEqual(['__default__']);
+  });
+
+  it('null, false, 0, "" and an explicit fallback are values, not errors', async () => {
+    for (const [note, value] of [
+      ['= gone', null],
+      ['= amount > 9', false],
+      ['= amount - 5', 0],
+      ['= ""', ''],
+      ['= $exists(user.nick) ? user.nick : null', null],
+    ] as const) {
+      const r = await evaluateTable(withOutput(note), { ...ctx, gone: null }, { strict: true });
+      expect((r.outputs as Record<string, unknown>).note).toBe(value);
+      expect(r.ruleErrors).toEqual([]);
+    }
+  });
+});
+
+describe('evaluateTable — regexEngine', () => {
+  class Refuse extends RegExp {
+    constructor(pattern: string | RegExp, flags?: string) {
+      super(pattern, flags);
+      throw new Error('refused by the engine');
+    }
+  }
+  const regexEngine = Refuse as unknown as RegExpConstructor;
+
+  it('runs every regex in rule outputs and defaultOutputs through regexEngine', async () => {
+    const outputs = { note: '= $match(s, /^(a+)+$/)' };
+    const rule: DecisionTable = { ...TABLE, rules: [{ id: 'r1', when: cond('r1', 'amount', 'gt', 0), outputs }] };
+    const fallback: DecisionTable = { ...TABLE, rules: [], defaultOutputs: outputs };
+    for (const table of [rule, fallback]) {
+      const r = await evaluateTable(table, { amount: 1, s: 'aa' }, { regexEngine });
+      expect(r.ruleErrors).toEqual([
+        expect.objectContaining({ kind: 'expression', message: expect.stringContaining('refused by the engine') }),
+      ]);
+      expect((await evaluateTable(table, { amount: 1, s: 'aa' })).ruleErrors).toEqual([]);
+    }
+  });
+
+  it('conditions never run a regex from the table', async () => {
+    const table: DecisionTable = {
+      ...TABLE,
+      rules: [{ id: 'r1', when: cond('r1', 's', 'regex', '^(a+)+$', 'string'), outputs: { note: 'x' } }],
+    };
+    const r = await evaluateTable(table, { s: 'aa' });
+    expect(r.matched).toEqual([]);
+    expect(r.ruleErrors).toEqual([expect.objectContaining({ kind: 'uncoverable' })]);
+  });
+});
+
 describe('evaluateTable — uncoverable rules', () => {
   const uncoverable: DecisionTable = {
     ...TABLE,

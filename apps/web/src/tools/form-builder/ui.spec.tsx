@@ -118,6 +118,56 @@ describe("FormBuilderTool preview", () => {
   });
 });
 
+describe("FormBuilderTool edits of a loaded form", () => {
+  const configJson = () => screen.getByLabelText(/config json/i) as HTMLTextAreaElement;
+  const openTab = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+
+  function loadForm(config: unknown) {
+    renderTool();
+    openTab(/^json$/i);
+    fireEvent.change(configJson(), { target: { value: JSON.stringify(config) } });
+    openTab(/^canvas$/i);
+  }
+
+  it("gives new items and groups ids and keys that the form does not use yet", () => {
+    // Every id a counter that restarts on page load would hand out first.
+    const n = Array.from({ length: 20 }, (_, i) => i + 1);
+    const taken = n.flatMap((i) => [`field_${i}`, `c${100 + i}`, `field_${100 + i}`]);
+    const sections = n.flatMap((i) => [`section_${i}`, `g${10 + i}`]);
+    loadForm({
+      version: 1,
+      sections: sections.map((id, s) => ({
+        id,
+        rows: s > 0 ? [] : [{ id: "r1", items: taken.map((t) => ({ id: t, kind: "field", key: t, label: t, component: "Input", dataType: "string" })) }],
+      })),
+    });
+    openTab(/^field$/i);
+    openTab(/^field$/i);
+    openTab(/^group$/i);
+    openTab(/^group$/i);
+    openTab(/^json$/i);
+
+    const out = JSON.parse(configJson().value) as { sections: { id: string; rows: { items: { id: string; key: string }[] }[] }[] };
+    const items = out.sections.flatMap((s) => s.rows).flatMap((r) => r.items);
+    expect(items).toHaveLength(taken.length + 2);
+    expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
+    expect(new Set(items.map((i) => i.key)).size).toBe(items.length);
+    expect(out.sections).toHaveLength(sections.length + 2);
+    expect(new Set(out.sections.map((s) => s.id)).size).toBe(out.sections.length);
+  });
+
+  it("keeps the top-level fields of the form", () => {
+    const top = { version: 2, id: "signup", meta: { team: "growth" }, responsive: { stackBelow: 480 } };
+    loadForm({ ...top, columns: 2, fields: [{ key: "name", label: "Name", component: "Input", dataType: "string" }] });
+    openTab(/^field$/i);
+    openTab(/^json$/i);
+
+    const { sections, ...rest } = JSON.parse(configJson().value);
+    expect(rest).toEqual(top);
+    expect(sections[0].rows[0].items).toHaveLength(2);
+  });
+});
+
 describe("canvas no-overlap invariant", () => {
   it("resolveCards leaves no two cards in a group sharing a cell after a colliding move", () => {
     const cards: PlacedCard[] = [

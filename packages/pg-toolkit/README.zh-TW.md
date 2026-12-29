@@ -15,6 +15,16 @@ PostgreSQL 工具庫，提供跨 ORM (Drizzle, Prisma, Kysely, TypeORM) 共用�
 ### Pure (純函數)
 不依賴資料庫連線的工具函數。
 - `getConnectionStringInfo`: 解析 Connection String，處理 `schema` 參數與 `search_path` options 的合併邏輯。
+- `getOptionsSchemas`: 讀出 `options` 裡 `search_path` 的 schema 名稱。
+- `quoteIdent`: 為識別字加上引號，供 SQL 使用。
+
+### Schema 名稱
+
+- `?schema=App` 與 `targetSchema` 參數都是原樣的名稱。`getConnectionStringInfo` 寫進 `search_path` 時會視需要加引號與跳脫，所以名稱有大寫或空白時，連線用的也是 `checkAndCreateSchema` 建立的那個 schema。
+- `options` 裡的 `search_path` 照伺服器的規則讀：`-c search_path=App` 是 `app`，`-c search_path="App"` 是 `App`；重複設定時以最後一個為準；也支援 `--search_path=app`。`finalSchema` 與 `optionsSchemas` 是不含引號的名稱。
+- 名稱裡的空白要加反斜線：`-c search_path="My\ Schema"`。伺服器會拒絕的清單，`getConnectionStringInfo` 與 `getOptionsSchemas` 會丟錯。
+- `"$user"` 代表目前角色的名稱，會列在 `optionsSchemas`，但不會成為 `finalSchema`。
+- `finalConnectionString` 給 `pg` 與 ORM 使用。`psql` 等 libpq 工具不接受 `schema` 參數。
 
 ## 安裝
 

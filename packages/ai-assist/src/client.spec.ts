@@ -380,6 +380,75 @@ describe('createAiClient — opt-in retry', () => {
   });
 });
 
+describe('createAiClient.stream — retry', () => {
+  const chunk = (delta: object) => `data: ${JSON.stringify({ choices: [{ delta }] })}\n`;
+  const client = () =>
+    createAiClient({
+      baseUrl: 'http://ai.local/v1',
+      model: 'm',
+      auth: noAuth(),
+      retry: { maxRetries: 2, baseDelayMs: 1 },
+    });
+
+  /** Sends `first` (if any), then hangs until the request is aborted. */
+  const stalled = (first?: string) => (_u: unknown, init: RequestInit) => {
+    let sent = first === undefined;
+    return Promise.resolve({
+      ok: true,
+      body: {
+        getReader: () => ({
+          read: () => {
+            if (!sent) {
+              sent = true;
+              return Promise.resolve({ done: false, value: new TextEncoder().encode(first) });
+            }
+            return new Promise((_res, rej) => {
+              init.signal?.addEventListener('abort', () =>
+                rej(Object.assign(new Error('aborted'), { name: 'AbortError' })),
+              );
+            });
+          },
+        }),
+      },
+    } as unknown as Response);
+  };
+
+  it.each([['content'], ['reasoning_content']])(
+    'does not start over once a %s delta was delivered',
+    async (key) => {
+      const fetchMock = vi
+        .fn()
+        .mockImplementationOnce(stalled(chunk({ [key]: 'PART1 ' })))
+        .mockResolvedValue(sseResponse([chunk({ [key]: 'PART1 ' }), chunk({ content: 'PART2' })]));
+      vi.stubGlobal('fetch', fetchMock);
+      const seen: (string | undefined)[] = [];
+      await expect(
+        client().stream({ system: 's', user: 'u', timeoutMs: 30 }, (d) =>
+          seen.push(d.content ?? d.reasoning),
+        ),
+      ).rejects.toMatchObject({ kind: 'timeout' });
+      expect(seen).toEqual(['PART1 ']);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('still retries a failure that comes before the first delta', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('busy', { status: 503 }))
+      .mockImplementationOnce(stalled())
+      .mockResolvedValueOnce(sseResponse([chunk({ content: 'ok' })]));
+    vi.stubGlobal('fetch', fetchMock);
+    const seen: (string | undefined)[] = [];
+    const full = await client().stream({ system: 's', user: 'u', timeoutMs: 30 }, (d) =>
+      seen.push(d.content),
+    );
+    expect(full).toBe('ok');
+    expect(seen).toEqual(['ok']);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});
+
 // 迴歸防護:cancel / timeout 必須在「stream body 讀取期間」仍有效(headers 到達後才拆掉會回歸——見 plan-review blocker)。
 // 造一個 headers 已到、但 body reader 卡住直到 abort 才 reject 的假 Response。
 describe('createAiClient.stream — mid-stream cancel & timeout (regression net)', () => {

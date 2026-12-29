@@ -1,13 +1,14 @@
 import { parse } from 'pg-connection-string';
+import { quoteIdent } from './identifier';
 import { getOptionsSchemas } from './options';
 
 function buildSearchPathOption(schema: string): string {
-  return `-c search_path=${schema}`;
+  // 沒加引號的名稱會被伺服器轉成小寫；options 以空白分隔，反斜線是跳脫字元
+  const name = /^[a-z_][a-z0-9_]*$/.test(schema) ? schema : quoteIdent(schema);
+  return `-c search_path=${name.replace(/[\\\s]/g, '\\$&')}`;
 }
 
 function mergeOptions(existing: string | undefined, schema: string): string {
-  const schemas = getOptionsSchemas(existing);
-  if (schemas.length > 0) return existing ?? '';
   const add = buildSearchPathOption(schema);
   return existing && existing.trim() ? `${existing.trim()} ${add}` : add;
 }
@@ -38,10 +39,13 @@ export function getConnectionStringInfo(
   const optionsSchemas = getOptionsSchemas(options);
   const hasSearchPath = optionsSchemas.length > 0;
 
-  const schemaParam = url?.searchParams.get('schema') ?? undefined;
+  const schemaParam = url?.searchParams.get('schema') || undefined;
+
+  // `$user` 代表登入角色的名稱，不是 schema 名稱
+  const searchPathSchema = optionsSchemas.find((schema) => schema !== '$user');
 
   // options search_path > schema param > targetSchema > public
-  const finalSchema = optionsSchemas[0] ?? schemaParam ?? targetSchema ?? 'public';
+  const finalSchema = searchPathSchema ?? schemaParam ?? (targetSchema || 'public');
 
   // URL rewriting is only possible for URL connection strings.
   if (url) {
@@ -53,8 +57,8 @@ export function getConnectionStringInfo(
     }
 
     // (2) 有 search_path，沒 schema → 補 schema
-    if (!schemaParam && optionsSchemas.length > 0) {
-      url.searchParams.set('schema', optionsSchemas[0]);
+    if (!schemaParam && searchPathSchema) {
+      url.searchParams.set('schema', searchPathSchema);
     }
   }
 

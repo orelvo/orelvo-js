@@ -2,6 +2,9 @@
 # One-shot local E2E for @orelvo/jsonb-query: ensure the PG 11.16, 16, 17 and 18.7 docker
 # containers exist, wait for readiness, then run the vitest e2e suite.
 #
+# sql-filter and pg-filter run this script too, from their own directory: the last
+# line runs the vitest:e2e:run of the package it was started from.
+#
 # Usage:
 #   pnpm -F @orelvo/jsonb-query test:e2e          # start (if needed) + run
 #   pnpm -F @orelvo/jsonb-query test:e2e:down     # remove the containers
@@ -26,8 +29,8 @@ fi
 
 ensure() { # name image port
   if ! docker ps --format '{{.Names}}' | grep -qx "$1"; then
-    docker rm -f "$1" >/dev/null 2>&1 || true
-    docker run -d --name "$1" -e POSTGRES_PASSWORD=e2e -p "127.0.0.1:$3:5432" "$2" >/dev/null
+    # Restart a stopped container; create it only when there is none.
+    docker start "$1" >/dev/null 2>&1 || docker run -d --name "$1" -e POSTGRES_PASSWORD=e2e -p "127.0.0.1:$3:5432" "$2" >/dev/null
     echo "started $1 ($2 on :$3)"
   fi
 }

@@ -54,7 +54,9 @@ callers such as a proxy-backed client — see the auth section below. Retries
 are opt-in (`maxRetries` defaults to `0`, i.e. no behavior change) and only
 retry `429`/`5xx`/timeout responses, honoring `Retry-After` when present (only
 the numeric-seconds form is parsed; an HTTP-date value falls back to
-exponential backoff).
+exponential backoff). `stream` retries only until the first delta is delivered;
+after that a timeout is thrown as is, because a new attempt starts the answer
+over and `onDelta` would receive the same text twice.
 
 Errors are thrown as `AiError` with a `kind` of `'config' | 'http' | 'timeout'
 | 'abort' | 'parse'`, plus optional `status`/`retryAfterMs` for HTTP errors.
@@ -127,9 +129,13 @@ server.
 
 `createAiProxyHandler` builds a framework-agnostic `(req: Request) =>
 Promise<Response>` handler that reads server-side settings (env/secret),
-forwards the client's request body to the upstream gateway with the
+checks the client's request, forwards it to the upstream gateway with the
 server's key, overrides `model` with the server's configured model, and
 passes the response straight through — including SSE streaming bodies.
+
+> **It does not know who is calling.** Anyone who can reach the route can spend
+> your quota. Check the session and apply a rate limit before the handler, as
+> below, and set a spending limit at the provider.
 
 ```typescript
 // app/api/ai/chat/completions/route.ts
@@ -145,8 +151,39 @@ const handler = createAiProxyHandler({
   },
 });
 
-export const POST = handler;
+export const POST = async (req: Request) => {
+  // your own session check and rate limit
+  if (!(await isAllowed(req))) return new Response(null, { status: 401 });
+  return handler(req);
+};
 ```
+
+The handler answers these itself, as JSON `{ error }`, without calling the
+upstream (except `502`):
+
+| Status | When                                                                                |
+| ------ | ----------------------------------------------------------------------------------- |
+| `405`  | The method is not `POST`                                                            |
+| `501`  | `getServerSettings` returned `null`                                                 |
+| `413`  | The body is larger than `maxBodyBytes` (default 262144, 256 KiB)                    |
+| `400`  | The body is not JSON, has no `messages` array, or has a field not in `allowedFields` |
+| `502`  | The upstream could not be reached; the reason goes to the server's `console.error`  |
+
+`allowedFields` defaults to what `createAiClient` sends: `messages`, `stream` and
+`response_format`. A list you pass replaces it, so repeat those you still need:
+
+```typescript
+createAiProxyHandler({
+  getServerSettings,
+  allowedFields: ['messages', 'stream', 'response_format', 'temperature'],
+  maxBodyBytes: 1024 * 1024,
+});
+```
+
+Fields such as `max_tokens`, `n` and `tools` raise the cost of a request; leave
+them out unless you trust the caller. The content of `messages` is not checked.
+When the client disconnects, the upstream request is cancelled, provided the
+framework aborts `req.signal`.
 
 The browser-side client then uses `baseUrl: '/api/ai'` with `noAuth()` (see
 above) — the client appends `/chat/completions`, resolving to the route
@@ -163,8 +200,9 @@ above — so no API key ever reaches the client.
   overriding `model` so the server — not the client — decides which model is
   used.
 
-Pick BYOK for local/dev tools where the user supplies their own key; pick the
-proxy for anything shipped to end users.
+Pick BYOK for local/dev tools where the user supplies their own key. For
+anything shipped to end users pick the proxy, **with your own sign-in check and
+rate limit in front of it**: it hides the key, it does not limit who uses it.
 
 ## API summary
 
@@ -190,8 +228,8 @@ proxy for anything shipped to end users.
 | `isConfigured(s)`                                                                        | function | True when all three settings fields are non-empty                           |
 | `subscribeAiSettings(cb, storage?)`                                                      | function | Same-tab + cross-tab settings change subscription                           |
 | `AI_SETTINGS_KEY`                                                                        | const    | Default storage key for settings                                            |
-| `createAiProxyHandler(opts)`                                                             | function | `(req: Request) => Promise<Response>` transparent server proxy              |
-| `AiProxyOptions`                                                                         | type     | `{ getServerSettings(req) }`                                                |
+| `createAiProxyHandler(opts)`                                                             | function | `(req: Request) => Promise<Response>` server proxy |
+| `AiProxyOptions`                                                                         | type     | `{ getServerSettings(req), allowedFields?, maxBodyBytes? }` |
 | `AiAssistEntry` / `AiLogStore`                                                           | type     | Interaction log entry / store shape                                         |
 | `createAiLog(storageKey, storage?)`                                                      | function | List/append/clear a capped interaction log                                  |
 | `AI_LOG_LIMIT`                                                                           | const    | Max entries kept per log (`50`)                                             |
