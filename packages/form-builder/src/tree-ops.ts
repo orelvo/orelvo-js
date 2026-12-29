@@ -166,7 +166,15 @@ export function moveItemWithinRow(
   return sectionsConfig(config, sections);
 }
 
-/** Move an item to a different row; drops the source row if it becomes empty. */
+/** The first item with this id. Moves compare by reference: an old saved form may hold an id twice. */
+function findItem(sections: FormSection[], itemId: string): FormItem | undefined {
+  return sections.flatMap((s) => s.rows).flatMap((r) => r.items).find((i) => i.id === itemId);
+}
+
+/**
+ * Move an item to a row (its own row included); drops the source row if it becomes empty.
+ * Returns `config` unchanged when the item or the target row does not exist.
+ */
 export function moveItemToRow(
   config: FormConfig,
   itemId: string,
@@ -174,32 +182,23 @@ export function moveItemToRow(
   index?: number,
 ): FormConfig {
   const rawSections = normalizeToSections(config);
+  const item = findItem(rawSections, itemId);
+  const target = rawSections.flatMap((s) => s.rows).find((r) => r.id === targetRowId);
+  if (!item || !target) return config;
 
-  // Find and extract the item
-  let movedItem: FormItem | undefined;
-  const afterRemove = rawSections.map((section) => ({
+  const sections = rawSections.map((section) => ({
     ...section,
     rows: section.rows
       .map((row) => {
-        const found = row.items.find((i) => i.id === itemId);
-        if (found) movedItem = found;
-        return { ...row, items: row.items.filter((i) => i.id !== itemId) };
+        const items = row.items.filter((i) => i !== item);
+        if (row === target) {
+          const at = index === undefined ? items.length : Math.max(0, Math.min(index, items.length));
+          items.splice(at, 0, item);
+        }
+        return { ...row, items };
       })
+      // After the insert, so the target row survives when it was empty or held only this item.
       .filter((row) => row.items.length > 0),
-  }));
-
-  if (!movedItem) return sectionsConfig(config, rawSections);
-
-  const item = movedItem;
-  const sections = afterRemove.map((section) => ({
-    ...section,
-    rows: section.rows.map((row) => {
-      if (row.id !== targetRowId) return row;
-      const items = [...row.items];
-      const at = index === undefined ? items.length : Math.max(0, Math.min(index, items.length));
-      items.splice(at, 0, item);
-      return { ...row, items };
-    }),
   }));
 
   return sectionsConfig(config, sections);
@@ -214,6 +213,8 @@ export function moveItemToRow(
  * becomes empty as a result of the move, it is dropped first, shifting every
  * later index down by one. A caller computing `index` against the original
  * row list must adjust for that case.
+ *
+ * Returns `config` unchanged when the item or the section does not exist.
  */
 export function splitToNewRow(
   config: FormConfig,
@@ -222,30 +223,19 @@ export function splitToNewRow(
   index?: number,
 ): FormConfig {
   const rawSections = normalizeToSections(config);
+  const item = findItem(rawSections, itemId);
+  const target = rawSections.find((s) => s.id === sectionId);
+  if (!item || !target) return config;
 
-  // Extract the item from its current row
-  let movedItem: FormItem | undefined;
-  const afterRemove = rawSections.map((section) => ({
-    ...section,
-    rows: section.rows
-      .map((row) => {
-        const found = row.items.find((i) => i.id === itemId);
-        if (found) movedItem = found;
-        return { ...row, items: row.items.filter((i) => i.id !== itemId) };
-      })
-      .filter((row) => row.items.length > 0),
-  }));
-
-  if (!movedItem) return sectionsConfig(config, rawSections);
-
-  const item = movedItem;
   const newRow: FormRow = { id: nextId(config, 'row'), items: [item] };
-
-  const sections = afterRemove.map((section) => {
-    if (section.id !== sectionId) return section;
-    const rows = [...section.rows];
-    const at = index === undefined ? rows.length : Math.max(0, Math.min(index, rows.length));
-    rows.splice(at, 0, newRow);
+  const sections = rawSections.map((section) => {
+    const rows = section.rows
+      .map((row) => ({ ...row, items: row.items.filter((i) => i !== item) }))
+      .filter((row) => row.items.length > 0);
+    if (section === target) {
+      const at = index === undefined ? rows.length : Math.max(0, Math.min(index, rows.length));
+      rows.splice(at, 0, newRow);
+    }
     return { ...section, rows };
   });
 

@@ -130,7 +130,10 @@ function cardToItem(c: Card): FormItem {
   }
 }
 
-export function cardsToFormConfig(groups: Group[], cards: Card[]): FormConfig {
+/** Top-level form fields the canvas cannot edit; an export must give them back. */
+export type FormTop = Omit<FormConfig, "fields" | "sections" | "columns">;
+
+export function cardsToFormConfig(groups: Group[], cards: Card[], top: FormTop = { version: 1 }): FormConfig {
   const sections: FormSection[] = groups.map((g) => {
     const groupCards = cards
       .filter((c) => c.groupId === g.id)
@@ -145,7 +148,7 @@ export function cardsToFormConfig(groups: Group[], cards: Card[]): FormConfig {
       },
     };
   });
-  return { version: 1, sections };
+  return { ...top, sections };
 }
 
 function labelToString(label: unknown): string {
@@ -154,7 +157,7 @@ function labelToString(label: unknown): string {
   return "";
 }
 
-export function formConfigToCards(config: FormConfig): { groups: Group[]; cards: Card[] } {
+export function formConfigToCards(config: FormConfig): { groups: Group[]; cards: Card[]; top: FormTop } {
   const groups: Group[] = [];
   const cards: Card[] = [];
   // normalizeToSections also accepts a flat top-level fields[] config (the AI assist's
@@ -193,10 +196,15 @@ export function formConfigToCards(config: FormConfig): { groups: Group[]; cards:
       }
     }
   }
-  return { groups, cards };
+  // v1 fields/columns are left out: normalizeToSections has moved them into a section.
+  const { fields: _fields, sections: _sections, columns: _columns, ...top } = config;
+  void _fields;
+  void _sections;
+  void _columns;
+  return { groups, cards, top };
 }
 
 // Parse JSON text → canvas model (throws on invalid FormConfig).
-export function jsonToCards(text: string): { groups: Group[]; cards: Card[] } {
+export function jsonToCards(text: string): { groups: Group[]; cards: Card[]; top: FormTop } {
   return formConfigToCards(parseFormConfig(JSON.parse(text)));
 }

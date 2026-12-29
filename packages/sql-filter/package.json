@@ -27,12 +27,14 @@
     "clean:dist": "pnpm exec rimraf ./dist",
     "build": "pnpm run build:tsdown",
     "build:tsdown": "pnpm run clean && tsdown --config-loader unrun",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit -p tsconfig.spec.json",
     "typecheck:watch": "tsc --noEmit --watch",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\"",
     "lint:fix": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "test": "pnpm run vitest:run",
-    "vitest:run": "vitest --passWithNoTests --run"
+    "vitest:run": "vitest --passWithNoTests --run",
+    "vitest:e2e:run": "vitest --config vitest.config.e2e.mts --passWithNoTests --run",
+    "test:e2e": "bash ../jsonb-query/scripts/e2e.sh"
   },
   "keywords": [
     "sql",
@@ -56,9 +58,11 @@
   ],
   "devDependencies": {
     "@eslint/js": "^9.20.0",
+    "@types/pg": "^8.16.0",
     "eslint": "^9.20.1",
     "eslint-config-prettier": "^10.0.1",
     "npm-run-all": "^4.1.5",
+    "pg": "^8.16.3",
     "prettier": "^3.5.1",
     "rimraf": "^6.0.1",
     "tsdown": "0.17.0-beta.6",

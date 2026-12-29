@@ -13,6 +13,9 @@ import type {
 // `module.exports`) and destructure the functions off it instead.
 const { sign, verify, decode } = jwt;
 
+/** One hour, in seconds. */
+const DEFAULT_EXPIRES_IN = 60 * 60;
+
 export type Secret = string | Buffer;
 
 /** Payload accepted by {@link Jwt.createToken}. Note: a `string`/`Buffer`
@@ -74,9 +77,7 @@ export type VerifyJWTResult<T = JwtPayload> =
 export class Jwt {
   constructor(
     private secret: Secret,
-    private option: SignOptions = {
-      expiresIn: 60 * 60,
-    },
+    private option: SignOptions = {},
   ) {}
 
   static initial(secret: Secret, option?: SignOptions): Jwt {
@@ -92,14 +93,22 @@ export class Jwt {
     return decode(token, { complete: true });
   }
 
-  createToken(
-    payload: SignPayload,
-    options: SignOptions = { expiresIn: this.option.expiresIn },
-  ): string {
-    return sign(payload, this.secret, {
-      ...this.option,
-      ...options,
-    });
+  /**
+   * Sign `payload`. `options` win over the constructor options. An object payload
+   * without its own `exp` always expires: after `expiresIn`, by default an hour.
+   * A `string`/`Buffer` payload cannot carry claims, so it never expires.
+   */
+  createToken(payload: SignPayload, options: SignOptions = {}): string {
+    const merged = { ...this.option, ...options };
+    merged.expiresIn = options.expiresIn ?? this.option.expiresIn;
+    if (merged.expiresIn === undefined) {
+      // jsonwebtoken rejects the key when its value is undefined
+      delete merged.expiresIn;
+      if (typeof payload === 'object' && !Buffer.isBuffer(payload) && (payload as JwtPayload)?.exp === undefined) {
+        merged.expiresIn = DEFAULT_EXPIRES_IN;
+      }
+    }
+    return sign(payload, this.secret, merged);
   }
 
   decodeToken<T = JwtPayload>(token: string): T | null {

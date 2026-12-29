@@ -26,4 +26,20 @@ const result = await evaluateTable(table, { amount: 200000 });
   排在它之前的命中照常生效。`{ strict: true }` 時直接 throw。
 - `decisionTableSchema` / `parseTable` 在解析時即拒絕空的或不完整的 `when`,包含 `elemmatch` 的內層群組。沒有
   「永遠命中」的規則:兜底請用 **`defaultOutputs`** 表達。
+- `"="` 輸出運算失敗,或結果是**空的**(路徑打錯、篩選沒有命中),都是規則錯誤
+  (`kind: "expression"`):該輸出為 `undefined`,問題記入 `result.ruleErrors`,
+  `{ strict: true }` 時直接 throw。`null`、`false`、`0`、`""` 是正常的值。值可能不存在時
+  請寫明:`"= $exists(user.nick) ? user.nick : null"`。
 - 表巢狀(表呼叫表)刻意不做:決策鏈交給編排層(例如 flow 串兩個 decision-table 節點)。
+
+## 安全性
+
+請把決策表當成由可信任的人撰寫的設定。`"="` 輸出不能執行 JavaScript,也只看得到你傳入的
+context,但它能讓程序忙到停不下來:表達式的 1000 ms 上限只在求值步驟之間檢查,**無法中斷單一次
+正規表示式比對或內建函式呼叫**。`$match(s, /^(a+)+$/)` 遇到約 30 個字元就會卡住數秒。
+
+如果表是由不信任的人撰寫,兩件事都要做:
+
+- 傳入線性時間的引擎,輸出裡的每個正規表示式都會改用它:
+  `evaluateTable(table, context, { regexEngine: RE2 })`(條件不會執行正規表示式);
+- 在可以終止的 worker thread 或獨立程序中評估,因為 `regexEngine` 管不到緩慢的內建函式呼叫。

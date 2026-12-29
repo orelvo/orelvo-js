@@ -1,6 +1,6 @@
 # @orelvo/jwt
 
-JWT (JSON Web Token) sign, verify, and decode helper.
+JWT (JSON Web Token) sign, verify, and decode helper. Needs Node.js 18 or later; it does not run in a browser.
 
 ## Installation
 
@@ -28,9 +28,13 @@ Sign and create a JWT token.
 const token = jwt.createToken({ userId: 1, role: 'admin' });
 ```
 
+The options win over those given to `Jwt.initial`. An object payload always expires: after `expiresIn`, or after one hour when neither place sets it. To set the time yourself, put an `exp` claim in the payload and leave `expiresIn` out.
+
+A `string` or `Buffer` payload cannot carry claims, so such a token never expires; `jsonwebtoken` throws when you combine one with `expiresIn`.
+
 ### `decodeToken(token)`
 
-Decode a JWT token without verification.
+Decode a JWT token without verification. Do not trust the result: anyone can write such a token.
 
 ```typescript
 const payload = jwt.decodeToken<{ userId: number }>(token);
@@ -50,7 +54,7 @@ if (result.success) {
 }
 ```
 
-Returns `{ success: boolean, payload: T, err?, errMsg? }`.
+Returns `{ success: true, payload }` or `{ success: false, payload, err, errMsg }`. On failure `payload` is the unverified content, or `null` when the token cannot be decoded: use it for logs only.
 
 ### Error Messages
 

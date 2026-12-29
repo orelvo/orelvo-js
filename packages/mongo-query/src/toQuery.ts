@@ -1,4 +1,5 @@
 import { typeTransfer, type MgoDataType, type ValueType } from '@orelvo/data-transform';
+import { MongoQueryError } from './errors';
 import {
   TermsQuery,
   RegexQuery,
@@ -14,76 +15,92 @@ import {
 
 export type MgoConditionType = 'eq' | 'neq' | 'nin' | 'terms' | 'term' | 'gt' | 'gte' | 'lt' | 'lte' | 'range' | 'regex';
 
+export interface MongoQueryOptions {
+  /** Conditions to compile; any other throws. Default: all. Leave out `regex` on a public endpoint. */
+  allowedConditions?: readonly MgoConditionType[];
+  /** Longest `regex` pattern, in characters. Default 1000. It does not limit how slow a pattern is. */
+  maxPatternLength?: number;
+}
+
+const DATA_TYPES: readonly string[] = ['string', 'number', 'boolean', 'any', 'integer', 'date'] satisfies MgoDataType[];
+
+function convert(value: ValueType, type: MgoDataType): ValueType {
+  if (value === undefined) throw new MongoQueryError('A condition needs a value; use null to match null');
+  try {
+    return typeTransfer(value, type);
+  } catch (err) {
+    throw new MongoQueryError((err as Error).message);
+  }
+}
+
+function toPattern(value: ValueType, maxLength: number): RegExp {
+  if (typeof value !== 'string' && !(value instanceof RegExp)) {
+    throw new MongoQueryError('Condition "regex" needs a string or a RegExp');
+  }
+  if ((typeof value === 'string' ? value : value.source).length > maxLength) {
+    throw new MongoQueryError(`The regex pattern is longer than ${maxLength} characters`);
+  }
+  try {
+    return new RegExp(value);
+  } catch (err) {
+    throw new MongoQueryError((err as Error).message);
+  }
+}
+
+/** Compile one field condition. Throws {@link MongoQueryError} when the condition is not valid. */
 export function toQuery(
   field: string,
   type: MgoDataType,
   condition: MgoConditionType,
   value: ValueType | ValueType[],
+  opts: MongoQueryOptions = {},
 ): Record<string, unknown> {
-  // A field name is used directly as a query key; one starting with `$` would
-  // be interpreted by MongoDB as a top-level operator (NoSQL operator
-  // injection). MongoDB field names may not start with `$`, so reject it.
-  if (field.startsWith('$')) {
-    throw new Error(`Invalid field name: "${field}" must not start with "$"`);
+  if (opts.allowedConditions && !opts.allowedConditions.includes(condition)) {
+    throw new MongoQueryError(`Condition "${String(condition)}" is not allowed`);
   }
-  const values: ValueType[] = (Array.isArray(value) ? value : [value]).map((i) =>
-    typeTransfer(i, type),
-  );
-  const terms = (_field: string, _values: ValueType[]) =>
-    new TermsQuery(_field, _values);
-  const term = terms;
-  const range = (_field: string, _values: ValueType[]) => {
-    const [start, end] = _values as Array<number | Date>;
-    return new RangeQuery(_field, start, end);
-  };
-  const gt = (_field: string, _values: ValueType[]) => {
-    const [value] = _values as Array<number | Date>;
-    return new GTQuery(_field, value);
-  };
-  const gte = (_field: string, _values: ValueType[]) => {
-    const [value] = _values as Array<number | Date>;
-    return new GTEQuery(_field, value);
-  };
-  const lt = (_field: string, _values: ValueType[]) => {
-    const [value] = _values as Array<number | Date>;
-    return new LTQuery(_field, value);
-  };
-  const lte = (_field: string, _values: ValueType[]) => {
-    const [value] = _values as Array<number | Date>;
-    return new LTEQuery(_field, value);
-  };
-  const regex = (_field: string, _values: ValueType[]) => {
-    const [_value] = _values;
-    // The typed data pipeline cannot yield a RegExp (MgoDataType has no
-    // 'regex'), so coerce string patterns here and pass through real RegExps.
-    const pattern = _value instanceof RegExp ? _value : new RegExp(String(_value));
-    return new RegexQuery(_field, pattern);
-  };
-  const eq = (_field: string, _values: ValueType[]) => {
-    const [value] = _values;
-    return new EqQuery(_field, value);
-  };
-  const neq = (_field: string, _values: ValueType[]) => {
-    const [value] = _values;
-    return new NeQuery(_field, value);
-  };
-  const nin = (_field: string, _values: ValueType[]) => new NinQuery(_field, _values);
-  const handlers = {
-    terms,
-    term,
-    gt,
-    gte,
-    lt,
-    lte,
-    regex,
-    range,
-    eq,
-    neq,
-    nin,
-  };
-  const handler = handlers[condition];
-  if (!handler) {
-    throw new Error(`Unknown condition: "${condition}"`);
+  if (!DATA_TYPES.includes(type)) {
+    throw new MongoQueryError(`Unknown dataType: "${String(type)}"`);
   }
-  return handler(field, values);
+  const values = (Array.isArray(value) ? value : [value]).map((i) => convert(i, type));
+
+  const exactly = (count: number): ValueType[] => {
+    if (values.length !== count) {
+      throw new MongoQueryError(`Condition "${condition}" needs ${count} value(s), got ${values.length}`);
+    }
+    return values;
+  };
+  const bounds = (count: number): Array<number | Date> => {
+    if (exactly(count).includes(null)) {
+      throw new MongoQueryError(`Condition "${condition}" cannot compare with null`);
+    }
+    return values as Array<number | Date>;
+  };
+
+  switch (condition) {
+    case 'eq':
+      return new EqQuery(field, exactly(1)[0]);
+    case 'neq':
+      return new NeQuery(field, exactly(1)[0]);
+    case 'term':
+    case 'terms':
+      return new TermsQuery(field, values);
+    case 'nin':
+      return new NinQuery(field, values);
+    case 'gt':
+      return new GTQuery(field, bounds(1)[0]);
+    case 'gte':
+      return new GTEQuery(field, bounds(1)[0]);
+    case 'lt':
+      return new LTQuery(field, bounds(1)[0]);
+    case 'lte':
+      return new LTEQuery(field, bounds(1)[0]);
+    case 'range': {
+      const [start, end] = bounds(2);
+      return new RangeQuery(field, start, end);
+    }
+    case 'regex':
+      return new RegexQuery(field, toPattern(exactly(1)[0], opts.maxPatternLength ?? 1000));
+    default:
+      throw new MongoQueryError(`Unknown condition: "${String(condition)}"`);
+  }
 }

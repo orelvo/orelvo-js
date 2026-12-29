@@ -259,14 +259,18 @@ export function createAiClient(arg: AiSettings | AiClientConfig): AiClient {
   };
 
   // 預設 maxRetries:0 → 只跑一次、first error 即拋 → 與今天行為等價。(迴圈變數用 n,避免遮蔽上面的 attempt。)
-  const withRetry = async <T>(fn: () => Promise<T>, signal?: AbortSignal): Promise<T> => {
+  const withRetry = async <T>(
+    fn: () => Promise<T>,
+    signal?: AbortSignal,
+    canRetry: () => boolean = () => true,
+  ): Promise<T> => {
     const max = retry?.maxRetries ?? 0;
     const base = retry?.baseDelayMs ?? DEFAULT_BASE_DELAY_MS;
     for (let n = 0; ; n++) {
       try {
         return await fn();
       } catch (e) {
-        if (!(e instanceof AiError) || n >= max || !isRetryable(e)) throw e;
+        if (!(e instanceof AiError) || n >= max || !isRetryable(e) || !canRetry()) throw e;
         const ra = retry?.respectRetryAfter === false ? undefined : e.retryAfterMs;
         await sleep(ra ?? base * 2 ** n, signal);
       }
@@ -284,7 +288,13 @@ export function createAiClient(arg: AiSettings | AiClientConfig): AiClient {
       onDelta: (d: StreamDelta) => void,
     ): Promise<string> {
       guard();
-      return withRetry(() => attempt(req, true, onDelta), req.signal);
+      // A retry starts the answer over, so once a delta is out it would deliver the same text twice.
+      let delivered = false;
+      const deliver = (d: StreamDelta) => {
+        delivered = true;
+        onDelta(d);
+      };
+      return withRetry(() => attempt(req, true, deliver), req.signal, () => !delivered);
     },
   };
 }
