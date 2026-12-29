@@ -25,6 +25,7 @@ import {
   PanelBottom,
 } from "lucide-react";
 
+import { addSection, makeItem } from "@orelvo/form-builder";
 import { ConfigForm } from "@orelvo/form-builder-ui";
 import type { ActionMeta, SubmissionMeta } from "@orelvo/form-builder-ui";
 import type { Card, Group, Kind, Component } from "./model";
@@ -196,9 +197,6 @@ const COMPONENT_PALETTE: Array<{
   },
 ];
 
-let seq = 100;
-let gseq = 10;
-
 export function FormBuilderTool() {
   const t = useTranslations("ToolUI");
   const locale = useLocale();
@@ -206,6 +204,7 @@ export function FormBuilderTool() {
   const aiLabels = useAiPanelLabels();
   const [groups, setGroups] = React.useState<Group[]>(SEED_GROUPS);
   const [cards, setCards] = React.useState<Card[]>(SEED_CARDS);
+  const [top, setTop] = React.useState(SEED.top);
   const [selected, setSelected] = React.useState<string | null>(null);
   // Mobile only: the config panel is a full-screen overlay. Selection (set on
   // pointer-down for drag/highlight) must NOT open it, or a press-to-drag would
@@ -249,8 +248,8 @@ export function FormBuilderTool() {
   // Memoize to keep a stable reference: onPayloadChange fires on config changes,
   // so an unstable formConfig would create an infinite re-render loop.
   const formConfig = React.useMemo(
-    () => cardsToFormConfig(groups, cards),
-    [groups, cards],
+    () => cardsToFormConfig(groups, cards, top),
+    [groups, cards, top],
   );
 
   // Memoized wrapper of createPreviewFetcher for stable reference across renders
@@ -426,8 +425,7 @@ export function FormBuilderTool() {
     const maxRow = cards
       .filter((c) => c.groupId === groupId)
       .reduce((m, c) => Math.max(m, c.row), 0);
-    seq += 1;
-    const id = `c${seq}`;
+    const { id } = makeItem(formConfig, kind); // unused in the form, so it is a free key too
     const comp = kind === "field" ? (component ?? "Input") : undefined;
     setCards((cs) => [
       ...cs,
@@ -437,7 +435,7 @@ export function FormBuilderTool() {
         kind,
         label: component ?? KIND_META[kind].label,
         ...(kind === "field"
-          ? { key: `field_${seq}`, component: comp as Component }
+          ? { key: id, component: comp as Component }
           : {}),
         col: 1,
         span: kind === "field" ? 6 : 12,
@@ -447,11 +445,17 @@ export function FormBuilderTool() {
     setSelected(id);
   }
 
+  // Throws on an invalid config, before anything changes.
+  function loadJson(text: string) {
+    const loaded = jsonToCards(text);
+    setGroups(loaded.groups);
+    setCards(loaded.cards);
+    setTop(loaded.top);
+  }
+
   function applyJson(text: string) {
     try {
-      const { groups: g, cards: c } = jsonToCards(text);
-      setGroups(g);
-      setCards(c);
+      loadJson(text);
       setJsonError(null);
     } catch (err) {
       setJsonError(err instanceof Error ? err.message : "invalid config");
@@ -552,9 +556,7 @@ export function FormBuilderTool() {
                 parseNlFormResponse,
               );
               if (out === null) return null;
-              const { groups: g, cards: c } = jsonToCards(out);
-              setGroups(g);
-              setCards(c);
+              loadJson(out);
               return { kind: "generate", prompt: input, appliedJson: out };
             },
           },
@@ -629,16 +631,17 @@ export function FormBuilderTool() {
               <div className="ml-auto flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    const id = addSection(formConfig).sections!.at(-1)!.id;
                     setGroups((gs) => [
                       ...gs,
                       {
-                        id: `g${(gseq += 1)}`,
+                        id,
                         title: `Section ${gs.length + 1}`,
                         collapsed: false,
                       },
-                    ])
-                  }
+                    ]);
+                  }}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-primary bg-card/40 px-3 py-1.5 font-mono text-xs text-primary transition-colors hover:bg-primary/10"
                 >
                   <Plus className="size-3.5" />
