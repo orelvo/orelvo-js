@@ -155,7 +155,7 @@ const schema = inferSchema([{ age: 36, name: "Ada" }]); // → FieldSchema[]
 
 ³ `elemmatch` 帶的是巢狀 `BuilderGroup`(在 `condition.filters`),而非純量值。
 
-⁴ **sql-filter** 的欄位層對 `range`/`terms`/`iX` 家族依欄位 `type` 有不同的允許範圍 —— 例如 `range` 只有 numeric/timestamp(`text` 沒有),`terms` 在 `boolean` 上不可用;詳見 [@orelvo/sql-filter](../sql-filter#column-operator-與型別) 的每型別對照表。
+⁴ **sql-filter** 的欄位層對 `range`/`terms`/`iX` 家族依欄位 `type` 有不同的允許範圍 —— 例如 `range` 只有 numeric/integer/timestamp(`text` 沒有),`terms` 在 `boolean` 上不可用;詳見 [@orelvo/sql-filter](../sql-filter#column-operator-與型別) 的每型別對照表。
 
 arity 來自共用的 `arity.ts`(單一真相);各引擎的 ✓ 標記是依各引擎 `operators()` 維護。`@orelvo/filter-builder-ui` 裡有一個 drift-guard 測試(`operators.spec.ts`)確保任何引擎回傳的 operator 都存在於 `OPERATOR_KEYS`,所以**新增**的 operator 不會被漏掉——但表中的 ✓/– 格是人工核對,若有疑問請以各引擎自己的 README 為準。
 

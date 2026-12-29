@@ -84,7 +84,7 @@ Operators are validated against each column's declared `type`:
 | `ColumnType` | allowed `ColumnOperator` |
 |--------------|--------------------------|
 | `text` | `eq` `neq` `isnull` `isnotnull` `contains` `startswith` `endswith` `icontains` `istartswith` `iendswith` `ieq` `ineq` `terms` `gt` `gte` `lt` `lte` |
-| `numeric` / `timestamp` | `eq` `neq` `isnull` `isnotnull` `gt` `gte` `lt` `lte` `terms` `range` |
+| `numeric` / `integer` / `timestamp` | `eq` `neq` `isnull` `isnotnull` `gt` `gte` `lt` `lte` `terms` `range` |
 | `uuid` | `eq` `neq` `isnull` `isnotnull` `terms` |
 | `boolean` | `eq` `neq` `isnull` `isnotnull` |
 
@@ -98,6 +98,31 @@ wildcards). For case-insensitive matching use the `iX` family: `icontains`/
 of dropping the row. `terms` takes a non-empty array and renders
 `= ANY($n)` — the whole array is bound as **one** parameter, not one per
 element. `range` takes a `[lo, hi]` pair and renders `BETWEEN $n AND $n+1`.
+
+### Integer columns
+
+Declare a PostgreSQL `integer` column as `integer`, not `numeric`:
+
+```ts
+const config: ColumnConfig = { qty: { column: "qty", type: "integer" } };
+
+buildColumnQuery(config, { logic: "and", filters: [{ column: "qty", operator: "gt", value: 1.5 }] });
+// throws ColumnQueryError (INVALID_VALUE)
+```
+
+Every value, including each element of `terms` and both ends of `range`, must be
+a whole number from -2147483648 to 2147483647, given as a `number`, a `bigint` or
+a string of digits with an optional sign. Anything else throws `ColumnQueryError`
+(`INVALID_VALUE`) before there is a query. The SQL is the same as for `numeric`.
+
+With `numeric` on an integer column the value is not checked. PostgreSQL reads the
+parameter as an `integer` and the query itself fails, with an error such as
+`invalid input syntax for type integer: "1.5"` or
+`value "2147483648" is out of range for type integer`.
+
+There is no type for `smallint` or `bigint` yet. Keep `numeric` for them and check
+the values yourself: `integer` would refuse valid `bigint` values and let through
+values too large for `smallint`.
 
 Values are single-value except `terms` (array) and `range` (2-element array);
 `isnull`/`isnotnull` take none. An unknown column or a type-disallowed operator

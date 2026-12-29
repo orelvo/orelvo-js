@@ -77,7 +77,7 @@ from the canonical spelling for the same concept.
   covers scalar comparisons (`eq, neq, gt, gte, lt, lte`), null checks (`isnull, isnotnull`), the
   LIKE text ops (`contains, startswith, endswith`), the case-insensitive `iX` family
   (`ieq, ineq, icontains, istartswith, iendswith`), and `terms`/`range` — all **type-scoped** via
-  `ALLOWED` (e.g. LIKE + `iX` are text-only, `range` is numeric/timestamp, `boolean` allows only
+  `ALLOWED` (e.g. LIKE + `iX` are text-only, `range` is numeric/integer/timestamp, `boolean` allows only
   `eq/neq/isnull/isnotnull`). Object/array ops (`haskey`/`containsall`/`isempty`/`elemmatch`) are
   not supported and throw `UNSUPPORTED_OPERATOR`.
 - **`jsonb-query`** — the widest set and the canonical spelling: scalar + `terms`/`range`/`iX`
