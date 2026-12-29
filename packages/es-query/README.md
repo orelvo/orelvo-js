@@ -102,6 +102,32 @@ The `condition` maps directly to an Elasticsearch clause. For `eq` / `neq`, set
 
 `multiMatch` / `combinedFields` read the `fields` array on the condition.
 
+## Invalid input and limits
+
+`buildEsQuery`, `buildSearchBody` and `toClause` throw an `EsQueryError` instead of building a
+query that means something else:
+
+- a `logic` other than `and`, `or`, `not`, `nor` (lower case), a node that is neither a group nor
+  a condition, or one that is both
+- an unknown `condition`, `dataType` or `dialect`, or a value that does not convert to the `dataType`
+- a value that is not a string, a finite number, a boolean or a valid `Date` — so neither an object
+  nor `null` (use `isNull`)
+- the wrong number of values: `between` takes two, `in` / `notIn` any number, the others one
+- a `fields` that is not a non-empty array of field names
+- a term for `contains`, `startsWith`, `endsWith`, `fuzzy` or `regex` that is longer than 1000 characters
+
+An empty group compiles to its boolean identity: `and` / `nor` match every document, `or` / `not`
+match none. If an empty filter must not return everything, check for it before you compile.
+
+`contains` and `endsWith` start with a wildcard, and a `regex` can be as costly as its author likes:
+these scan many terms. When the filter comes from outside, pass the conditions you want to support:
+
+```ts
+buildEsQuery(tree, { allowedConditions: ['eq', 'in', 'between', 'match'], maxPatternLength: 100 });
+```
+
+The package does not know your mapping: check that the caller may query each `field` (and `fields`).
+
 ## Dialect
 
 ```ts
