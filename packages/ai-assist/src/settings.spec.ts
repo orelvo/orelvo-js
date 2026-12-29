@@ -30,6 +30,32 @@ describe('ai settings storage', () => {
     expect(loadAiSettings()).toBeNull();
   });
 
+  it('stores under an orelvo key', () => {
+    expect(AI_SETTINGS_KEY).toBe('orelvo.ai.settings');
+  });
+
+  describe('settings saved under the key of the earlier versions', () => {
+    const OLD_KEY = 'rfjs.ai.settings';
+    const old = { baseUrl: 'old', apiKey: 'k', model: 'm' };
+    beforeEach(() => localStorage.setItem(OLD_KEY, JSON.stringify(old)));
+
+    it('are still read', () => {
+      expect(loadAiSettings()).toEqual(old);
+    });
+
+    it('are replaced on save, so the old API key does not stay behind', () => {
+      saveAiSettings({ ...old, baseUrl: 'new' });
+      expect(loadAiSettings()?.baseUrl).toBe('new');
+      expect(localStorage.getItem(OLD_KEY)).toBeNull();
+    });
+
+    it('are removed on clear', () => {
+      clearAiSettings();
+      expect(loadAiSettings()).toBeNull();
+      expect(localStorage.getItem(OLD_KEY)).toBeNull();
+    });
+  });
+
   it('isConfigured requires all three fields non-empty', () => {
     expect(isConfigured(null)).toBe(false);
     expect(isConfigured({ baseUrl: '', apiKey: 'k', model: 'm' })).toBe(false);

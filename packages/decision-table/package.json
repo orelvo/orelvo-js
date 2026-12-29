@@ -52,11 +52,15 @@
   "homepage": "https://js.orelvo.com/packages/decision-table",
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "README.zh-TW.md"
   ],
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
-    "@orelvo/data-expr": "workspace:*",
-    "@orelvo/filter-builder": "workspace:*",
+    "@orelvo/data-expr": "workspace:^",
+    "@orelvo/filter-builder": "workspace:^",
     "zod": "^4.6.6"
   },
   "devDependencies": {

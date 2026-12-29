@@ -66,7 +66,7 @@ npm i @orelvo/filter-builder @orelvo/filter-builder-ui   # + peer: react, react-
 ```
 
 > ⚠️ `@orelvo/filter-builder` hard-depends on every engine
-> (`pg-filter`, `jsonb-query`, `sql-filter`, `mongo-query`, `data-filter`,
+> (`pg-filter`, `jsonb-query`, `sql-filter`, `mongo-query`, `es-query`, `data-filter`,
 > `data-transform`). Using it — or the UI — pulls them all in, even if you only
 > compile to one target. For a minimal footprint with a single engine and no
 > visual builder, install that engine alone.
@@ -116,7 +116,7 @@ import {
   inferSchema, runLiveMatch,
 } from "@orelvo/filter-builder";
 
-const id = () => crypto.randomUUID();
+const id = () => crypto.randomUUID(); // Node.js 18 has no global crypto: import it from "node:crypto"
 
 // 1. build / edit the canonical tree (immutable ops return a new tree)
 let tree = emptyGroup(id);
@@ -128,7 +128,9 @@ tree = updateNode(tree, condId, { field: "age", dataType: "numeric", operator: "
 const out = getEngine("jsonb").compile(treeToFilterGroup(tree), {
   fields: [{ path: "age", kind: "jsonb", dataType: "numeric" }],
 });
-// → { ok: true, primary: '(("data" #>> $1)::numeric > $2)', secondary: '[["age"],18]' }
+// → { ok: true, primary, secondary }
+// primary:   (case when jsonb_typeof("data" #> $1) = 'number' then (("data" #>> $1)::numeric > $2) else false end)
+// secondary: the parameters as JSON, [["age"], 18]
 
 // 2b. …or evaluate it in memory
 const { matched } = runLiveMatch([{ age: 36 }, { age: 12 }], tree); // → [{ age: 36 }]

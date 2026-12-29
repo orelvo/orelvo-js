@@ -6,13 +6,16 @@ import type {
   SearchTransport,
 } from '../types';
 
+// `any`: the methods of the real clients require parameters, so a narrower type would refuse them.
+/* eslint-disable @typescript-eslint/no-explicit-any */
 export interface ElasticClientLike {
-  search(params: Record<string, unknown>): Promise<unknown>;
-  count(params: Record<string, unknown>): Promise<{ count: number }>;
-  msearch(params: Record<string, unknown>): Promise<{ responses: unknown[] }>;
-  openPointInTime(params: Record<string, unknown>): Promise<{ id: string }>;
-  closePointInTime(params: Record<string, unknown>): Promise<unknown>;
+  search(params: any): Promise<unknown>;
+  count(params: any): Promise<{ count: number }>;
+  msearch(params: any): Promise<{ responses: unknown[] }>;
+  openPointInTime(params: any): Promise<{ id: string }>;
+  closePointInTime(params: any): Promise<unknown>;
 }
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 export function fromElasticClient(client: ElasticClientLike): SearchTransport {
   return {

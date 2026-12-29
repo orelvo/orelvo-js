@@ -51,10 +51,14 @@
   "homepage": "https://js.orelvo.com/packages/table-builder",
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "README.zh-TW.md"
   ],
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
-    "@orelvo/data-schema": "workspace:*",
+    "@orelvo/data-schema": "workspace:^",
     "zod": "^4.6.6"
   },
   "devDependencies": {

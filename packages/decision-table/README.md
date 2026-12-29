@@ -6,6 +6,12 @@ elemmatch), outputs are constants or [`@orelvo/data-expr`](../data-expr) `"="` e
 evaluated against the context, with `first` / `collect` hit policies and optional
 `defaultOutputs`.
 
+## Installation
+
+```bash
+npm install @orelvo/decision-table
+```
+
 ## Usage
 
 ```ts
@@ -16,7 +22,26 @@ const table: DecisionTable = {
   outputs: [{ key: 'approver' }],
   hitPolicy: 'first',
   rules: [
-    { id: 'big', when: /* BuilderGroup: amount > 100000 */ group, outputs: { approver: 'CFO' } },
+    {
+      id: 'big',
+      // a filter-builder tree: amount > 100000
+      when: {
+        id: 'root',
+        kind: 'group',
+        logic: 'and',
+        children: [
+          {
+            id: 'c1',
+            kind: 'condition',
+            field: 'amount',
+            dataType: 'numeric',
+            operator: 'gt',
+            value: 100000,
+          },
+        ],
+      },
+      outputs: { approver: 'CFO' },
+    },
   ],
   defaultOutputs: { approver: 'Direct Manager' },
 };

@@ -43,16 +43,22 @@
     "url": "git+https://github.com/orelvo/orelvo-js.git",
     "directory": "packages/form-builder"
   },
+  "bugs": "https://github.com/orelvo/orelvo-js/issues",
+  "homepage": "https://js.orelvo.com/packages/form-builder",
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "README.zh-TW.md"
   ],
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
-    "@orelvo/data-expr": "workspace:*",
-    "@orelvo/data-filter": "workspace:*",
-    "@orelvo/data-transform": "workspace:*",
-    "@orelvo/object-utils": "workspace:*",
-    "@orelvo/table-builder": "workspace:*",
+    "@orelvo/data-expr": "workspace:^",
+    "@orelvo/data-filter": "workspace:^",
+    "@orelvo/data-transform": "workspace:^",
+    "@orelvo/object-utils": "workspace:^",
+    "@orelvo/table-builder": "workspace:^",
     "zod": "^4.6.6"
   },
   "devDependencies": {

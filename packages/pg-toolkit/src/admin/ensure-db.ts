@@ -7,7 +7,9 @@ export async function checkAndCreateDB(connectionString: string): Promise<void> 
   // Re-serialising a URL string here would corrupt credentials containing
   // URL-special characters (e.g. `@`, `:`).
   const config = toPgConfig(connectionString);
-  const targetDb = config.database ?? 'orm';
+  // Without a name, let pg pick the one a connection would get: PGDATABASE, else the user name.
+  const targetDb = config.database || new Client(config).database;
+  if (!targetDb) throw new Error('No database name, and no user name to derive it from');
   const client = new Client({ ...config, database: 'postgres' });
   let isConnected = false;
 
@@ -19,9 +21,7 @@ export async function checkAndCreateDB(connectionString: string): Promise<void> 
     ]);
 
     if (res.rowCount === 0) {
-      console.log(`Database "${targetDb}" does not exist. Creating...`);
       await client.query(`CREATE DATABASE ${quoteIdent(targetDb)}`);
-      console.log(`Database "${targetDb}" created successfully.`);
     }
   } catch (error) {
     // eslint-disable-next-line @typescript-eslint/restrict-template-expressions

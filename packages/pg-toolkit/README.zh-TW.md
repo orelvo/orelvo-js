@@ -9,7 +9,7 @@ PostgreSQL 工具庫，提供跨 ORM (Drizzle, Prisma, Kysely, TypeORM) 共用�
 - `ensureSeedHistoryTable`: 建立並管理種子資料執行紀錄表 (`__seed_history`)。
 - `checkSeedExecuted`: 檢查特定種子資料是否已執行。
 - `recordSeedExecution`: 紀錄種子資料執行狀態。
-- `checkAndCreateDB`: 檢查並自動建立資料庫。管理連線沿用 Connection String 的所有參數，只改資料庫名稱：TLS 設定會生效，`statement_timeout`、`query_timeout` 與 `options` 也會套用到 `CREATE DATABASE`。
+- `checkAndCreateDB`: 檢查並自動建立資料庫。管理連線沿用 Connection String 的所有參數，只改資料庫名稱：TLS 設定會生效，`statement_timeout`、`query_timeout` 與 `options` 也會套用到 `CREATE DATABASE`。連線字串沒寫資料庫名稱時，用的是 `pg` 會連的那一個：`PGDATABASE`，沒有的話是使用者名稱。
 - `checkAndCreateSchema`: 檢查並自動建立 Schema。
 
 ### Pure (純函數)
@@ -29,10 +29,12 @@ PostgreSQL 工具庫，提供跨 ORM (Drizzle, Prisma, Kysely, TypeORM) 共用�
 ## 安裝
 
 ```bash
-npm install @orelvo/pg-toolkit
+npm install @orelvo/pg-toolkit pg
 # 或
-pnpm add @orelvo/pg-toolkit
+pnpm add @orelvo/pg-toolkit pg
 ```
+
+只有 `@orelvo/pg-toolkit/admin` 需要 `pg`；TypeScript 專案另外需要 `@types/pg`。
 
 ## 使用範例
 

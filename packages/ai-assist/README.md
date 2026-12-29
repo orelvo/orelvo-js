@@ -112,14 +112,17 @@ const unsubscribe = subscribeAiSettings(() => {
   console.log('settings changed (same tab or another tab)');
 }, storage);
 
-const log = createAiLog('rfjs.ai.log.myTool', storage);
+const log = createAiLog('my-app.ai.log', storage);
 log.append({
-  id: crypto.randomUUID(),
+  id: crypto.randomUUID(), // any unique string
   kind: 'generate',
   prompt: '...',
   at: new Date().toISOString(),
 });
 ```
+
+`createBrowserStorage()` does not throw when the browser refuses to store (storage
+blocked or full): the value is then kept in memory until the page closes.
 
 Any object implementing `AiStorage` works in place of `createBrowserStorage()`
 — for example an in-memory map in tests, or a cookie/KV-backed adapter on the

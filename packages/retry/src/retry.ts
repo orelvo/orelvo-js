@@ -21,9 +21,6 @@ export class RetryHelper {
         } catch (error) {
           if (maxRetryTimes > count) {
             count++;
-            console.log(
-              `retry maxRetryTimes: ${maxRetryTimes}, period: ${periodMs} ms, retry: ${count}`,
-            );
             await delay(periodMs);
             return asyncRetry(count);
           } else {

@@ -8,24 +8,48 @@ export interface AiStorage {
 }
 
 /** 同分頁存/清時派送（storage 事件只跨分頁，同分頁不觸發）。 */
-const AI_STORAGE_EVENT = 'rfjs:ai-storage';
+const AI_STORAGE_EVENT = 'orelvo:ai-storage';
 
-/** 預設 adapter：localStorage + 同分頁自訂事件 + 跨分頁 storage 事件。SSR 安全（window 守衛）。 */
+/** 瀏覽器拒絕寫入（封鎖儲存、空間已滿）時的替代；每次呼叫都會建新的 adapter，所以放在模組層。 */
+const unsaved = new Map<string, string>();
+
+/**
+ * 預設 adapter：localStorage + 同分頁自訂事件 + 跨分頁 storage 事件。SSR 安全（window 守衛）。
+ * 瀏覽器拒絕儲存時不拋錯，值只留到頁面關閉。
+ */
 export function createBrowserStorage(): AiStorage {
   const notify = () => {
     if (typeof window !== 'undefined') window.dispatchEvent(new Event(AI_STORAGE_EVENT));
   };
   return {
-    get: (key) =>
-      typeof window === 'undefined' ? null : window.localStorage.getItem(key),
+    get: (key) => {
+      if (typeof window === 'undefined') return null;
+      const value = unsaved.get(key);
+      if (value !== undefined) return value;
+      try {
+        return window.localStorage.getItem(key);
+      } catch {
+        return null;
+      }
+    },
     set: (key, value) => {
       if (typeof window === 'undefined') return;
-      window.localStorage.setItem(key, value);
+      try {
+        window.localStorage.setItem(key, value);
+        unsaved.delete(key);
+      } catch {
+        unsaved.set(key, value);
+      }
       notify();
     },
     remove: (key) => {
       if (typeof window === 'undefined') return;
-      window.localStorage.removeItem(key);
+      unsaved.delete(key);
+      try {
+        window.localStorage.removeItem(key);
+      } catch {
+        // 儲存被封鎖：裡面沒有東西可刪
+      }
       notify();
     },
     subscribe: (callback) => {
