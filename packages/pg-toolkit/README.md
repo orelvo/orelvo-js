@@ -15,6 +15,16 @@ Provides database-level management functions, useful for CI/CD or environment in
 ### Pure
 Utility functions that do not depend on database connections.
 - `getConnectionStringInfo`: Parses Connection Strings, handling logic for `schema` parameters and merging `search_path` options.
+- `getOptionsSchemas`: Reads the schema names of the `search_path` in an `options` value.
+- `quoteIdent`: Quotes an identifier for use in SQL.
+
+### Schema names
+
+- `?schema=App` and the `targetSchema` argument are exact names. `getConnectionStringInfo` quotes and escapes them in `search_path` when needed, so the connection uses the schema that `checkAndCreateSchema` creates, also with upper case or spaces.
+- `search_path` in `options` is read the way the server reads it: `-c search_path=App` means `app`, `-c search_path="App"` means `App`, the last one counts when there are several, and `--search_path=app` works too. `finalSchema` and `optionsSchemas` are plain names without quotes.
+- A space inside a name needs a backslash: `-c search_path="My\ Schema"`. For a list that the server would refuse, `getConnectionStringInfo` and `getOptionsSchemas` throw.
+- `"$user"` stands for the name of the current role, so it is listed in `optionsSchemas` but never becomes `finalSchema`.
+- `finalConnectionString` is for `pg` and ORMs. `psql` and other libpq tools refuse the `schema` parameter.
 
 ## Installation
 
