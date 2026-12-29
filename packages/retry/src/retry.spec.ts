@@ -1,5 +1,9 @@
-import { it, expect } from 'vitest';
+import { afterEach, it, expect, vi } from 'vitest';
 import { retry } from './retry';
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 it('Test retry', async () => {
   let count = 0;
@@ -29,4 +33,27 @@ it('rejects with the last error once a promise-returning job runs out of retries
   const job = () => Promise.reject(new Error(`fail ${++count}`));
   await expect(retry(job, 1, 2)).rejects.toThrow('fail 3');
   expect(count).toBe(3);
+});
+
+it('calls the job once when maxRetryTimes is 0', async () => {
+  const job = vi.fn(() => Promise.reject(new Error('fail')));
+  await expect(retry(job, 1, 0)).rejects.toThrow('fail');
+  expect(job).toHaveBeenCalledTimes(1);
+});
+
+it('waits periodMs before every retry, and not after the last one', async () => {
+  vi.useFakeTimers();
+  const job = vi.fn(() => Promise.reject(new Error('fail')));
+  const result = expect(retry(job, 500, 2)).rejects.toThrow('fail');
+
+  await vi.advanceTimersByTimeAsync(499);
+  expect(job).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(job).toHaveBeenCalledTimes(2);
+  await vi.advanceTimersByTimeAsync(499);
+  expect(job).toHaveBeenCalledTimes(2);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(job).toHaveBeenCalledTimes(3);
+  expect(vi.getTimerCount()).toBe(0);
+  await result;
 });
