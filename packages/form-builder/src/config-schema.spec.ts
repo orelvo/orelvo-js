@@ -611,3 +611,27 @@ describe('result item table (mode:table)', () => {
     expect(FormConfigSchema.safeParse(bad).success).toBe(false);
   });
 });
+
+describe('FormConfigSchema — field keys', () => {
+  const field = (key: string) => ({ key, label: key, component: 'Input', dataType: 'string' });
+  const item = (id: string, key: string) => ({ ...field(key), id, kind: 'field' });
+
+  it('rejects a duplicate key in fields and names it', () => {
+    const r = FormConfigSchema.safeParse({ version: 1, fields: [field('a'), field('b'), field('a')] });
+    expect(r.error!.issues.map((i) => i.message)).toEqual(['Duplicate field key "a"']);
+  });
+
+  it('rejects a duplicate key across rows and sections', () => {
+    const sections = [
+      { id: 's1', rows: [{ id: 'r1', items: [item('i1', 'a')] }] },
+      { id: 's2', rows: [{ id: 'r2', items: [item('i2', 'a'), { id: 'a', kind: 'divider' }] }] },
+    ];
+    const r = FormConfigSchema.safeParse({ version: 1, sections });
+    expect(r.error!.issues.map((i) => i.message)).toEqual(['Duplicate field key "a"']);
+  });
+
+  it('rejects __proto__ as a key, and accepts other names found on Object.prototype', () => {
+    expect(FormConfigSchema.safeParse({ version: 1, fields: [field('__proto__')] }).success).toBe(false);
+    expect(FormConfigSchema.safeParse({ version: 1, fields: [field('constructor'), field('toString')] }).success).toBe(true);
+  });
+});

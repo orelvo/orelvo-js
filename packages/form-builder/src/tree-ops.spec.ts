@@ -11,6 +11,7 @@ import {
   addSection,
   setSectionColumns,
 } from './tree-ops';
+import type { FormConfig } from './types';
 
 // Base config with one section, one row, two field items
 const base = () =>
@@ -475,5 +476,37 @@ describe('generated ids are unique within the form being edited', () => {
     };
     expect(ops.makeItem(c, 'field').id).toBe('field_2');
     expect(ops.addRow(c, 's1').sections![0].rows).toHaveLength(2);
+  });
+});
+
+describe('moving an item never loses it', () => {
+  const div = (id: string) => ({ id, kind: 'divider' as const });
+  const form = (): FormConfig => ({
+    version: 1,
+    sections: [{ id: 's1', rows: [{ id: 'r1', items: [div('a')] }, { id: 'r2', items: [div('b'), div('c')] }, { id: 'empty', items: [] }] }],
+  });
+  const ids = (c: FormConfig) => c.sections!.map((s) => s.rows.map((r) => r.items.map((i) => i.id)));
+
+  it('returns the form unchanged when the target row or section does not exist', () => {
+    const cfg = form();
+    expect(moveItemToRow(cfg, 'a', 'nope')).toBe(cfg);
+    expect(splitToNewRow(cfg, 'a', 'nope')).toBe(cfg);
+  });
+
+  it('keeps an item moved to the row it is alone in', () => {
+    expect(ids(moveItemToRow(form(), 'a', 'r1'))).toEqual([[['a'], ['b', 'c']]]);
+  });
+
+  it('can move an item into an empty row', () => {
+    expect(ids(moveItemToRow(form(), 'b', 'empty'))).toEqual([[['a'], ['c'], ['b']]]);
+  });
+
+  it('moves one item when a saved form holds the same id twice', () => {
+    const cfg: FormConfig = {
+      version: 1,
+      sections: [{ id: 's1', rows: [{ id: 'r1', items: [div('a')] }, { id: 'r2', items: [div('a'), div('b')] }] }],
+    };
+    expect(ids(moveItemToRow(cfg, 'a', 'r2'))).toEqual([[['a', 'b', 'a']]]);
+    expect(ids(splitToNewRow(cfg, 'a', 's1'))).toEqual([[['a', 'b'], ['a']]]);
   });
 });

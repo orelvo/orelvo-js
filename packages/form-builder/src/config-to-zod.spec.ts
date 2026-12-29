@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { FormConfigSchema } from './config-schema';
 import { configToZod } from './config-to-zod';
 import type { FormConfig, FieldConfig } from './types';
 
@@ -18,6 +19,10 @@ function mkConfig(partial: Pick<FieldConfig, 'key' | 'component'> & Partial<Fiel
   } as FieldConfig;
   return { version: 1, fields: [field] };
 }
+
+/** Whether `value` passes the schema of a one-field form. */
+const accepts = (field: Parameters<typeof mkConfig>[0], value: unknown): boolean =>
+  configToZod(mkConfig(field)).safeParse({ [field.key]: value }).success;
 
 const config: FormConfig = {
   version: 1,
@@ -481,5 +486,127 @@ describe('configToZod — FileUpload/Signature', () => {
     const schema = configToZod(mkConfig({ key: 'f', component: 'FileUpload', required: true }));
     expect(schema.safeParse({ f: undefined }).success).toBe(false);
     expect(schema.safeParse({ f: { name: 'a.png', size: 1024, type: 'image/png' } }).success).toBe(true);
+  });
+});
+
+describe('configToZod — rules follow the value the component produces, not dataType', () => {
+  const COMPONENTS: FieldConfig['component'][] = [
+    'Input', 'Textarea', 'Select', 'Checkbox', 'Date', 'Number', 'Email', 'Switch', 'Radio', 'DatePicker',
+    'CheckboxGroup', 'TagList', 'FileUpload', 'Signature',
+  ];
+  const DATA_TYPES: FieldConfig['dataType'][] = ['string', 'numeric', 'date', 'boolean', 'object', 'array'];
+  const validation = { min: 1, max: 9, minLength: 1, maxLength: 9, pattern: '^a' };
+
+  it('builds a schema for every component and dataType the config schema accepts', () => {
+    for (const component of COMPONENTS) {
+      for (const dataType of DATA_TYPES) {
+        for (const required of [true, false]) {
+          for (const fileUpload of [undefined, { multiple: true }]) {
+            const cfg = mkConfig({ key: 'x', component, dataType, required, creatable: true, fileUpload, validation });
+            expect(FormConfigSchema.safeParse(cfg).success).toBe(true);
+            expect(() => configToZod(cfg).safeParse({}), `${component} + ${dataType}`).not.toThrow();
+          }
+        }
+      }
+    }
+  });
+
+  it('Switch and Checkbox take a boolean whatever dataType says', () => {
+    for (const component of ['Switch', 'Checkbox'] as const) {
+      for (const dataType of ['string', 'numeric'] as const) {
+        for (const required of [true, false]) {
+          expect(accepts({ key: 'x', component, dataType, required, validation }, true)).toBe(true);
+          expect(accepts({ key: 'x', component, dataType, required, validation }, 'a')).toBe(false);
+          expect(accepts({ key: 'x', component, dataType, required, options: [{ label: 'A', value: 'a' }] }, true)).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('Number with dataType string accepts 0, still rejects empty, and applies min', () => {
+    const field = { key: 'x', component: 'Number', dataType: 'string', required: true } as const;
+    expect(accepts(field, 0)).toBe(true);
+    expect(accepts(field, '')).toBe(false);
+    expect(accepts(field, null)).toBe(false);
+    expect(accepts({ ...field, validation: { min: 1 } }, 0)).toBe(false);
+  });
+
+  it('Email is a string whatever dataType says', () => {
+    const field = { key: 'x', component: 'Email', dataType: 'numeric', required: true } as const;
+    expect(accepts(field, 'a@b.com')).toBe(true);
+    expect(accepts(field, 5)).toBe(false);
+  });
+
+  it('string rules do not turn into item counts on a list', () => {
+    const field = { key: 'x', component: 'TagList', dataType: 'string', creatable: true } as const;
+    expect(accepts({ ...field, validation: { minLength: 3 } }, ['a'])).toBe(true);
+    expect(accepts({ ...field, required: true, validation: { minLength: 3 } }, [])).toBe(false);
+  });
+
+  it('string rules reach a Signature even when dataType is not string', () => {
+    expect(accepts({ key: 'x', component: 'Signature', dataType: 'object', validation: { maxLength: 3 } }, 'data:')).toBe(false);
+  });
+
+  it('a required object, array or single file rejects a missing or empty value', () => {
+    for (const field of [
+      { key: 'x', component: 'Input', dataType: 'object', required: true },
+      { key: 'x', component: 'Input', dataType: 'array', required: true },
+      { key: 'x', component: 'FileUpload', dataType: 'string', required: true },
+    ] as const) {
+      expect(configToZod(mkConfig(field)).safeParse({}).success).toBe(false);
+      expect(accepts(field, null)).toBe(false);
+      expect(accepts(field, { a: 1 })).toBe(true);
+    }
+  });
+});
+
+describe('configToZod — keys that cannot be validated fail closed', () => {
+  const field = (key: string, over: Partial<FieldConfig> = {}): FieldConfig => ({
+    key, label: key, component: 'Input', dataType: 'string', ...over,
+  });
+
+  it('a duplicate key never validates: the last field does not replace the rules of the first', () => {
+    const schema = configToZod({ version: 1, fields: [field('a', { required: true }), field('a', { dataType: 'numeric' }), field('b')] });
+    for (const data of [{ a: '' }, { a: 'x' }, { a: 1 }, {}]) {
+      const r = schema.safeParse(data);
+      expect(r.success).toBe(false);
+      expect(r.error!.issues).toEqual([expect.objectContaining({ path: ['a'], message: 'Duplicate field key "a"' })]);
+    }
+  });
+
+  it('a __proto__ field fails the form instead of being skipped', () => {
+    const schema = configToZod({ version: 1, fields: [field('__proto__', { required: true }), field('name')] });
+    for (const text of ['{"name":"x"}', '{"name":"x","__proto__":"y"}', '{"name":"x","__proto__":{"admin":true}}']) {
+      const r = schema.safeParse(JSON.parse(text));
+      expect(r.error!.issues.map((i) => i.message)).toEqual(['Field key "__proto__" is not allowed']);
+    }
+  });
+});
+
+describe('configToZod — regexEngine', () => {
+  const zip = mkConfig({ key: 'zip', component: 'Input', required: true, validation: { pattern: '^\\d{5}$', message: 'Bad zip' } });
+
+  it('runs validation.pattern on the engine it is given', () => {
+    const seen: string[] = [];
+    class Spy extends RegExp {
+      override test(s: string): boolean {
+        seen.push(s);
+        return super.test(s);
+      }
+    }
+    const schema = configToZod(zip, { regexEngine: Spy as unknown as RegExpConstructor });
+    expect(schema.safeParse({ zip: '12345' }).success).toBe(true);
+    expect(schema.safeParse({ zip: '1234' }).error!.issues[0]!.message).toBe('Bad zip');
+    expect(seen).toEqual(['12345', '1234']);
+  });
+
+  it('throws when the engine refuses a pattern, instead of dropping the rule', () => {
+    class Refuse extends RegExp {
+      constructor() {
+        super('');
+        throw new Error('no lookahead');
+      }
+    }
+    expect(() => configToZod(zip, { regexEngine: Refuse as unknown as RegExpConstructor })).toThrow(/"zip".*no lookahead/);
   });
 });

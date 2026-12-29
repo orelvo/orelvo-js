@@ -4,6 +4,7 @@ import type { MatchQueryMetadata } from '@orelvo/data-filter';
 import { tableConfigSchema } from '@orelvo/table-builder';
 
 import type { ConditionalRule } from './conditional';
+import { collectFieldItems } from './normalize';
 import type { FormConfig } from './types';
 
 // Permissive structural schema for ConditionalRule (FilterMatchQuery).
@@ -79,7 +80,7 @@ const localizedLabelSchema = z.union([z.string(), z.record(z.string(), z.string(
 
 // Internal raw ZodObject — used by fieldItemSchema.extend() which requires a ZodObject, not ZodEffects.
 const fieldConfigObjectSchema = z.object({
-  key: z.string().min(1),
+  key: z.string().min(1).refine((k) => k !== '__proto__', 'Field key "__proto__" is not allowed'),
   label: localizedLabelSchema,
   component: z.enum([
     'Input', 'Textarea', 'Select', 'Checkbox', 'Date', 'Number', 'Email', 'Switch', 'Radio', 'DatePicker',
@@ -226,7 +227,15 @@ export const FormConfigSchema: ZodType<FormConfig> = z
   .refine(
     (c) => c.fields !== undefined || c.sections !== undefined,
     'config must have fields or sections'
-  );
+  )
+  .superRefine((c, ctx) => {
+    // A value is stored under its field key, so two fields cannot share one.
+    const seen = new Set<string>();
+    for (const { key } of collectFieldItems(c)) {
+      if (seen.has(key)) ctx.addIssue({ code: 'custom', message: `Duplicate field key "${key}"` });
+      seen.add(key);
+    }
+  });
 
 /** Alias for FormConfigSchema — provided for ergonomic named imports. */
 export const formConfigSchema = FormConfigSchema;

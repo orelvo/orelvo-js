@@ -54,7 +54,7 @@ export interface FieldValidation {
   max?: number;
   minLength?: number;
   maxLength?: number;
-  /** Regex source string — applied to string fields via `new RegExp(pattern)`. */
+  /** Regex source string — applied to string values. For an untrusted config see `ConfigToZodOptions.regexEngine`. */
   pattern?: string;
   /** Custom error message passed to zod on validation failure. */
   message?: string;
