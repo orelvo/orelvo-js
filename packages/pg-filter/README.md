@@ -113,6 +113,9 @@ See the cross-engine matrix in [@orelvo/filter-builder](../filter-builder#operat
 Validation follows the same split: a `column` leaf is validated by sql-filter's column
 layer, so a single-value operator given an array/object throws `ColumnQueryError`
 (`NON_SCALAR_VALUE`) at build time rather than emitting a `String()`-coerced term.
+Declare a PostgreSQL `integer` column as `type: "integer"`, so that a fraction or an
+out-of-range value is refused there too; see
+[Integer columns](../sql-filter#integer-columns).
 
 ## Public API
 

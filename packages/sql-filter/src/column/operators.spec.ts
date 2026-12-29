@@ -139,6 +139,58 @@ describe('renderColumnCondition', () => {
     expect(() => render('text', 'terms', ['a', null])).toThrow(ColumnQueryError);
   });
 
+  it('renders integer the same way as numeric', () => {
+    const cases: Array<[Parameters<typeof render>[1], unknown?]> = [
+      ...(['eq', 'neq', 'gt', 'gte', 'lt', 'lte'] as const).map((op): [typeof op, unknown] => [op, 5]),
+      ['isnull'],
+      ['isnotnull'],
+      ['terms', [1, 2]],
+      ['range', [1, 9]],
+    ];
+    for (const [op, value] of cases) {
+      expect(render('integer', op, value), op).toEqual(render('numeric', op, value));
+    }
+    expect(() => render('integer', 'contains', '1')).toThrow(
+      expect.objectContaining({ code: 'UNSUPPORTED_OPERATOR' }),
+    );
+  });
+
+  it('passes every form of a PostgreSQL integer through unchanged', () => {
+    for (const value of [0, -1, 2147483647, -2147483648, 5n, -2147483648n, '5', '-5', '+5', '007', '2147483647']) {
+      expect(render('integer', 'eq', value).values, String(value)).toEqual([value]);
+    }
+  });
+
+  it('rejects a value that is not a PostgreSQL integer, on every operator that takes one', () => {
+    const BAD = [
+      1.5, NaN, Infinity, -Infinity, 1e21, 2147483648, -2147483649, 2147483648n, -2147483649n,
+      '1.5', '1.0', '1e3', '0x10', '', ' ', 'abc', '5\n', '2147483648', '-2147483649', '9'.repeat(400),
+      true, new Date(0),
+    ];
+    const invalid = expect.objectContaining({ name: 'ColumnQueryError', code: 'INVALID_VALUE' });
+    for (const bad of BAD) {
+      for (const op of ['eq', 'neq', 'gt', 'gte', 'lt', 'lte'] as const) {
+        expect(() => render('integer', op, bad), `${op} ${String(bad)}`).toThrow(invalid);
+      }
+      expect(() => render('integer', 'terms', [1, bad]), `terms ${String(bad)}`).toThrow(invalid);
+      expect(() => render('integer', 'range', [bad, 5]), `range from ${String(bad)}`).toThrow(invalid);
+      expect(() => render('integer', 'range', [1, bad]), `range to ${String(bad)}`).toThrow(invalid);
+    }
+  });
+
+  it('keeps the shape checks on integer', () => {
+    expect(() => render('integer', 'eq', [1])).toThrow(expect.objectContaining({ code: 'NON_SCALAR_VALUE' }));
+    for (const [op, value] of [['eq', null], ['eq', undefined], ['isnull', 1], ['terms', 5], ['terms', []], ['terms', [1, null]], ['range', [1]]] as const) {
+      expect(() => render('integer', op, value), op).toThrow(expect.objectContaining({ code: 'INVALID_VALUE' }));
+    }
+  });
+
+  it('leaves values of a numeric column unchecked', () => {
+    for (const value of [1.5, 2147483648, '1.5']) {
+      expect(render('numeric', 'gt', value)).toEqual({ sql: '"name" > $1', values: [value] });
+    }
+  });
+
   it('rejects an invalid Date, and any Date on a text operator', () => {
     expect(() => render('timestamp', 'eq', new Date('nope'))).toThrow(ColumnQueryError);
     expect(() => render('text', 'contains', new Date(0))).toThrow(ColumnQueryError);

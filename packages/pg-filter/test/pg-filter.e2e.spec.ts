@@ -38,6 +38,11 @@ const FILTERS: Array<[string, PgFilterGroup | undefined, number[]]> = [
   ['not keeps NULL columns and missing values', { logic: 'not', filters: [isCust, highScore] }, [2, 3, 4, 5]],
   ['nor keeps NULL columns and missing values', { logic: 'nor', filters: [isCust, highScore] }, [4]],
   [
+    'integer column next to a jsonb leaf',
+    { logic: 'and', filters: [{ target: 'column', column: 'id', operator: 'range', value: [2, 5] }, highScore] },
+    [3],
+  ],
+  [
     'nested groups keep precedence and parameter order',
     { logic: 'and', filters: [{ logic: 'or', filters: [inTokyo, sinceMarch] }, { logic: 'not', filters: [highScore, sinceMarch] }, isCust] },
     [2, 5],
@@ -138,7 +143,7 @@ describe.skipIf(URLS.length === 0)('pg-filter e2e', () => {
       );
       configs = (version >= 120000 ? (['legacy', 'jsonpath'] as const) : (['legacy'] as const)).map((dialect) => ({
         columns: {
-          id: { column: 'id', type: 'numeric' },
+          id: { column: 'id', type: 'integer' },
           name: { column: 'name', type: 'text' },
           at: { column: 'created_at', type: 'timestamp' },
         },

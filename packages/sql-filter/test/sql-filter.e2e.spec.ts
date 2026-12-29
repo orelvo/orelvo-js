@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { Client } from 'pg';
-import { buildColumnOrderBy, buildColumnQuery } from '../src';
+import { buildColumnOrderBy, buildColumnQuery, ColumnQueryError } from '../src';
 import type { ColumnCondition, ColumnConfig, ColumnSortSpec, FilterGroup } from '../src';
 
 const URLS = (process.env.PG_E2E_URLS ?? '')
@@ -27,16 +27,18 @@ const CONFIG: ColumnConfig = {
   active: { column: 'active', type: 'boolean' },
   uid: { column: 'uid', type: 'uuid' },
   weird: { column: 'We"ird; Col', type: 'text' },
+  qty: { column: 'qty', type: 'integer' },
+  qtyAsNumeric: { column: 'qty', type: 'numeric' },
 };
 
-// id, name, code, amount, big, created_at, active, uid, We"ird; Col
+// id, name, code, amount, big, created_at, active, uid, We"ird; Col, qty
 const ROWS: unknown[][] = [
-  [1, 'Bob', 'a', '10.5', '1', '2026-01-01T00:00:00Z', true, U1, 'w1'],
-  [2, 'alice', 'b', '20', '9007199254740993', '2026-02-01T00:00:00Z', false, U2, 'w2'],
-  [3, '50%_a\\b', 'c', '-3', '3', '2026-03-01T00:00:00Z', true, null, null],
-  [4, '50xyaab', 'd', '0', '4', '2026-04-01T00:00:00Z', null, null, null], // decoy: matches id 3's name if % and _ are wildcards
-  [5, null, null, null, null, null, null, null, null],
-  [6, INJECTION, '', '100', '6', '2026-06-01T00:00:00Z', false, null, null],
+  [1, 'Bob', 'a', '10.5', '1', '2026-01-01T00:00:00Z', true, U1, 'w1', 1],
+  [2, 'alice', 'b', '20', '9007199254740993', '2026-02-01T00:00:00Z', false, U2, 'w2', 2],
+  [3, '50%_a\\b', 'c', '-3', '3', '2026-03-01T00:00:00Z', true, null, null, -2147483648],
+  [4, '50xyaab', 'd', '0', '4', '2026-04-01T00:00:00Z', null, null, null, 2147483647], // decoy: matches id 3's name if % and _ are wildcards
+  [5, null, null, null, null, null, null, null, null, null],
+  [6, INJECTION, '', '100', '6', '2026-06-01T00:00:00Z', false, null, null, 0],
 ];
 const ALL = [1, 2, 3, 4, 5, 6];
 
@@ -91,6 +93,32 @@ const CONDITIONS: Array<[ColumnCondition, number[]]> = [
   [{ column: 'uid', operator: 'neq', value: U1 }, [2, 3, 4, 5, 6]],
   [{ column: 'uid', operator: 'terms', value: [U1, U2] }, [1, 2]],
   [{ column: 'weird', operator: 'eq', value: 'w2' }, [2]],
+  [{ column: 'qty', operator: 'eq', value: 1 }, [1]],
+  [{ column: 'qty', operator: 'eq', value: '+2' }, [2]],
+  [{ column: 'qty', operator: 'eq', value: 2147483647n }, [4]],
+  [{ column: 'qty', operator: 'neq', value: '-2147483648' }, [1, 2, 4, 5, 6]],
+  [{ column: 'qty', operator: 'gt', value: 1 }, [2, 4]],
+  [{ column: 'qty', operator: 'gte', value: '001' }, [1, 2, 4]],
+  [{ column: 'qty', operator: 'lt', value: -0 }, [3]],
+  [{ column: 'qty', operator: 'lte', value: 0 }, [3, 6]],
+  [{ column: 'qty', operator: 'terms', value: [1, '+2', -2147483648n] }, [1, 2, 3]],
+  [{ column: 'qty', operator: 'range', value: [-2147483648, 2147483647] }, [1, 2, 3, 4, 6]],
+  [{ column: 'qty', operator: 'isnull' }, [5]],
+  [{ column: 'qty', operator: 'isnotnull' }, [1, 2, 3, 4, 6]],
+];
+
+// Values an integer column cannot take: PostgreSQL raises an error, type 'integer' refuses them first.
+const NOT_INTEGERS: Array<Pick<ColumnCondition, 'operator' | 'value'>> = [
+  { operator: 'eq', value: 1.5 },
+  { operator: 'neq', value: '1.0' },
+  { operator: 'gt', value: 1.5 },
+  { operator: 'gte', value: 2147483648 },
+  { operator: 'lt', value: -2147483649n },
+  { operator: 'lte', value: '' },
+  { operator: 'terms', value: [1, 1.5] },
+  { operator: 'terms', value: [1, 2147483648] },
+  { operator: 'range', value: [0, 1.5] },
+  { operator: 'range', value: [-2147483649, 0] },
 ];
 
 const isBob: ColumnCondition = { column: 'name', operator: 'eq', value: 'Bob' };
@@ -115,6 +143,7 @@ const SORTS: Array<[ColumnSortSpec[], number[]]> = [
   [[{ column: 'amount', direction: 'desc', nulls: 'last' }], [6, 2, 1, 4, 3, 5]],
   [[{ column: 'active', nulls: 'first' }, { column: 'id', direction: 'desc' }], [5, 4, 6, 2, 3, 1]],
   [[{ column: 'weird', nulls: 'last' }, { column: 'id' }], [1, 2, 3, 4, 5, 6]],
+  [[{ column: 'qty', nulls: 'last' }], [3, 6, 1, 2, 4, 5]],
 ];
 
 describe.skipIf(URLS.length === 0)('sql-filter e2e', () => {
@@ -130,9 +159,9 @@ describe.skipIf(URLS.length === 0)('sql-filter e2e', () => {
       // A temp table lives and dies with this connection.
       await client.query(`create temp table e2e_columns (
         id int primary key, name text, code varchar(10) collate "C", amount numeric, big bigint,
-        created_at timestamptz, active boolean, uid uuid, "We""ird; Col" text)`);
+        created_at timestamptz, active boolean, uid uuid, "We""ird; Col" text, qty int)`);
       for (const row of ROWS) {
-        await client.query('insert into e2e_columns values ($1, $2, $3, $4, $5, $6, $7, $8, $9)', row);
+        await client.query('insert into e2e_columns values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)', row);
       }
     });
     afterAll(async () => {
@@ -144,6 +173,16 @@ describe.skipIf(URLS.length === 0)('sql-filter e2e', () => {
       async (_name, condition, want) => {
         const { where, values } = buildColumnQuery(CONFIG, { logic: 'and', filters: [condition] });
         expect(await ids(`select id from e2e_columns where ${where} order by id`, values)).toEqual(want);
+      },
+    );
+
+    it.each(NOT_INTEGERS.map((c) => [`${c.operator} ${String(c.value)}`, c] as const))(
+      'integer refuses what PostgreSQL would: %s',
+      async (_name, condition) => {
+        const build = (column: string) => buildColumnQuery(CONFIG, { logic: 'and', filters: [{ column, ...condition }] });
+        const { where, values } = build('qtyAsNumeric');
+        await expect(ids(`select id from e2e_columns where ${where}`, values)).rejects.toThrow(/integer/);
+        expect(() => build('qty')).toThrow(ColumnQueryError);
       },
     );
 
