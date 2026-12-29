@@ -58,6 +58,14 @@ function isScalarValue(value: unknown): boolean {
   return t === 'string' || t === 'number' || t === 'boolean' || t === 'bigint';
 }
 
+// What PostgreSQL reads as an int4: whole, in range, and no text form other than plain digits.
+function isPgInteger(value: unknown): boolean {
+  if (typeof value === 'string' && !/^[+-]?\d+$/.test(value)) return false;
+  if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'bigint') return false;
+  const n = Number(value);
+  return Number.isInteger(n) && n >= -2147483648 && n <= 2147483647;
+}
+
 function describeValue(value: unknown): string {
   if (Array.isArray(value)) return `an array (${value.length} item${value.length === 1 ? '' : 's'})`;
   const t = typeof value;
@@ -86,6 +94,7 @@ const ALLOWED: Record<ColumnType, ReadonlySet<ColumnOperator>> = {
     'lte',
   ]),
   numeric: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'gt', 'gte', 'lt', 'lte', 'terms', 'range']),
+  integer: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'gt', 'gte', 'lt', 'lte', 'terms', 'range']),
   timestamp: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'gt', 'gte', 'lt', 'lte', 'terms', 'range']),
   boolean: new Set(['eq', 'neq', 'isnull', 'isnotnull']),
   uuid: new Set(['eq', 'neq', 'isnull', 'isnotnull', 'terms']),
@@ -164,6 +173,12 @@ export function renderColumnCondition(
   }
   if (Array.isArray(value) && !value.every(isScalarValue)) {
     throw new ColumnQueryError(`Operator "${operator}" requires scalar values`, 'INVALID_VALUE');
+  }
+  if (type === 'integer' && !(Array.isArray(value) ? value : [value]).every(isPgInteger)) {
+    throw new ColumnQueryError(
+      `Operator "${operator}" on an integer column requires whole numbers from -2147483648 to 2147483647`,
+      'INVALID_VALUE',
+    );
   }
   if (operator === 'contains') {
     return `${quotedColumn} like '%' || ${params.add(escapeLike(asText(value)))} || '%' escape '\\'`;

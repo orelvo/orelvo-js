@@ -1,4 +1,6 @@
+import { generateKeyPairSync } from 'node:crypto';
 import { describe, it, expect } from 'vitest';
+import pkg from '../package.json';
 import { Jwt } from './jwt';
 
 const delay = async (ms: number) =>
@@ -121,6 +123,77 @@ describe('helpers jwt test', () => {
 
     it('returns null for a malformed token', () => {
       expect(Jwt.decodeComplete('not-a-jwt')).toBeNull();
+    });
+  });
+
+  describe('expiry', () => {
+    const lifetime = (token: string) => {
+      const { exp, iat } = jwt1.decodeToken(token) as { exp: number; iat: number };
+      return exp - iat;
+    };
+
+    it('defaults to an hour when the constructor option has no expiresIn', () => {
+      const jwt = Jwt.initial('s', { issuer: 'me' });
+      expect(lifetime(jwt.createToken({ id: 1 }))).toBe(3600);
+      expect(lifetime(jwt.createToken({ id: 1 }, { subject: 'x' }))).toBe(3600);
+      expect(jwt.decodeToken(jwt.createToken({ id: 1 }))).toMatchObject({ iss: 'me' });
+      expect(lifetime(Jwt.initial('s', {}).createToken({ id: 1 }, {}))).toBe(3600);
+    });
+
+    it('treats an undefined expiresIn as not given', () => {
+      expect(lifetime(Jwt.initial('s', { expiresIn: undefined }).createToken({ id: 1 }))).toBe(3600);
+      expect(lifetime(Jwt.initial('s', { expiresIn: 60 }).createToken({ id: 1 }, { expiresIn: undefined }))).toBe(60);
+    });
+
+    it('createToken options win over the constructor options', () => {
+      const jwt = Jwt.initial('s', { expiresIn: 60, issuer: 'me' });
+      expect(lifetime(jwt.createToken({ id: 1 }))).toBe(60);
+      expect(lifetime(jwt.createToken({ id: 1 }, { expiresIn: 30 }))).toBe(30);
+      expect(jwt.decodeToken(jwt.createToken({ id: 1 }, { issuer: 'you' }))).toMatchObject({ iss: 'you' });
+    });
+
+    it('keeps an exp claim that the payload already has', () => {
+      const exp = Math.floor(Date.now() / 1000) + 10;
+      expect(jwt1.decodeToken(jwt1.createToken({ id: 1, exp }))).toMatchObject({ exp });
+    });
+
+    it('signs a string payload, which cannot carry claims', () => {
+      expect(jwt1.decodeToken(jwt1.createToken('hello'))).toBe('hello');
+    });
+  });
+
+  describe('security', () => {
+    const encode = (part: object) => Buffer.from(JSON.stringify(part)).toString('base64url');
+
+    it('rejects an unsigned token (alg none)', () => {
+      const token = `${encode({ alg: 'none', typ: 'JWT' })}.${encode({ id: 1 })}.`;
+      expect(jwt1.verifyToken(token).success).toBe(false);
+      expect(jwt1.verifyToken(token, { algorithms: ['none'] }).success).toBe(false);
+    });
+
+    it('rejects a tampered payload', () => {
+      const [header, , signature] = jwt1.createToken({ id: 1 }).split('.');
+      expect(jwt1.verifyToken(`${header}.${encode({ id: 2 })}.${signature}`).success).toBe(false);
+    });
+
+    it('refuses to sign or verify with an empty secret', () => {
+      const empty = Jwt.initial('');
+      expect(() => empty.createToken({ id: 1 })).toThrow(/secret/);
+      expect(empty.verifyToken(jwt1.createToken({ id: 1 })).success).toBe(false);
+    });
+
+    it('rejects an HS256 token signed with the RSA public key (algorithm confusion)', () => {
+      const { publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+      const pem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+      const forged = Jwt.initial(Buffer.from(pem)).createToken({ admin: true });
+      expect(Jwt.initial(pem).verifyToken(forged).success).toBe(false);
+    });
+  });
+
+  describe('package.json', () => {
+    it('ships the types that index.d.ts imports, and says it needs Node', () => {
+      expect(pkg.dependencies).toHaveProperty('@types/jsonwebtoken');
+      expect(pkg).toHaveProperty('engines.node');
     });
   });
 });
