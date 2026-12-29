@@ -13,7 +13,7 @@ describe("makeMockTransport", () => {
   it("returns matched rows as hits + total", async () => {
     const t = makeMockTransport(docs);
     const res = await t.search({ index: "i", body: { size: 10 } });
-    expect(res.hits.total.value).toBe(3);
+    expect(res.hits.total).toEqual({ value: 3, relation: "eq" });
     expect(res.hits.hits.map((h) => h._id)).toEqual(["a", "b", "c"]);
     expect(res.hits.hits[0]!._source).toEqual(docs[0]);
     expect(res.hits.hits[0]!.sort).toEqual([0]);

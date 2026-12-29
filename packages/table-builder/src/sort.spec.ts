@@ -57,6 +57,36 @@ describe('sortRows', () => {
     expect(result.map((r) => r.price)).toEqual([20, 10, null, undefined]);
   });
 
+  it.each([
+    ['asc', [1, '2', 3, 'abc', '', ' ', NaN]],
+    ['desc', [3, '2', 1, 'abc', '', ' ', NaN]],
+  ] as const)('sinks values that are not a number to the bottom (%s)', (direction, expected) => {
+    const rows = [3, 'abc', 1, '', ' ', '2', NaN].map((price) => ({ price }));
+    const result = sortRows(rows, { key: 'price', direction }, numericColumns);
+    expect(result.map((r) => r.price)).toEqual(expected);
+  });
+
+  it.each([
+    ['asc', ['2022-01-01', '2023-01-01', '2024-01-02', 'bad', '']],
+    ['desc', ['2024-01-02', '2023-01-01', '2022-01-01', 'bad', '']],
+  ] as const)('sinks values that are not a date to the bottom (%s)', (direction, expected) => {
+    const rows = ['2024-01-02', 'bad', '2023-01-01', '', '2022-01-01'].map((joined) => ({ joined }));
+    const result = sortRows(rows, { key: 'joined', direction }, dateColumns);
+    expect(result.map((r) => r.joined)).toEqual(expected);
+  });
+
+  it('orders infinite numbers', () => {
+    const rows = [{ price: Infinity, id: 1 }, { price: 1, id: 2 }, { price: Infinity, id: 3 }, { price: -Infinity, id: 4 }];
+    const result = sortRows(rows, { key: 'price', direction: 'asc' }, numericColumns);
+    expect(result.map((r) => r.id)).toEqual([4, 2, 1, 3]);
+  });
+
+  it('keeps an empty string as a value of a string column', () => {
+    const rows = [{ name: 'b' }, { name: '' }, { name: null }, { name: 'a' }];
+    const result = sortRows(rows, { key: 'name', direction: 'asc' }, stringColumns);
+    expect(result.map((r) => r.name)).toEqual(['', 'a', 'b', null]);
+  });
+
   it('sorts using a nested dot-path key', () => {
     const rows = [{ author: { name: 'Charlie' } }, { author: { name: 'alice' } }, { author: { name: 'Bob' } }];
     const result = sortRows(rows, { key: 'author.name', direction: 'asc' }, nestedColumns);

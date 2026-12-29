@@ -1,5 +1,6 @@
 import type {
   EsCountRequest,
+  EsErrorResponse,
   EsSearchRequest,
   EsSearchResponse,
   SearchTransport,
@@ -15,6 +16,7 @@ export interface OpenSearchClientLike {
 
 export function fromOpenSearchClient(client: OpenSearchClientLike): SearchTransport {
   return {
+    tiebreaker: ['_index', '_id'], // OpenSearch 2 has no _shard_doc
     async search<T>(req: EsSearchRequest): Promise<EsSearchResponse<T>> {
       const res = await client.search({ ...(req.index ? { index: req.index } : {}), body: req.body });
       return res.body as EsSearchResponse<T>;
@@ -23,9 +25,9 @@ export function fromOpenSearchClient(client: OpenSearchClientLike): SearchTransp
       const res = await client.count({ ...(req.index ? { index: req.index } : {}), ...(req.body ? { body: req.body } : {}) });
       return res.body.count;
     },
-    async msearch<T>(req: { body: unknown[] }): Promise<EsSearchResponse<T>[]> {
+    async msearch<T>(req: { body: unknown[] }): Promise<(EsSearchResponse<T> | EsErrorResponse)[]> {
       const res = await client.msearch({ body: req.body });
-      return res.body.responses as EsSearchResponse<T>[];
+      return res.body.responses as (EsSearchResponse<T> | EsErrorResponse)[];
     },
     async openPit(req: { index: string; keepAlive: string }): Promise<string> {
       const res = await client.createPit({ index: req.index, keep_alive: req.keepAlive });

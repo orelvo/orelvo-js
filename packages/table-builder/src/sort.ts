@@ -1,35 +1,39 @@
 import { getByPath } from '@orelvo/data-schema';
 import type { ScalarType, SortState } from '@orelvo/data-schema';
 import type { TableColumnConfig } from './types';
+import { toDate, toNumber } from './values';
 
-type Comparator = (a: unknown, b: unknown) => number;
-
-const comparators: Record<ScalarType, Comparator> = {
-  numeric: (a, b) => Number(a) - Number(b),
-  date: (a, b) => new Date(a as string | number | Date).getTime() - new Date(b as string | number | Date).getTime(),
-  string: (a, b) => String(a).localeCompare(String(b)),
-  boolean: (a, b) => Number(a) - Number(b), // false (0) sorts before true (1) ascending
+const sortValues: Record<ScalarType, (value: unknown) => number | string> = {
+  numeric: toNumber,
+  date: (value) => toDate(value).getTime(),
+  string: String,
+  boolean: Number, // false (0) sorts before true (1) ascending
 };
 
+function compare(a: number | string, b: number | string): number {
+  if (typeof a === 'string' || typeof b === 'string') return String(a).localeCompare(String(b));
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 // Client-side sort over static rows. Values are read via `getByPath` (so nested keys like
-// 'author.name' work); the comparator is chosen from the matching column's `dataType`.
-// null/undefined values always sink to the bottom, regardless of `sort.direction`. The sort is
-// stable (ties keep their original relative order) and the input array/rows are never mutated.
+// 'author.name' work) and compared according to the matching column's `dataType`.
+// null, undefined and values that are not a number / date in a numeric / date column (NaN here)
+// always sink to the bottom, regardless of `sort.direction`. The sort is stable (ties keep their
+// original relative order) and the input array/rows are never mutated.
 export function sortRows(rows: Record<string, unknown>[], sort: SortState, columns: TableColumnConfig[]): Record<string, unknown>[] {
   const column = columns.find((c) => c.key === sort.key);
-  const compare = comparators[column?.dataType ?? 'string'];
+  const toSortValue = sortValues[column?.dataType ?? 'string'];
   const dir = sort.direction === 'desc' ? -1 : 1;
 
   return rows
-    .map((row, index) => ({ row, index, value: getByPath(row, sort.key) }))
+    .map((row, index) => {
+      const raw = getByPath(row, sort.key);
+      const value = raw === null || raw === undefined ? NaN : toSortValue(raw);
+      return { row, index, value, missing: Number.isNaN(value) };
+    })
     .sort((a, b) => {
-      const aNullish = a.value === null || a.value === undefined;
-      const bNullish = b.value === null || b.value === undefined;
-      if (aNullish && bNullish) return a.index - b.index;
-      if (aNullish) return 1;
-      if (bNullish) return -1;
-      const result = compare(a.value, b.value) * dir;
-      return result !== 0 ? result : a.index - b.index;
+      if (a.missing || b.missing) return Number(a.missing) - Number(b.missing) || a.index - b.index;
+      return compare(a.value, b.value) * dir || a.index - b.index;
     })
     .map((entry) => entry.row);
 }

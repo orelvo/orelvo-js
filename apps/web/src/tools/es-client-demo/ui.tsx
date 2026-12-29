@@ -143,7 +143,7 @@ export function EsClientDemo() {
     void (async () => {
       if (scenario === "search") {
         const r = await search(transport, { index: "demo", body: { query, size: 10 } });
-        if (!cancelled) setResult({ kind: "search", total: r.total, hits: r.hits });
+        if (!cancelled) setResult({ kind: "search", total: r.total ?? r.hits.length, hits: r.hits });
       } else if (scenario === "paginate") {
         const batches: EsHit[][] = [];
         for await (const b of paginateAll(transport, { index: "demo", body: { query }, pageSize: 2 })) {
@@ -153,7 +153,7 @@ export function EsClientDemo() {
       } else {
         const body = { query, size: 10, ...buildHighlight({ fields: ["body"] }) };
         const r = await search(transport, { index: "demo", body });
-        if (!cancelled) setResult({ kind: "highlight", total: r.total, hits: r.hits });
+        if (!cancelled) setResult({ kind: "highlight", total: r.total ?? r.hits.length, hits: r.hits });
       }
     })();
 

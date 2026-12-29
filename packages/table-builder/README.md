@@ -54,7 +54,7 @@ const rows = [
   { name: 'Gadget', price: 19.5, status: 'inactive' },
 ];
 
-// 2. Client-side sort (stable; nulls sink to the bottom regardless of direction)
+// 2. Client-side sort (stable; missing and unreadable values sink to the bottom regardless of direction)
 const sorted = sortRows(rows, { key: 'price', direction: 'desc' }, config.columns);
 
 // 3. Format each cell for display (options lookup wins over `format`; locale-aware Intl formatting)
@@ -88,13 +88,19 @@ Same `format` ↔ `dataType` cross-check as `@orelvo/data-schema`'s `dataFieldMe
 
 | Export | Signature | Notes |
 | --- | --- | --- |
-| `deriveTableConfig(meta)` | `(DataResourceMeta) => TableConfig` | one-way compile: maps `fields` → `columns` (drops `filterable`), defaults `pagination.pageSize` to `10`; deep-copies `label`/`options` so the result never aliases `meta` |
-| `sortRows(rows, sort, columns)` | `(Record<string, unknown>[], SortState, TableColumnConfig[]) => Record<string, unknown>[]` | client-side stable sort; comparator chosen from the matching column's `dataType`; nullish values always sink to the bottom; does not mutate the input |
-| `formatCell(value, column, locale?)` | `(unknown, TableColumnConfig, string) => string` | `null`/`undefined` → `''`; `column.options` value→label lookup wins over `format`; then `Intl`-based numeric/date formatting per `column.format`; otherwise `String(value)`; `locale` defaults to `'en'` |
+| `deriveTableConfig(meta)` | `(DataResourceMeta) => TableConfig` | one-way compile: maps `fields` → `columns`, defaults `pagination.pageSize` to `10`; deep-copies `label`/`options` so the result never aliases `meta` |
+| `sortRows(rows, sort, columns)` | `(Record<string, unknown>[], SortState, TableColumnConfig[]) => Record<string, unknown>[]` | client-side stable sort; comparator chosen from the matching column's `dataType`; these always sink to the bottom: `null`, `undefined`, and a value that is not a number (including `''`) or not a date in a `numeric` or `date` column; in a `string` column `''` is a value; does not mutate the input |
+| `formatCell(value, column, locale?)` | `(unknown, TableColumnConfig, string) => string` | `null`/`undefined` → `''`; `column.options` value→label lookup wins over `format`; then `Intl`-based numeric/date formatting per `column.format`; a value that is not a number or a date is shown as it is; otherwise `String(value)`; `locale` defaults to `'en'` |
 | `pageCount(total, pageSize)` | `(number, number) => number` | total pages, always at least `1` |
 | `pageToOffset(page, pageSize, firstPage?)` | `(number, number, 0 \| 1) => number` | page number → 0-indexed row offset; `firstPage` defaults to `1` |
 | `offsetToPage(offset, pageSize, firstPage?)` | `(number, number, 0 \| 1) => number` | inverse of `pageToOffset` |
 | `hasNextCursor(cursor)` | `(string \| undefined) => boolean` | `true` iff `cursor` is defined and non-empty |
+
+### Dates and time zones
+
+A date without a time (`'2024-03-15'`, `'2024-03'`, `'2024'`) is a calendar day: `formatCell` shows
+the same day in every time zone. A value with a time, a number (milliseconds) and a `Date` are
+moments, shown in the local time zone.
 
 ### Validation (zod)
 

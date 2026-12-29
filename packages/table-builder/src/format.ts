@@ -1,14 +1,14 @@
 import { resolveLabel } from '@orelvo/data-schema';
 import type { TableColumnConfig } from './types';
+import { toDate, toNumber } from './values';
 
-function toDate(value: unknown): Date {
-  if (value instanceof Date) return value;
-  if (typeof value === 'number') return new Date(value);
-  return new Date(String(value));
-}
+// JavaScript reads a date without a time as midnight UTC, so it must be shown in UTC as well:
+// west of UTC the local time zone gives the day before.
+const DATE_ONLY = /^\d{4}(-\d{2}){0,2}$/;
 
 function formatNumeric(value: unknown, format: 'integer' | 'decimal' | 'percent' | 'currency', locale: string): string {
-  const n = Number(value);
+  const n = toNumber(value);
+  if (Number.isNaN(n)) return String(value);
   switch (format) {
     case 'integer':
       return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(n);
@@ -28,6 +28,7 @@ function formatDate(value: unknown, format: 'date' | 'datetime' | 'time', locale
   if (Number.isNaN(date.getTime())) return String(value);
   const options: Intl.DateTimeFormatOptions =
     format === 'date' ? { dateStyle: 'medium' } : format === 'datetime' ? { dateStyle: 'medium', timeStyle: 'short' } : { timeStyle: 'short' };
+  if (typeof value === 'string' && DATE_ONLY.test(value)) options.timeZone = 'UTC';
   return new Intl.DateTimeFormat(locale, options).format(date);
 }
 
