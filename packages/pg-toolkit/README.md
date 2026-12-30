@@ -9,7 +9,7 @@ Provides database-level management functions, useful for CI/CD or environment in
 - `ensureSeedHistoryTable`: Creates and manages a seed execution history table (`__seed_history`).
 - `checkSeedExecuted`: Checks if a specific seed has already been executed.
 - `recordSeedExecution`: Records the execution status of a seed.
-- `checkAndCreateDB`: Checks and automatically creates the database. The admin connection uses every parameter of the connection string and changes only the database, so TLS settings apply, and `statement_timeout`, `query_timeout` and `options` also apply to `CREATE DATABASE`.
+- `checkAndCreateDB`: Checks and automatically creates the database. The admin connection uses every parameter of the connection string and changes only the database, so TLS settings apply, and `statement_timeout`, `query_timeout` and `options` also apply to `CREATE DATABASE`. Without a database name in the connection string, it is the one `pg` would connect to: `PGDATABASE`, else the name of the user.
 - `checkAndCreateSchema`: Checks and automatically creates Schemas.
 
 ### Pure
@@ -29,10 +29,12 @@ Utility functions that do not depend on database connections.
 ## Installation
 
 ```bash
-npm install @orelvo/pg-toolkit
+npm install @orelvo/pg-toolkit pg
 # or
-pnpm add @orelvo/pg-toolkit
+pnpm add @orelvo/pg-toolkit pg
 ```
+
+`pg` is needed for `@orelvo/pg-toolkit/admin` only. TypeScript projects also need `@types/pg` for it.
 
 ## Usage Example
 

@@ -55,7 +55,7 @@ npm i @orelvo/filter-builder @orelvo/filter-builder-ui   # + peer:react、react-
 ```
 
 > ⚠️ `@orelvo/filter-builder` **硬相依每一個引擎**
-> (`pg-filter`、`jsonb-query`、`sql-filter`、`mongo-query`、`data-filter`、
+> (`pg-filter`、`jsonb-query`、`sql-filter`、`mongo-query`、`es-query`、`data-filter`、
 > `data-transform`)。用它——或用 UI——就會把全部引擎帶進來,即使你只編譯到
 > 一種目標。若只要單一引擎且不需視覺化建構器,請單獨安裝該引擎以求最小體積。
 
@@ -101,7 +101,7 @@ import {
   inferSchema, runLiveMatch,
 } from "@orelvo/filter-builder";
 
-const id = () => crypto.randomUUID();
+const id = () => crypto.randomUUID(); // Node.js 18 沒有全域的 crypto：從 "node:crypto" 匯入
 
 // 1. 建立 / 編輯標準樹(不可變操作,回傳新樹)
 let tree = emptyGroup(id);
@@ -113,7 +113,9 @@ tree = updateNode(tree, condId, { field: "age", dataType: "numeric", operator: "
 const out = getEngine("jsonb").compile(treeToFilterGroup(tree), {
   fields: [{ path: "age", kind: "jsonb", dataType: "numeric" }],
 });
-// → { ok: true, primary: '(("data" #>> $1)::numeric > $2)', secondary: '[["age"],18]' }
+// → { ok: true, primary, secondary }
+// primary:   (case when jsonb_typeof("data" #> $1) = 'number' then (("data" #>> $1)::numeric > $2) else false end)
+// secondary: 參數的 JSON, [["age"], 18]
 
 // 2b. …或在記憶體中直接評估
 const { matched } = runLiveMatch([{ age: 36 }, { age: 12 }], tree); // → [{ age: 36 }]

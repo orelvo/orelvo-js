@@ -35,6 +35,13 @@ it('rejects with the last error once a promise-returning job runs out of retries
   expect(count).toBe(3);
 });
 
+it('writes nothing to the console', async () => {
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+  await expect(retry(() => Promise.reject(new Error('fail')), 1, 2)).rejects.toThrow();
+  expect(log).not.toHaveBeenCalled();
+  log.mockRestore();
+});
+
 it('calls the job once when maxRetryTimes is 0', async () => {
   const job = vi.fn(() => Promise.reject(new Error('fail')));
   await expect(retry(job, 1, 0)).rejects.toThrow('fail');

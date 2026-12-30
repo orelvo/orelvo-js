@@ -33,6 +33,12 @@
     "test": "pnpm run vitest:run",
     "vitest:run": "vitest --passWithNoTests --run"
   },
+  "keywords": [
+    "workflow",
+    "approval",
+    "state-machine",
+    "flow"
+  ],
   "author": "Roy Chuang",
   "license": "ISC",
   "repository": {
@@ -40,13 +46,18 @@
     "url": "git+https://github.com/orelvo/orelvo-js.git",
     "directory": "packages/flow-core"
   },
+  "bugs": "https://github.com/orelvo/orelvo-js/issues",
+  "homepage": "https://github.com/orelvo/orelvo-js/tree/main/packages/flow-core#readme",
   "files": [
     "dist",
     "README.md",
     "README.zh-TW.md"
   ],
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
-    "@orelvo/data-filter": "workspace:*",
+    "@orelvo/data-filter": "workspace:^",
     "zod": "^4.6.6"
   },
   "devDependencies": {

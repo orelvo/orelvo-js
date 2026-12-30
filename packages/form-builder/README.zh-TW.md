@@ -45,7 +45,7 @@ schema.parse({ name: 'Ada', age: '30', agree: true, role: 'admin' });
 
 // 選填的數字留空 → undefined(不是 0)
 schema.safeParse({ name: 'Ada', age: '', agree: true, role: 'user' });
-// => { success: true, data: { name: 'Ada', agree: true, role: 'user' } }
+// => { success: true, data: { name: 'Ada', age: undefined, agree: true, role: 'user' } }
 
 // 必填欄位留空 → 失敗
 schema.safeParse({ name: '', agree: true, role: 'user' });
@@ -74,7 +74,7 @@ schema.safeParse({ name: '', agree: true, role: 'user' });
 
 - **必填的字串/日期**:空字串失敗。
 - **必填的數字**:空字串 `''` 失敗(先轉成 `undefined`,再由數字檢查拒絕)。
-- **選填欄位**:`''` 會轉成 `undefined`,輸出中不會有這個 key(不會變成 `0` 或 `''`)。
+- **選填欄位**:`''` 會轉成 `undefined`,輸出中的值就是 `undefined`(不會變成 `0` 或 `''`),`JSON.stringify` 會略過它。
 - **Select/選項**:一律對照 `options`;必填欄位遇到不在清單裡的值(包含 `''`)一定失敗。
 - **必填的清單**(`CheckboxGroup`、`TagList`、多檔 `FileUpload`):空陣列失敗。
 - **必填的物件/陣列/單一檔案**:缺值、`null`、`''` 都失敗。
@@ -96,7 +96,7 @@ schema.safeParse({ name: '', agree: true, role: 'user' });
 - **布林/`Switch` 不從字串轉換。** 只有 `Number` 與 `dataType: 'numeric'` 的欄位會用 `z.coerce.number()`。
   `Switch`(或 `dataType: 'boolean'`)是單純的 `z.boolean()`,送字串 `"true"` 會驗證失敗,UI 層要送真正的布林值。
 - **`emptyToUndefined` 是內建的空值處理。** 空字串與 `null` 在驗證前先變成 `undefined`:必填的 `Number` 因此被拒絕,
-  選填欄位則省略該 key。送出前**不需要**自己清空字串。
+  選填欄位在輸出中是 `undefined`。送出前**不需要**自己清空字串。
 
 ## 編輯表單
 

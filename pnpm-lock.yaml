@@ -657,10 +657,10 @@ importers:
   packages/decision-table:
     dependencies:
       '@orelvo/data-expr':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../data-expr
       '@orelvo/filter-builder':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../filter-builder
       zod:
         specifier: ^4.6.6
@@ -700,7 +700,7 @@ importers:
   packages/es-client:
     dependencies:
       '@orelvo/es-query':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../es-query
     devDependencies:
       '@eslint/js':
@@ -746,7 +746,7 @@ importers:
   packages/es-query:
     dependencies:
       '@orelvo/data-transform':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../data-transform
     devDependencies:
       '@eslint/js':
@@ -792,25 +792,25 @@ importers:
   packages/filter-builder:
     dependencies:
       '@orelvo/data-filter':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../data-filter
       '@orelvo/data-transform':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../data-transform
       '@orelvo/es-query':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../es-query
       '@orelvo/jsonb-query':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../jsonb-query
       '@orelvo/mongo-query':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../mongo-query
       '@orelvo/pg-filter':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../pg-filter
       '@orelvo/sql-filter':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../sql-filter
     devDependencies:
       '@eslint/js':
@@ -905,7 +905,7 @@ importers:
   packages/flow-core:
     dependencies:
       '@orelvo/data-filter':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../data-filter
       zod:
         specifier: ^4.6.6
@@ -951,19 +951,19 @@ importers:
   packages/form-builder:
     dependencies:
       '@orelvo/data-expr':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../data-expr
       '@orelvo/data-filter':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../data-filter
       '@orelvo/data-transform':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../data-transform
       '@orelvo/object-utils':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../object-utils
       '@orelvo/table-builder':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../table-builder
       zod:
         specifier: ^4.6.6
@@ -1179,7 +1179,7 @@ importers:
   packages/mongo-query:
     dependencies:
       '@orelvo/data-transform':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../data-transform
     devDependencies:
       '@eslint/js':
@@ -1318,9 +1318,6 @@ importers:
       pg-connection-string:
         specifier: ^2.9.1
         version: 2.9.1
-      tslib:
-        specifier: ^2.8.1
-        version: 2.8.1
     devDependencies:
       '@commitlint/cli':
         specifier: ^19.7.1
@@ -1385,6 +1382,9 @@ importers:
       tsdown:
         specifier: 0.17.0-beta.6
         version: 0.17.0-beta.6(@arethetypeswrong/core@0.18.5)(publint@0.3.25)(typescript@5.8.3)
+      tslib:
+        specifier: ^2.8.1
+        version: 2.8.1
       typescript:
         specifier: ^5.7.3
         version: 5.8.3
@@ -1485,7 +1485,7 @@ importers:
   packages/table-builder:
     dependencies:
       '@orelvo/data-schema':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../data-schema
       zod:
         specifier: ^4.6.6

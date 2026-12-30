@@ -43,7 +43,7 @@ schema.parse({ name: 'Ada', age: '30', agree: true, role: 'admin' });
 
 // empty optional numeric → undefined (not 0)
 schema.safeParse({ name: 'Ada', age: '', agree: true, role: 'user' });
-// => { success: true, data: { name: 'Ada', agree: true, role: 'user' } }
+// => { success: true, data: { name: 'Ada', age: undefined, agree: true, role: 'user' } }
 
 // required field empty → fails
 schema.safeParse({ name: '', agree: true, role: 'user' });
@@ -73,7 +73,7 @@ A date is kept as the string from `<input type="date">`; its format is not check
 
 - **Required string / date**: `.min(1)` — empty string fails.
 - **Required numeric**: empty string `''` fails (preprocessed to `undefined` before `z.coerce.number()` rejects it).
-- **Optional fields**: any `''` input is coerced to `undefined`; the key is omitted from the parsed output (never `0` or `''`).
+- **Optional fields**: any `''` input is coerced to `undefined`; the parsed output has `undefined` there, never `0` or `''`, so `JSON.stringify` leaves the key out.
 - **Select / enum**: validated against `options` at all times; an invalid value (including `''`) always fails a required field.
 - **Required list** (`CheckboxGroup`, `TagList`, multiple `FileUpload`): an empty list fails.
 - **Required object / array / single file**: a missing, `null` or `''` value fails.
@@ -98,7 +98,7 @@ Two behaviours are easy to conflate but are deliberately separate:
   layer must send a real JSON boolean (e.g. back a controlled boolean value in the form), not a string.
 - **`emptyToUndefined` — built-in empty-value guard.** `configToZod` preprocesses every field so an
   empty string `''` becomes `undefined` before validation. For a required `Number` this means
-  `'' → undefined → rejected by required`; for optional fields the key is simply omitted. This is
+  `'' → undefined → rejected by required`; an optional field is `undefined` in the output. This is
   generic empty-value handling (not type coercion), so consumers **don't** need their own pre-submit
   empty-string cleanup — the schema already covers it.
 

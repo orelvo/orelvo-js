@@ -74,6 +74,50 @@ describe('checkAndCreateDB', () => {
     expect(mockEnd).toHaveBeenCalled();
   });
 
+  it('writes nothing to the console when it creates a database', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    mockQuery.mockResolvedValueOnce({ rowCount: 0 });
+
+    await checkAndCreateDB('postgres://user:pass@localhost:5432/target_db');
+
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
+  });
+
+  describe('without a database name', () => {
+    beforeEach(async () => {
+      // pg decides which database a connection gets; a real Client does not connect here.
+      const pg = await vi.importActual<typeof import('pg')>('pg');
+      vi.mocked(Client).mockImplementation(((config: ClientConfig) =>
+        Object.assign(new pg.Client(config), {
+          connect: mockConnect,
+          query: mockQuery,
+          end: mockEnd,
+        })) as never);
+      mockQuery.mockResolvedValueOnce({ rowCount: 0 });
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it.each(['postgres://alice:pass@localhost:5432', 'postgres://alice:pass@localhost/'])(
+      'creates the one pg connects to, named after the user: %s',
+      async (url) => {
+        vi.stubEnv('PGDATABASE', undefined);
+        await checkAndCreateDB(url);
+        expect(mockQuery).toHaveBeenNthCalledWith(1, expect.any(String), ['alice']);
+        expect(mockQuery).toHaveBeenNthCalledWith(2, 'CREATE DATABASE "alice"');
+      },
+    );
+
+    it('creates the one in PGDATABASE', async () => {
+      vi.stubEnv('PGDATABASE', 'from_env');
+      await checkAndCreateDB('postgres://alice:pass@localhost:5432');
+      expect(mockQuery).toHaveBeenNthCalledWith(2, 'CREATE DATABASE "from_env"');
+    });
+  });
+
   it('should handle admin connection string derivation', async () => {
     mockConnect.mockResolvedValue(undefined);
     mockQuery.mockResolvedValueOnce({ rowCount: 1 });

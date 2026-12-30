@@ -50,6 +50,24 @@ describe.each(URLS.map((url) => [new URL(url).port, url]))(
     const DB = `Toolkit "e2e" ${process.pid}`;
     const dbUrl = withParams(url, {}, DB);
 
+    it('creates the database a connection without a database name goes to', async () => {
+      const role = `toolkit_e2e_${process.pid}`;
+      const own = new URL(url);
+      own.username = role;
+      own.password = 'e2e';
+      own.pathname = '';
+      await query(url, `CREATE ROLE ${role} LOGIN CREATEDB PASSWORD 'e2e'`);
+      try {
+        await checkAndCreateDB(own.toString());
+        expect(await query(own.toString(), 'SELECT current_database() AS name')).toEqual([
+          { name: role },
+        ]);
+      } finally {
+        await query(url, `DROP DATABASE IF EXISTS ${role}`);
+        await query(url, `DROP ROLE ${role}`);
+      }
+    });
+
     beforeAll(async () => {
       await checkAndCreateDB(dbUrl);
     });

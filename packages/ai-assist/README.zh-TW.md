@@ -108,14 +108,17 @@ const unsubscribe = subscribeAiSettings(() => {
   console.log('設定已變更（同分頁或其他分頁）');
 }, storage);
 
-const log = createAiLog('rfjs.ai.log.myTool', storage);
+const log = createAiLog('my-app.ai.log', storage);
 log.append({
-  id: crypto.randomUUID(),
+  id: crypto.randomUUID(), // 任何不重複的字串
   kind: 'generate',
   prompt: '...',
   at: new Date().toISOString(),
 });
 ```
+
+瀏覽器拒絕儲存時（儲存被封鎖或空間已滿），`createBrowserStorage()` 不會拋錯，
+值改留在記憶體，直到頁面關閉。
 
 任何實作 `AiStorage` 的物件都能取代 `createBrowserStorage()` —— 例如測試用的
 記憶體 map，或伺服端的 cookie/KV adapter。

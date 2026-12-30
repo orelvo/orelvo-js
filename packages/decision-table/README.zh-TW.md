@@ -5,10 +5,45 @@
 輸出為常值或 [`@orelvo/data-expr`](../data-expr) 的 `"="` 表達式(對 context 運算),
 支援 `first` / `collect` 兩種 hit policy 與可選的 `defaultOutputs`。
 
+## 安裝
+
+```bash
+npm install @orelvo/decision-table
+```
+
 ## 用法
 
 ```ts
 import { evaluateTable, type DecisionTable } from '@orelvo/decision-table';
+
+const table: DecisionTable = {
+  version: 1,
+  outputs: [{ key: 'approver' }],
+  hitPolicy: 'first',
+  rules: [
+    {
+      id: 'big',
+      // filter-builder 條件樹：amount > 100000
+      when: {
+        id: 'root',
+        kind: 'group',
+        logic: 'and',
+        children: [
+          {
+            id: 'c1',
+            kind: 'condition',
+            field: 'amount',
+            dataType: 'numeric',
+            operator: 'gt',
+            value: 100000,
+          },
+        ],
+      },
+      outputs: { approver: 'CFO' },
+    },
+  ],
+  defaultOutputs: { approver: 'Direct Manager' },
+};
 
 const result = await evaluateTable(table, { amount: 200000 });
 // result.outputs → { approver: 'CFO' };result.matched → ['big']
