@@ -17,9 +17,9 @@ npm install @orelvo/data-filter
 Check if a single data object matches a filter query. Returns `boolean`.
 
 ```typescript
-import { matchQuery } from '@orelvo/data-filter';
+import { matchQuery, type FilterMatchQuery } from '@orelvo/data-filter';
 
-const filter = {
+const filter: FilterMatchQuery = {
   logic: 'and',
   filters: [
     { field: 'name', dataType: 'string', operator: 'eq', value: 'Alice' },

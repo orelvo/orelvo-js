@@ -17,9 +17,9 @@ npm install @orelvo/data-filter
 檢查單一資料物件是否符合過濾條件。回傳 `boolean`。
 
 ```typescript
-import { matchQuery } from '@orelvo/data-filter';
+import { matchQuery, type FilterMatchQuery } from '@orelvo/data-filter';
 
-const filter = {
+const filter: FilterMatchQuery = {
   logic: 'and',
   filters: [
     { field: 'name', dataType: 'string', operator: 'eq', value: 'Alice' },

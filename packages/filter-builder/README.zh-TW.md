@@ -101,7 +101,8 @@ import {
   inferSchema, runLiveMatch,
 } from "@orelvo/filter-builder";
 
-const id = () => crypto.randomUUID(); // Node.js 18 沒有全域的 crypto：從 "node:crypto" 匯入
+let nextId = 0;
+const id = () => `n${++nextId}`; // 任何每次回傳不同字串的函式都可以
 
 // 1. 建立 / 編輯標準樹(不可變操作,回傳新樹)
 let tree = emptyGroup(id);
