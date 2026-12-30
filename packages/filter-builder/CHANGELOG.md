@@ -1,5 +1,27 @@
 # @rfjs/filter-builder
 
+## 0.3.0
+
+### Minor Changes
+
+- c4b5650: feat(filter-builder)!: `validateTree` refuses trees that an engine would throw on or misread. New codes: `unknownOperator`, `invalidValue` and `elementTypeMismatch`. An empty value or list is `missingValue`, a field with `include: false` is `unknownField`, and the inside of an `elemmatch` is checked, also against `operators`.
+
+### Patch Changes
+
+- c4b5650: fix(filter-builder): `updateNode`, `removeNode`, `addCondition`, `addGroup` and `setLogic` reach the conditions inside an `elemmatch`. Before, they did nothing there. `treeToFilterGroup` drops a value left on an operator that takes none, which `sql-filter` and `pg-filter` refused. The `jsonb` engine no longer offers array operators that `jsonb-query` cannot run.
+- d0366a5: README: the examples type-check and run when copied as they are.
+- ce1ae1b: The package declares that it needs Node.js 18 or later, and depends on other `@orelvo` packages by range instead of one exact version.
+- Updated dependencies [81dceb1]
+- Updated dependencies [a5e05f8]
+- Updated dependencies [d0366a5]
+- Updated dependencies [337158d]
+- Updated dependencies [ce1ae1b]
+  - @orelvo/es-query@0.3.0
+  - @orelvo/mongo-query@0.3.0
+  - @orelvo/data-filter@0.7.1
+  - @orelvo/sql-filter@0.3.0
+  - @orelvo/pg-filter@0.3.0
+
 ## 0.2.4
 
 ### Patch Changes

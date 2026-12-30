@@ -1,5 +1,24 @@
 # @rfjs/form-builder
 
+## 0.3.0
+
+### Minor Changes
+
+- e403a35: fix(form-builder)!: a field key must be unique in the form and cannot be `__proto__`. `FormConfigSchema` and `parseFormConfig` reject such a config, and `configToZod` returns a schema that fails on that key. Before, the last field with a key replaced the rules of the first, and a required `__proto__` field was skipped. Two fields that share a key and are shown one at a time by `conditional` need different keys now.
+- e403a35: feat(form-builder): `configToZod(config, { regexEngine })` runs every `validation.pattern` on an engine of your choice, such as RE2. Pass one when people you do not trust write the form, because a pattern can block the process for seconds. A pattern the engine does not support throws. The README now says what else to guard: the `fetcher` needs a URL allowlist, and a `jsonata` extract can be slow.
+- e403a35: fix(form-builder)!: `configToZod` applies rules by the value a component produces, not by `dataType`. Configs that `FormConfigSchema` accepts, such as a `Switch` with `dataType: "string"` or an `Email` with `dataType: "numeric"`, no longer throw a `TypeError`; a required `Number` with `dataType: "string"` accepts `0`; `minLength` is no longer an item count on a `TagList`. A required `object` or `array` field now rejects a missing, `null` or empty value, and a required single `FileUpload` rejects `null` and `""` as well.
+
+### Patch Changes
+
+- e403a35: fix(form-builder): `moveItemToRow` and `splitToNewRow` no longer lose the item when the target does not exist (the config is returned unchanged), when the target row is empty, when the item is alone in the target row, or when a saved form holds the same id twice.
+- d0366a5: The types no longer fail in a project without the DOM lib or `@types/node` 20: `UploadHandler` takes a `File` where that type exists and a `Blob` otherwise.
+- ce1ae1b: The package declares that it needs Node.js 18 or later, and depends on other `@orelvo` packages by range instead of one exact version.
+- Updated dependencies [d0366a5]
+- Updated dependencies [2d2130e]
+- Updated dependencies [ce1ae1b]
+  - @orelvo/data-filter@0.7.1
+  - @orelvo/table-builder@0.1.2
+
 ## 0.2.0
 
 ### Minor Changes

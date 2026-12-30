@@ -1,5 +1,16 @@
 # @rfjs/pg-filter
 
+## 0.3.0
+
+### Minor Changes
+
+- 337158d: New column type `integer` for PostgreSQL `integer` columns. A value with a fraction or outside -2147483648 to 2147483647 throws `ColumnQueryError` (`INVALID_VALUE`) when the query is built; with `numeric` on such a column PostgreSQL raises the error instead. It takes the operators of `numeric` and renders the same SQL. The other types are unchanged.
+
+### Patch Changes
+
+- Updated dependencies [337158d]
+  - @orelvo/sql-filter@0.3.0
+
 ## 0.2.3
 
 ### Patch Changes

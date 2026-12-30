@@ -1,5 +1,12 @@
 # @rfjs/retry
 
+## 0.1.3
+
+### Patch Changes
+
+- ce1ae1b: fix(retry): `retry` no longer writes a line to the console before every attempt.
+- ce1ae1b: The package declares that it needs Node.js 18 or later, and depends on other `@orelvo` packages by range instead of one exact version.
+
 ## 0.1.2
 
 ### Patch Changes

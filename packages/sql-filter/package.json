@@ -1,6 +1,6 @@
 {
   "name": "@orelvo/sql-filter",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Generic boolean filter-group to SQL builder with pluggable leaf renderers (built-in column leaf)",
   "main": "dist/index.js",
   "module": "dist/index.mjs",

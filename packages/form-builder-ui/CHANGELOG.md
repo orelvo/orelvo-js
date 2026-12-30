@@ -1,5 +1,20 @@
 # @rfjs/form-builder-ui
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies [e403a35]
+- Updated dependencies [e403a35]
+- Updated dependencies [e403a35]
+- Updated dependencies [d0366a5]
+- Updated dependencies [e403a35]
+- Updated dependencies [2d2130e]
+- Updated dependencies [ce1ae1b]
+  - @orelvo/form-builder@0.3.0
+  - @orelvo/table-builder@0.1.2
+  - @orelvo/table-builder-ui@0.1.7
+
 ## 0.2.0
 
 ### Minor Changes

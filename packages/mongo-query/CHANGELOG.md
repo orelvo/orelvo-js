@@ -1,5 +1,15 @@
 # @rfjs/mongo-query
 
+## 0.3.0
+
+### Minor Changes
+
+- a5e05f8: fix(mongo-query)!: the query works with the MongoDB driver, and invalid input throws. A query no longer carries `$and`, `$or` or `$nor` keys set to `undefined`, which the driver sent as `null` and the server refused. An unknown `logic`, an unrecognized node, an unknown `dataType`, the wrong number of values, `null` in a comparison, the field `__proto__` and an invalid `regex` now throw the new `MongoQueryError`. An empty `or` group matches nothing instead of everything. New options: `allowedConditions` and `maxPatternLength` (default 1000).
+
+### Patch Changes
+
+- ce1ae1b: The package declares that it needs Node.js 18 or later, and depends on other `@orelvo` packages by range instead of one exact version.
+
 ## 0.2.1
 
 ### Patch Changes

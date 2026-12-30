@@ -1,5 +1,16 @@
 # @rfjs/pg-toolkit
 
+## 0.1.0
+
+### Minor Changes
+
+- ce1ae1b: fix(pg-toolkit)!: without a database name in the connection string, `checkAndCreateDB` created a database called `orm`, while `pg` connects to the one in `PGDATABASE` or named after the user. It now creates that one. It also no longer writes to the console when it creates a database. `tslib` is no longer a dependency.
+- f3a3d1f: fix(pg-toolkit)!: `getConnectionStringInfo` quotes and escapes the schema it writes to `search_path`. Before, `?schema=App` connected to `app` while `checkAndCreateSchema` created `App`, and a schema name with a space could add another server setting. `search_path` in `options` is now read the way the server reads it: quoted names, `--search_path=`, lower case for names without quotes, and the last one when there are several. A list that the server would refuse throws, and `"$user"` is no longer returned as `finalSchema`.
+
+### Patch Changes
+
+- d0366a5: README: the examples type-check and run when copied as they are.
+
 ## 0.0.11
 
 ### Patch Changes

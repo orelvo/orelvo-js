@@ -1,5 +1,11 @@
 # @rfjs/data-filter
 
+## 0.7.1
+
+### Patch Changes
+
+- d0366a5: README: the examples type-check and run when copied as they are.
+
 ## 0.7.0
 
 ### Minor Changes

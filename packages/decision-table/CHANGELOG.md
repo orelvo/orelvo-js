@@ -1,5 +1,20 @@
 # @rfjs/decision-table
 
+## 0.3.0
+
+### Minor Changes
+
+- 2ca7030: fix(decision-table)!: an `"="` output that evaluates to nothing, such as a mistyped path or a filter without a hit, is reported in `ruleErrors` and throws in `strict` mode. Before, the output was silently `undefined`. Write `"= $exists(a.b) ? a.b : null"` for a value that may be missing. The new option `regexEngine` runs every regex in the outputs through an engine of your choice; the README says when you need one.
+
+### Patch Changes
+
+- ce1ae1b: The package declares that it needs Node.js 18 or later, and depends on other `@orelvo` packages by range instead of one exact version.
+- Updated dependencies [c4b5650]
+- Updated dependencies [c4b5650]
+- Updated dependencies [d0366a5]
+- Updated dependencies [ce1ae1b]
+  - @orelvo/filter-builder@0.3.0
+
 ## 0.2.4
 
 ### Patch Changes
