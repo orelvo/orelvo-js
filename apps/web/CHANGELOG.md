@@ -1,5 +1,48 @@
 # web
 
+## 0.1.9
+
+### Patch Changes
+
+- Updated dependencies [658926c]
+- Updated dependencies [ce1ae1b]
+- Updated dependencies [658926c]
+- Updated dependencies [2ca7030]
+- Updated dependencies [ce1ae1b]
+- Updated dependencies [d92b838]
+- Updated dependencies [81dceb1]
+- Updated dependencies [c4b5650]
+- Updated dependencies [c4b5650]
+- Updated dependencies [c4b5650]
+- Updated dependencies [c4b5650]
+- Updated dependencies [e403a35]
+- Updated dependencies [e403a35]
+- Updated dependencies [e403a35]
+- Updated dependencies [d0366a5]
+- Updated dependencies [e403a35]
+- Updated dependencies [6e35c6b]
+- Updated dependencies [a5e05f8]
+- Updated dependencies [d0366a5]
+- Updated dependencies [337158d]
+- Updated dependencies [2d2130e]
+- Updated dependencies [ce1ae1b]
+  - @orelvo/ai-assist@0.2.0
+  - @orelvo/decision-table@0.3.0
+  - @orelvo/es-client@0.2.0
+  - @orelvo/es-query@0.3.0
+  - @orelvo/filter-builder@0.3.0
+  - @orelvo/flow-core@0.4.0
+  - @orelvo/form-builder@0.3.0
+  - @orelvo/jwt@0.3.0
+  - @orelvo/mongo-query@0.3.0
+  - @orelvo/data-filter@0.7.1
+  - @orelvo/pg-filter@0.3.0
+  - @orelvo/table-builder@0.1.2
+  - @orelvo/ai-assist-ui@0.0.2
+  - @orelvo/filter-builder-ui@0.0.8
+  - @orelvo/table-builder-ui@0.1.7
+  - @orelvo/form-builder-ui@0.2.1
+
 ## 0.1.8
 
 ### Patch Changes

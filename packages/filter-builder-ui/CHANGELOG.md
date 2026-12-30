@@ -1,5 +1,15 @@
 # @rfjs/filter-builder-ui
 
+## 0.0.8
+
+### Patch Changes
+
+- Updated dependencies [c4b5650]
+- Updated dependencies [c4b5650]
+- Updated dependencies [d0366a5]
+- Updated dependencies [ce1ae1b]
+  - @orelvo/filter-builder@0.3.0
+
 ## 0.0.7
 
 ### Patch Changes

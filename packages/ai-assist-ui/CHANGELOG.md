@@ -1,5 +1,15 @@
 # @rfjs/ai-assist-ui
 
+## 0.0.2
+
+### Patch Changes
+
+- Updated dependencies [658926c]
+- Updated dependencies [ce1ae1b]
+- Updated dependencies [658926c]
+- Updated dependencies [ce1ae1b]
+  - @orelvo/ai-assist@0.2.0
+
 ## 0.0.1
 
 ### Patch Changes

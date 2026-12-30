@@ -1,5 +1,15 @@
 # @rfjs/es-query
 
+## 0.3.0
+
+### Minor Changes
+
+- 81dceb1: fix(es-query)!: invalid input throws an `EsQueryError` instead of building a query that means something else. This covers an unknown `logic` (it became `and`), an unrecognized node, a value that is an object, `null` or `NaN`, the wrong number of values, and an unknown `dataType` or `dialect`. An empty `or` group matches nothing instead of everything. New options: `allowedConditions` and `maxPatternLength` (default 1000).
+
+### Patch Changes
+
+- ce1ae1b: The package declares that it needs Node.js 18 or later, and depends on other `@orelvo` packages by range instead of one exact version.
+
 ## 0.2.1
 
 ### Patch Changes

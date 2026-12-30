@@ -1,5 +1,18 @@
 # @rfjs/flow-core
 
+## 0.4.0
+
+### Minor Changes
+
+- c4b5650: feat(flow-core)!: `validateFlow` reports a graph that cannot run: edges and timeouts to missing nodes, not exactly one start, missing or surplus out-edges, and branches that can never be taken. `parseFlow` and `flowDocSchema` refuse two nodes with the same id. Before, the runtime used the first one and `reachableNodes` the last; both now use the first.
+
+### Patch Changes
+
+- c4b5650: fix(flow-core): `projectFlow` keeps every branch of a condition. Branches told apart only by `sourceHandle` were merged into one when they led to the same node. Contracted edges always have their own id.
+- ce1ae1b: The package declares that it needs Node.js 18 or later, and depends on other `@orelvo` packages by range instead of one exact version.
+- Updated dependencies [d0366a5]
+  - @orelvo/data-filter@0.7.1
+
 ## 0.3.3
 
 ### Patch Changes
