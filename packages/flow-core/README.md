@@ -11,6 +11,7 @@ IO, no persistence.
 ```
 schema.ts       FlowDoc / FlowNode / FlowEdge — the zod contract, and (de)serialization
 projection.ts   projectFlow — node-type-filtering view, contracting edges through
+validate.ts     validateFlow — can this graph run to its end?
 runtime.ts      FlowState / FlowEvent / startFlow / advance / FlowError — the engine
 condition.ts    resolveCondition / resolveHandle / validateFlowConditions — the
                 @orelvo/data-filter bridge (evaluate, and validate against the
@@ -130,6 +131,32 @@ with **no** `condition` is treated as always-true (a handy default/fallback
 branch). `resolveHandle` returns `null` if nothing matches or the node has no
 condition edges.
 
+### validateFlow — check that a flow can run before you publish it
+
+`parseFlow` and `flowDocSchema` accept an unfinished flow, so that a draft can be saved
+and opened again. The one graph problem they refuse is two nodes with the same `id`:
+nothing says which of them an edge means. Everything else would only throw once a user
+reaches it, so run `validateFlow` before publishing:
+
+```ts
+import { validateFlow } from "@orelvo/flow-core";
+
+const result = validateFlow(doc);
+if (!result.ok) return badRequest(result.issues);
+// [{ code: 'unknownNode', edgeId: 'e4', message: 'edge e4 refers to a missing node: ghost' }]
+```
+
+| `code` | Meaning |
+| --- | --- |
+| `startCount` | not exactly one `start` node |
+| `duplicateNodeId` / `duplicateEdgeId` | an `id` used more than once |
+| `unknownNode` | an edge, or a node's `timeout`, refers to a node that does not exist |
+| `outEdgeCount` | a `start`, `form` or `action` without exactly one out-edge, or a `condition` without any |
+| `missingHandle` / `duplicateHandle` | a branch that can never be taken: no `sourceHandle`, or one an earlier branch has |
+
+Each issue names its `nodeId` or `edgeId`. The contents of `edge.condition` are checked
+by `validateFlowConditions`, below.
+
 ### validateFlowConditions — reject a bad condition at save time
 
 An `edge.condition` is `unknown` in the schema, so a leaf naming a `dataType` or
@@ -158,9 +185,8 @@ end up resolving a different copy — pnpm will happily install both — and the
 the vocabulary it validates against is not the vocabulary that evaluates. Taking
 it from flow-core makes that physically impossible.
 
-Scope: vocabulary only. The tree's *shape* is
-[`@orelvo/filter-builder`](../filter-builder)'s `parseFilterGroup`; operator/value
-arity (`range` wanting two values) is still a runtime throw.
+Scope: the operators, types and values that the evaluator would throw on. An `=`
+expression is not a value yet, so it is not checked.
 
 ## Contract
 
@@ -193,7 +219,7 @@ An `Error` subclass named `FlowError`, with a `kind`:
 | `wrong-event` | the event's type doesn't match the current node's `awaiting` (incl. any event sent to a `done`/`failed` flow) |
 | `no-edge` | the node has no out-edge matching the event (e.g. no `timeout` setting, or more/less than one out-edge on a `form`/`action`) |
 | `unknown-handle` | a `decide` handle doesn't match any out-edge's `sourceHandle` |
-| `no-path` | no `start` node, or `start` has no out-edge |
+| `no-path` | no `start` node, `start` has no out-edge, or an edge or `timeout` points to a node that does not exist |
 
 ### Other exports
 
@@ -204,7 +230,9 @@ An `Error` subclass named `FlowError`, with a `kind`:
 - **`projectFlow(doc, { keep })`** — node-type-filtering projection: drops
   intermediate nodes not in `keep` and "contracts" their in/out edges
   through so the graph stays connected (e.g. project down to just
-  `action`/`end` nodes for a summary view).
+  `action`/`end` nodes for a summary view). Each branch of a kept `condition`
+  stays a separate edge with its `sourceHandle`. A path that leads back to the
+  node it left is dropped.
 - **`parseFlow(json)`** / **`flowToJson(doc)`** / **`emptyFlow()`** —
   zod-validated (de)serialization, and a fresh single-`start` document.
 

@@ -122,7 +122,38 @@ const { matched } = runLiveMatch([{ age: 36 }, { age: 12 }], tree); // → [{ ag
 const schema = inferSchema([{ age: 36, name: "Ada" }]); // → FieldSchema[]
 ```
 
-`getEngine(id)` 的引擎 id:`"data-filter"`、`"jsonb"`、`"sql-filter"`、`"mongo"`、`"pg-filter"`。每個回傳一個 `Engine`,含 `operators(dataType, elementType?, kind?)` 與 `compile(group, ctx)`。
+`getEngine(id)` 的引擎 id:`"data-filter"`、`"jsonb"`、`"sql-filter"`、`"mongo"`、`"pg-filter"`、`"es-query"`。每個回傳一個 `Engine`,含 `operators(dataType, elementType?, kind?)` 與 `compile(group, ctx)`。
+
+### 儲存或執行之前先檢查樹
+
+`validateTree(tree, schema, options?)` 回傳 `{ ok: true, tree }`,或 `{ ok: false, errors }`;每個問題一筆 `{ code, nodeId?, path? }`,編輯器可以指出是哪一列。
+
+```ts
+import { getEngine, validateTree } from "@orelvo/filter-builder";
+
+const ops = (type: string) => getEngine("jsonb").operators(type).map((o) => o.op);
+const result = validateTree(input, schema, {
+  operators: { string: ops("string"), numeric: ops("numeric") }, // 你的引擎提供的運算子
+});
+if (!result.ok) console.log(result.errors); // [{ nodeId: "c1", path: "age", code: "invalidValue" }]
+```
+
+| `code` | 意義 |
+|--------|------|
+| `notAGroup` `invalidNode` `invalidLogic` | 不是由群組與條件組成的樹,或條件缺 `field`、`operator`、已知的型別 |
+| `emptyGroup` | 子節點少於 `minChildren`(預設 1),或 `elemmatch` 沒有內層條件 |
+| `nestedGroupNotAllowed` | `allowNestedGroups` 為 `false` 時,群組裡還有群組 |
+| `unknownField` | schema 裡沒有,或有但 `include: false` |
+| `dataTypeMismatch` `elementTypeMismatch` `missingElementType` | 條件的型別與欄位不同 |
+| `unknownOperator` | 沒有任何引擎在這個型別上有這個運算子 |
+| `operatorNotAllowed` | 不在 `options.operators` 裡 |
+| `missingValue` | 沒有值;`""`(字串的比較除外)與空清單也算 |
+| `invalidValue` | 形狀不對(`range` 要兩個值,清單運算子要陣列)或型別不對 |
+
+- 值必須是欄位的型別:`"5"` 不是數字,`"true"` 不是布林。日期是 `Date`,或 ISO 8601 字串:只有日期,或帶時區的日期時間。
+- `=` 運算式只有 `@orelvo/data-filter` 的 `matchQueryAsync` 會解析,在 `string` 以外的欄位會被拒絕。這種樹請用它的 `validateMatchQuery` 檢查。
+- `elemmatch` 內層依條件自己宣告的型別檢查;不查欄位是否存在,因為 schema 不列陣列元素的欄位。
+- 只有部分引擎有的運算子會放行,除非傳了 `options.operators`。
 
 ---
 
@@ -136,13 +167,13 @@ const schema = inferSchema([{ age: 36, name: "Ada" }]); // → FieldSchema[]
 | `neq` | one | ✓ | ✓ | ✓ | ✓ | 不等於 |
 | `gt` `gte` `lt` `lte` | one | ✓ | ✓ | ✓ | ✓ | 大小比較 |
 | `range` | two `[min,max]` | ✓ | ✓ | ✓⁴ | ✓ | 介於(含邊界) |
-| `contains` | one² | ✓ | ✓ | ✓ | ✓ | 子字串(sql:區分大小寫的 `LIKE`;mongo:`$regex`) |
+| `contains` | one² | ✓ | ✓⁵ | ✓ | ✓ | 子字串(sql:區分大小寫的 `LIKE`;mongo:`$regex`) |
 | `startswith` | one | ✓ | ✓ | ✓ | ✓ | 開頭為 |
 | `endswith` | one | ✓ | ✓ | ✓⁴ | ✓ | 結尾為 |
-| `icontains` `istartswith` `iendswith` `ieq` `ineq` | one | – | ✓ | ✓⁴ | – | 不分大小寫版本 |
+| `icontains` `istartswith` `iendswith` `ieq` `ineq` | one | ✓ | ✓⁵ | ✓⁴ | – | 不分大小寫版本 |
 | `terms` | list | ✓ | ✓ | ✓⁴ | ✓ | 屬於集合(sql:`= ANY`;mongo:`$in`) |
 | `nin` | list | – | – | – | ✓ | 不屬於集合(`$nin`) |
-| `containsall` | list | ✓ | ✓ | – | – | 陣列包含全部值 |
+| `containsall` | list | ✓ | ✓⁵ | – | – | 陣列包含全部值 |
 | `isnull` `isnotnull` | none | ✓ | ✓ | ✓ | ✓ | null 檢查(mongo:`$eq`/`$ne null`) |
 | `isempty` `isnotempty` | none | – | ✓ | – | – | 陣列為空 / 非空 |
 | `haskey` | one | – | ✓ | – | – | 物件含某鍵 |
@@ -151,11 +182,13 @@ const schema = inferSchema([{ age: 36, name: "Ada" }]); // → FieldSchema[]
 
 ¹ **`sql-filter`** 是純欄位層。`pg-filter` 把它與 `jsonb-query` 組合:`target: 'column'` 的葉節點走上表的 **sql-filter** 欄位集合;`target: 'jsonb'` 的葉節點走 **jsonb-query** 集合。
 
-² `contains` 一般是單值,但 **data-filter** 在 `string` / 字串陣列欄位上把它視為 `list` arity(contains-**any**,任一命中)。
+² `contains` 在這裡的每個引擎都是單值。**data-filter** 本身也收清單(contains-**any**,任一命中),但 SQL 引擎不收,所以 `validateTree` 會拒絕清單。
 
 ³ `elemmatch` 帶的是巢狀 `BuilderGroup`(在 `condition.filters`),而非純量值。
 
 ⁴ **sql-filter** 的欄位層對 `range`/`terms`/`iX` 家族依欄位 `type` 有不同的允許範圍 —— 例如 `range` 只有 numeric/integer/timestamp(`text` 沒有),`terms` 在 `boolean` 上不可用;詳見 [@orelvo/sql-filter](../sql-filter#column-operator-與型別) 的每型別對照表。
+
+⁵ 在陣列上,**jsonb-query** 沒有不分大小寫的運算子;`contains` 只支援 `string` 元素,`containsall` 只支援 `string` 與 `numeric` 元素。
 
 arity 來自共用的 `arity.ts`(單一真相);各引擎的 ✓ 標記是依各引擎 `operators()` 維護。`@orelvo/filter-builder-ui` 裡有一個 drift-guard 測試(`operators.spec.ts`)確保任何引擎回傳的 operator 都存在於 `OPERATOR_KEYS`,所以**新增**的 operator 不會被漏掉——但表中的 ✓/– 格是人工核對,若有疑問請以各引擎自己的 README 為準。
 
@@ -164,13 +197,14 @@ arity 來自共用的 `arity.ts`(單一真相);各引擎的 ✓ 標記是依各�
 ## 公開 API(依模組)
 
 - **`types`** — `BuilderGroup`、`BuilderCondition`、`FieldSchema`、`LogicOp`、`FieldType`、`ElementType`、`FieldKind`
-- **`tree-ops`** — `emptyGroup`、`addCondition`、`addGroup`、`removeNode`、`updateNode`、`setLogic`
+- **`tree-ops`** — `emptyGroup`、`addCondition`、`addGroup`、`removeNode`、`updateNode`、`setLogic`;也會處理 `elemmatch` 裡面的條件
 - **`schema-infer`** — `inferSchema`
 - **`field-create`** / **`field-kind`** — `addInferredField`、`mapColumnType`、…
 - **`reverse`** — `parseFilterGroup`、`filterGroupToTree`、`mergeFieldsFromTree`
 - **`compile`** — `treeToFilterGroup`、`FilterGroupLike`
 - **`pg-group`** — `treeToPgFilterGroup`
 - **`live-match`** — `runLiveMatch`
+- **`validate`** — `validateTree`、`ValidateError`、`ValidateErrorCode`、`ValidateOptions`
 - **`value-coerce`** — 值轉換輔助
 - **`engines`** — `getEngine`、`ENGINE_IDS`、`Engine`、`OperatorSpec`、`OperatorArity`、`CompileContext`
 

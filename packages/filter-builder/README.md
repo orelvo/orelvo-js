@@ -138,8 +138,44 @@ const schema = inferSchema([{ age: 36, name: "Ada" }]); // → FieldSchema[]
 ```
 
 Engine ids for `getEngine(id)`: `"data-filter"`, `"jsonb"`, `"sql-filter"`,
-`"mongo"`, `"pg-filter"`. Each returns an `Engine` with
+`"mongo"`, `"pg-filter"`, `"es-query"`. Each returns an `Engine` with
 `operators(dataType, elementType?, kind?)` and `compile(group, ctx)`.
+
+### Check a tree before you store or run it
+
+`validateTree(tree, schema, options?)` returns `{ ok: true, tree }`, or
+`{ ok: false, errors }` with one `{ code, nodeId?, path? }` per problem, so an editor
+can point at the row.
+
+```ts
+import { getEngine, validateTree } from "@orelvo/filter-builder";
+
+const ops = (type: string) => getEngine("jsonb").operators(type).map((o) => o.op);
+const result = validateTree(input, schema, {
+  operators: { string: ops("string"), numeric: ops("numeric") }, // what your engine offers
+});
+if (!result.ok) console.log(result.errors); // [{ nodeId: "c1", path: "age", code: "invalidValue" }]
+```
+
+| `code` | Meaning |
+|--------|---------|
+| `notAGroup` `invalidNode` `invalidLogic` | not a tree of groups and conditions, or a condition without `field`, `operator` or a known type |
+| `emptyGroup` | fewer children than `minChildren` (default 1), or an `elemmatch` without inner conditions |
+| `nestedGroupNotAllowed` | a group in a group while `allowNestedGroups` is `false` |
+| `unknownField` | not in the schema, or there with `include: false` |
+| `dataTypeMismatch` `elementTypeMismatch` `missingElementType` | the condition's type is not the field's |
+| `unknownOperator` | no engine has this operator for the type |
+| `operatorNotAllowed` | not in `options.operators` |
+| `missingValue` | no value: also `""` (except for comparing a string) and an empty list |
+| `invalidValue` | the wrong shape (`range` takes two values, a list operator an array) or type |
+
+- Values must have the field's type: `"5"` is not a number and `"true"` is not a boolean.
+  A date is a `Date` or an ISO 8601 string: a day, or a date and time with a time zone.
+- `=` expressions, which only `matchQueryAsync` of `@orelvo/data-filter` resolves, are
+  refused outside `string` fields. Check such trees with its `validateMatchQuery`.
+- The inside of an `elemmatch` is checked by the types its conditions declare. Its fields
+  are not looked up, because the schema does not list the fields of array elements.
+- An operator that only some engines have is accepted unless you pass `options.operators`.
 
 ---
 
@@ -156,13 +192,13 @@ engine's behaviour.
 | `neq` | one | ✓ | ✓ | ✓ | ✓ | not equals |
 | `gt` `gte` `lt` `lte` | one | ✓ | ✓ | ✓ | ✓ | comparisons |
 | `range` | two `[min,max]` | ✓ | ✓ | ✓⁴ | ✓ | inclusive between |
-| `contains` | one² | ✓ | ✓ | ✓ | ✓ | substring (sql: case-sensitive `LIKE`; mongo: `$regex`) |
+| `contains` | one² | ✓ | ✓⁵ | ✓ | ✓ | substring (sql: case-sensitive `LIKE`; mongo: `$regex`) |
 | `startswith` | one | ✓ | ✓ | ✓ | ✓ | prefix |
 | `endswith` | one | ✓ | ✓ | ✓⁴ | ✓ | suffix |
-| `icontains` `istartswith` `iendswith` `ieq` `ineq` | one | – | ✓ | ✓⁴ | – | case-insensitive variants |
+| `icontains` `istartswith` `iendswith` `ieq` `ineq` | one | ✓ | ✓⁵ | ✓⁴ | – | case-insensitive variants |
 | `terms` | list | ✓ | ✓ | ✓⁴ | ✓ | in a set (sql: `= ANY`; mongo: `$in`) |
 | `nin` | list | – | – | – | ✓ | not in a set (`$nin`) |
-| `containsall` | list | ✓ | ✓ | – | – | array contains every value |
+| `containsall` | list | ✓ | ✓⁵ | – | – | array contains every value |
 | `isnull` `isnotnull` | none | ✓ | ✓ | ✓ | ✓ | null checks (mongo: `$eq`/`$ne null`) |
 | `isempty` `isnotempty` | none | – | ✓ | – | – | array empty / non-empty |
 | `haskey` | one | – | ✓ | – | – | object has key |
@@ -173,8 +209,8 @@ engine's behaviour.
 `jsonb-query`: a leaf with `target: 'column'` uses the **sql-filter** column set
 above; a leaf with `target: 'jsonb'` uses the **jsonb-query** set.
 
-² `contains` is single-value in general, but **data-filter** exposes it as
-`list` arity on `string` / string-array fields (contains-**any**).
+² `contains` is single-value in every engine here. **data-filter** itself also takes a
+list (contains-**any**), but the SQL engines do not, so `validateTree` refuses one.
 
 ³ `elemmatch` carries a nested `BuilderGroup` (in `condition.filters`) rather
 than a scalar value.
@@ -183,6 +219,9 @@ than a scalar value.
 `type` — e.g. `range` is numeric/integer/timestamp only (not `text`), `terms` is
 unavailable on `boolean`; see the per-type table in
 [@orelvo/sql-filter](../sql-filter#column-operators--types).
+
+⁵ On arrays, **jsonb-query** has no case-insensitive operators, `contains` only for
+`string` elements, and `containsall` only for `string` and `numeric` elements.
 
 Arity comes from the shared `arity.ts` (the single source of truth); the
 per-engine ✓ marks are maintained against each engine's `operators()`. A
@@ -196,13 +235,14 @@ verify against the engine's own README if in doubt.
 ## Public API (by module)
 
 - **`types`** — `BuilderGroup`, `BuilderCondition`, `FieldSchema`, `LogicOp`, `FieldType`, `ElementType`, `FieldKind`
-- **`tree-ops`** — `emptyGroup`, `addCondition`, `addGroup`, `removeNode`, `updateNode`, `setLogic`
+- **`tree-ops`** — `emptyGroup`, `addCondition`, `addGroup`, `removeNode`, `updateNode`, `setLogic`; they reach the conditions inside an `elemmatch` too
 - **`schema-infer`** — `inferSchema`
 - **`field-create`** / **`field-kind`** — `addInferredField`, `mapColumnType`, …
 - **`reverse`** — `parseFilterGroup`, `filterGroupToTree`, `mergeFieldsFromTree`
 - **`compile`** — `treeToFilterGroup`, `FilterGroupLike`
 - **`pg-group`** — `treeToPgFilterGroup`
 - **`live-match`** — `runLiveMatch`
+- **`validate`** — `validateTree`, `ValidateError`, `ValidateErrorCode`, `ValidateOptions`
 - **`value-coerce`** — value coercion helpers
 - **`engines`** — `getEngine`, `ENGINE_IDS`, `Engine`, `OperatorSpec`, `OperatorArity`, `CompileContext`
 

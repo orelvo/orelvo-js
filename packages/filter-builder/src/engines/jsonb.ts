@@ -12,6 +12,13 @@ const STRING_OPS = [
 const COMPARABLE_OPS = ["eq", "neq", "gt", "gte", "lt", "lte", "range", "terms", ...NULL_OPS];
 const BOOLEAN_OPS = ["eq", "neq", ...NULL_OPS];
 const OBJECT_OPS = ["eq", "neq", "contains", "haskey", "hasanykey", "hasallkeys", ...NULL_OPS];
+// What jsonb-query renders per array element type; narrower than for the scalar types.
+const ARRAY_OPS: Record<string, string[]> = {
+  string: ["eq", "neq", "contains", "startswith", "endswith", "terms", ...NULL_OPS, "containsall"],
+  numeric: [...COMPARABLE_OPS, "containsall"],
+  date: COMPARABLE_OPS,
+  boolean: BOOLEAN_OPS,
+};
 const ARRAY_EMPTY_OPS = ["isempty", "isnotempty"];
 
 function scalarOps(dataType: string): string[] {
@@ -31,8 +38,7 @@ export const jsonbEngine: Engine = {
     if (dataType === "object") return toSpecs(OBJECT_OPS);
     if (dataType === "array") {
       if (elementType === "object") return toSpecs(["elemmatch"]);
-      const base = elementType ? scalarOps(elementType) : STRING_OPS;
-      return toSpecs([...base, "contains", "containsall", ...ARRAY_EMPTY_OPS]);
+      return toSpecs([...(ARRAY_OPS[elementType ?? "string"] ?? []), ...ARRAY_EMPTY_OPS]);
     }
     return toSpecs(scalarOps(dataType));
   },

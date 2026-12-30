@@ -37,11 +37,8 @@ describe("cross-engine `contains` arity (issue #279)", () => {
     expect(df).toBe(jb);
   });
 
-  it("advertises `icontains` with arity `one` on string-element arrays across data-filter and jsonb", () => {
-    const df = opArity("data-filter", "icontains", "array", "string");
-    const jb = opArity("jsonb", "icontains", "array", "string");
-    expect(df).toBe("one");
-    expect(jb).toBe("one");
-    expect(df).toBe(jb);
+  it("advertises `icontains` on string-element arrays for data-filter only: jsonb-query refuses it", () => {
+    expect(opArity("data-filter", "icontains", "array", "string")).toBe("one");
+    expect(opArity("jsonb", "icontains", "array", "string")).toBeUndefined();
   });
 });

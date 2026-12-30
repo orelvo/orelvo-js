@@ -45,9 +45,8 @@ export type FlowConditionResult = { ok: true } | { ok: false; issues: EdgeCondit
  * 存檔/發佈前檢查:doc 裡每條邊的 `condition` 是否都用了引擎認得的
  * dataType / operator / logic。回報每一條有問題的邊(不是只回第一條)。
  *
- * 只驗詞彙,不驗形狀(形狀交給 `@orelvo/filter-builder` 的 `parseFilterGroup`),
- * 也不驗 value 與 operator 的搭配(例如 `range` 需要兩個值)。無 `condition` 的邊
- * 恆真,直接略過 —— 與 `resolveCondition` 一致。
+ * 引擎會丟例外的 value(例如 `range` 不是兩個值)也會回報;`=` 運算式還不是值,不檢查。
+ * 圖的結構交給 `validateFlow`。無 `condition` 的邊恆真,直接略過 —— 與 `resolveCondition` 一致。
  */
 export function validateFlowConditions(doc: FlowDoc): FlowConditionResult {
   const issues: EdgeConditionIssue[] = [];

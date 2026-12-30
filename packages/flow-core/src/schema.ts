@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { repeatedIds } from "./repeated-ids";
+
 export const flowNodeTypeSchema = z.enum(["start", "end", "form", "condition", "action"]);
 
 export const flowNodeSchema = z.object({
@@ -68,8 +70,18 @@ export function normalizeFlow(doc: FlowDoc): FlowDoc {
   };
 }
 
-/** 解析 + 正規化(舊 timeout 邊 → 節點 `timeout`)。 */
-export const flowDocSchema = flowDocShape.transform(normalizeFlow);
+/**
+ * 解析 + 正規化(舊 timeout 邊 → 節點 `timeout`)。
+ * 重複的節點 id 直接拒絕:邊指向哪一個沒有答案。其餘完整性問題(指向不存在的節點、
+ * 缺出邊…)在編輯中的草稿很正常,這裡放行,發佈前用 `validateFlow` 檢查。
+ */
+export const flowDocSchema = flowDocShape
+  .superRefine((doc, ctx) => {
+    for (const id of repeatedIds(doc.nodes)) {
+      ctx.addIssue({ code: "custom", path: ["nodes"], message: `duplicate node id: ${id}` });
+    }
+  })
+  .transform(normalizeFlow);
 
 /** 全新流程:一顆 start 節點。 */
 export const emptyFlow = (): FlowDoc => ({
